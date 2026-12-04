@@ -16,7 +16,7 @@ async function civicSignUp(email, password, fullName, phone) {
         data: {
           full_name: fullName || email.split('@')[0]
         },
-        emailRedirectTo: window.location.origin + '/home.html'
+        emailRedirectTo: new URL('home.html', window.location.href).href
       }
     });
 
@@ -51,7 +51,7 @@ async function civicSendEmailOtp(email) {
       email: email,
       options: {
         shouldCreateUser: true,
-        emailRedirectTo: window.location.origin + '/home.html'
+        emailRedirectTo: new URL('home.html', window.location.href).href
       }
     });
     if (error) throw error;
@@ -128,7 +128,7 @@ async function civicSignInWithGoogle() {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin + '/home.html',
+        redirectTo: new URL('home.html', window.location.href).href,
         queryParams: {
           prompt: 'select_account',
           access_type: 'offline'
