@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>body{font-family:'Inter',sans-serif;}</style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+<header class="fixed top-0 left-0 right-0 z-50" id="civic-topbar">
+  <div class="bg-white/96 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-4">
+
+      <!-- LEFT: Brand (left-anchored, shifted rightward from nav) -->
+      <a href="home.html" class="flex items-center gap-2.5 shrink-0 group ml-10 sm:ml-16" title="CivicSafe ROAD DNA">
+        <!-- CivicSafe Official Road DNA Logo (Matching User Provided Design) -->
+        <div class="relative w-9 h-9 shrink-0">
+          <div class="absolute inset-0 rounded-xl bg-emerald-400 opacity-20 blur-sm group-hover:opacity-40 transition-opacity"></div>
+          <div class="relative w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden border border-emerald-100 shadow-xs bg-white">
+            <img src="assets/road_dna_icon.png" alt="CivicSafe Road DNA Logo" class="w-7 h-7 object-contain transition-transform duration-200 group-hover:scale-110" />
+          </div>
+        </div>
+        <div class="hidden sm:block">
+          <p class="text-[13px] font-extrabold text-slate-900 leading-tight tracking-tight">CivicSafe</p>
+          <p class="text-[9px] text-emerald-600 font-bold leading-none uppercase tracking-[0.12em]">ROAD DNA</p>
+        </div>
+      </a>
+
+      <!-- RIGHT (Opposite Side): Role-based Option Bar + Profile -->
+      <div class="flex items-center gap-3 shrink-0 ml-auto">
+        <!-- Option bar -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  <a href="authority.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">shield_person</span>
+          <span>Authority Dashboard</span>
+        </a>
+        <a href="authority.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+          <span class="material-symbols-outlined text-[16px] text-blue-600">assignment</span>
+          <span>Assigned Reports</span>
+        </a>
+        <a href="maintenance.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+          <span class="material-symbols-outlined text-[16px]">inventory_2</span>
+          <span>Inspection Archive</span>
+        </a>
+        </nav>
+
+        <span class="hidden sm:block w-px h-5 bg-slate-200 shrink-0"></span>
+
+        <!-- Language switcher -->
+        <div class="relative flex items-center shrink-0" title="Language">
+          <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-2 pointer-events-none">language</span>
+          <select id="header-lang-select" class="civic-lang-switcher pl-7 pr-2 py-1 rounded-xl border border-slate-200 bg-white/90 text-xs font-semibold text-slate-700 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer shadow-xs hover:bg-slate-50 transition-colors" onchange="window.setCivicLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="ta">Tamil</option>
+            <option value="hi">Hindi</option>
+            <option value="es">Spanish</option>
+            <option value="de">German</option>
+            <option value="ja">Japanese</option>
+          </select>
+        </div>
+
+        <span class="hidden sm:block w-px h-5 bg-slate-200 shrink-0"></span>
+
+        <!-- Profile avatar -->
+        <button onclick="window.location.href='profile.html'" 
+                class="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:scale-105 active:scale-95 transition-transform border-2 border-white shrink-0"
+                style="background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 2px 8px rgba(79,70,229,0.35);"
+                title="My Profile">
+          <span class="material-symbols-outlined text-white text-[16px]" style="font-variation-settings:'FILL' 1;">person</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, span, a, div {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  body { padding-top: 3.5rem; }
+</style>
+<div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 py-6 flex flex-col gap-5">
+
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ward 24, Zone East</p>
+      <h1 class="text-xl font-bold text-slate-900 mt-0.5">Officer Dashboard</h1>
+      <p class="text-sm text-slate-500">Hello Officer J. Miller — here are your assigned road complaints</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">JM</div>
+    </div>
+  </div>
+
+  <!-- Summary Counters -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
+      <p class="text-2xl font-bold text-slate-900">3</p>
+      <p class="text-xs text-slate-500 mt-1">Assigned to you</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
+      <p class="text-2xl font-bold text-orange-600">1</p>
+      <p class="text-xs text-slate-500 mt-1">Needs your review</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
+      <p class="text-2xl font-bold text-blue-600">1</p>
+      <p class="text-xs text-slate-500 mt-1">Repair crew sent</p>
+    </div>
+    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
+      <p class="text-2xl font-bold text-green-600">1</p>
+      <p class="text-xs text-slate-500 mt-1">Ready to close</p>
+    </div>
+  </div>
+
+  <!-- Main Two-Column Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+
+    <!-- LEFT: Report List -->
+    <div class="lg:col-span-2 flex flex-col gap-3">
+      <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider px-1">Complaints assigned to you</h2>
+
+      <!-- Card 1: Selected -->
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-blue-500 cursor-pointer p-4 flex flex-col gap-2" data-id="RP-001" onclick="selectReport('RP-001', this)">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">ID: RP-001</span>
+          <span class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></span>Reviewing now
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🕳️</span>
+          <div>
+            <p class="text-sm font-bold text-slate-900">Pothole</p>
+            <p class="text-xs text-slate-500">Sample Road, Coimbatore</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2">
+          <div><p class="text-[9px] text-slate-400 uppercase">Road Score</p><p class="text-xs font-bold text-red-600">52/100 — Poor</p></div>
+          <div><p class="text-[9px] text-slate-400 uppercase">Traffic Risk</p><p class="text-xs font-bold text-red-600">High Risk</p></div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-300 transition-colors" data-id="RP-002" onclick="selectReport('RP-002', this)">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">ID: RP-002</span>
+          <span class="text-xs font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">Repair in progress</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🏚️</span>
+          <div>
+            <p class="text-sm font-bold text-slate-900">Damaged Road Edge</p>
+            <p class="text-xs text-slate-500">Cross-Cut Road, Gandhipuram</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2">
+          <div><p class="text-[9px] text-slate-400 uppercase">Road Score</p><p class="text-xs font-bold text-orange-600">64/100</p></div>
+          <div><p class="text-[9px] text-slate-400 uppercase">Traffic Risk</p><p class="text-xs font-bold text-orange-600">Medium</p></div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-300 transition-colors" data-id="RP-003" onclick="selectReport('RP-003', this)">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">ID: RP-003</span>
+          <span class="text-xs font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Ready to close</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xl">💧</span>
+          <div>
+            <p class="text-sm font-bold text-slate-900">Waterlogging</p>
+            <p class="text-xs text-slate-500">Avinashi Road Junction</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2">
+          <div><p class="text-[9px] text-slate-400 uppercase">Road Score</p><p class="text-xs font-bold text-red-600">44/100 — Poor</p></div>
+          <div><p class="text-[9px] text-slate-400 uppercase">Traffic Risk</p><p class="text-xs font-bold text-red-600">High Risk</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Detail Panel -->
+    <div class="lg:col-span-3 flex flex-col gap-4">
+
+      <!-- Report Details Header -->
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">ID: RP-001</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1">Pothole — Sample Road, Coimbatore</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Reported today at 11:20 AM</p>
+          </div>
+          <span class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">🔴 High Urgency</span>
+        </div>
+
+        <!-- Photo + Description -->
+                <!-- Photo + Dynamic Output Section -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Left: Upload Photo container -->
+          <div class="relative rounded-xl overflow-hidden h-44 border-2 border-dashed border-blue-300 bg-slate-50 hover:bg-blue-50/50 transition-colors flex flex-col items-center justify-center p-4 text-center group cursor-pointer" onclick="document.getElementById('authPhotoInput').click()">
+            <input type="file" id="authPhotoInput" accept="image/*" class="hidden" onchange="previewAuthPhoto(event)"/>
+            <div id="authPhotoPlaceholder" class="flex flex-col items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined text-blue-600 text-[26px]">add_a_photo</span>
+              <p class="text-xs font-bold text-slate-800">Attach Incident Photo</p>
+              <span class="text-[10px] font-semibold text-blue-600 bg-blue-100/60 px-2.5 py-0.5 rounded-full">Upload Photo</span>
+            </div>
+            <img id="authPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="Citizen submitted photo"/>
+            <div id="authPhotoBadges" class="hidden">
+              <div class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">AI: Pothole &bull; 94% sure</div>
+              <button type="button" onclick="event.stopPropagation(); removeAuthPhoto();" class="absolute bottom-2 left-2 bg-red-600/90 hover:bg-red-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-lg shadow flex items-center gap-1">
+                <span class="material-symbols-outlined text-[12px]">delete</span>Replace
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Output Column (Hidden until photo is attached) -->
+          <div id="auth-no-photo-details" class="flex flex-col items-center justify-center p-5 bg-slate-50 border border-slate-200/80 rounded-xl text-center gap-2 h-44">
+            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]">image_not_supported</span>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-slate-700">No Photo Uploaded</p>
+              <p class="text-[11px] text-slate-400 mt-0.5 max-w-[210px] leading-tight">Attach an incident photo to calculate the road score, traffic risk, and citizen report output.</p>
+            </div>
+          </div>
+
+          <div id="auth-has-photo-details" class="hidden flex flex-col gap-2">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">What the citizen said</p>
+              <p class="text-xs text-slate-700 italic">"Deep pothole on the northbound right lane, right before the crosswalk."</p>
+              <p class="text-[9px] text-slate-400 mt-1.5 flex items-center gap-1"><span class="material-symbols-outlined text-[12px]">mic</span>Voice note verified (18 sec)</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-600 px-1">
+              <span class="material-symbols-outlined text-blue-500 text-[15px]">pin_drop</span>
+              <span><strong>Sample Road, Coimbatore</strong> &mdash; Ward 24</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div class="bg-red-50 border border-red-100 rounded-lg p-2 text-center">
+                <p class="text-[9px] text-slate-400 uppercase">Road Score</p>
+                <p class="text-xs font-bold text-red-600">52 / 100</p>
+              </div>
+              <div class="bg-red-50 border border-red-100 rounded-lg p-2 text-center">
+                <p class="text-[9px] text-slate-400 uppercase">Risk</p>
+                <p class="text-xs font-bold text-red-600">High</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <script>
+          function previewAuthPhoto(event) {
+            const file = event.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = function(e) {
+                const preview = document.getElementById('authPhotoPreview');
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                document.getElementById('authPhotoPlaceholder').classList.add('hidden');
+                document.getElementById('authPhotoBadges').classList.remove('hidden');
+
+                const noDet = document.getElementById('auth-no-photo-details');
+                const hasDet = document.getElementById('auth-has-photo-details');
+                if (noDet) noDet.classList.add('hidden');
+                if (hasDet) hasDet.classList.remove('hidden');
+              };
+              reader.readAsDataURL(file);
+            }
+          }
+          function removeAuthPhoto() {
+            const input = document.getElementById('authPhotoInput');
+            input.value = '';
+            document.getElementById('authPhotoPreview').classList.add('hidden');
+            document.getElementById('authPhotoPlaceholder').classList.remove('hidden');
+            document.getElementById('authPhotoBadges').classList.add('hidden');
+
+            const noDet = document.getElementById('auth-no-photo-details');
+            const hasDet = document.getElementById('auth-has-photo-details');
+            if (noDet) noDet.classList.remove('hidden');
+            if (hasDet) hasDet.classList.add('hidden');
+          }
+        </script>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <h3 class="text-sm font-bold text-slate-700 mb-1">Your Decision</h3>
+        <p class="text-xs text-slate-400 mb-4">Visit the site, then confirm or reject this complaint</p>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-verify" onclick="handleVerify()" class="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-blue-700 transition-colors">
+            <span class="material-symbols-outlined text-[20px]">check_circle</span> Confirm — Road needs repair
+          </button>
+          <button id="btn-reject" onclick="handleReject()" class="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-semibold text-sm py-3 px-5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors">
+            <span class="material-symbols-outlined text-[20px]">cancel</span> Reject
+          </button>
+        </div>
+        <!-- Confirmed message (hidden by default) -->
+        <div id="verified-msg" class="hidden mt-3 bg-green-50 border border-green-200 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-green-600 text-[20px] shrink-0 mt-0.5">verified</span>
+            <div>
+              <p class="text-xs font-bold text-green-800">Confirmed by you (Officer J. Miller) — Today at 11:25 AM</p>
+              <p class="text-xs text-green-600 mt-0.5">Repair crew will be dispatched. The citizen will be notified.</p>
+            </div>
+          </div>
+          <button type="button" onclick="window.location.href='maintenance.html'" class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors cursor-pointer">
+            <span>Proceed to Work Order</span>
+            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Steps -->
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-bold text-slate-700">Where is this complaint now?</h3>
+          <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Step 4 of 7</span>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="w-full h-2 bg-slate-100 rounded-full mb-4 overflow-hidden">
+          <div class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full" style="width:50%"></div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center">
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
+            <p class="text-[9px] font-semibold text-green-700 leading-tight">Received</p>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
+            <p class="text-[9px] font-semibold text-green-700 leading-tight">AI Check</p>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
+            <p class="text-[9px] font-semibold text-green-700 leading-tight">Verified</p>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <div class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold animate-pulse">
+              <span class="material-symbols-outlined text-[13px]">engineering</span>
+            </div>
+            <p class="text-[9px] font-bold text-blue-700 leading-tight">Repair</p>
+          </div>
+          <div class="flex flex-col items-center gap-1 opacity-40">
+            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">5</div>
+            <p class="text-[9px] text-slate-400 leading-tight">Fixed</p>
+          </div>
+          <div class="flex flex-col items-center gap-1 opacity-40">
+            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">6</div>
+            <p class="text-[9px] text-slate-400 leading-tight">Recheck</p>
+          </div>
+          <div class="flex flex-col items-center gap-1 opacity-40">
+            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">7</div>
+            <p class="text-[9px] text-slate-400 leading-tight">Closed</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- After-Repair Check -->
+      <div class="bg-white rounded-2xl shadow-sm p-5">
+        <div class="flex items-start gap-3 mb-4">
+          <span class="text-2xl shrink-0">🔍</span>
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">After the road is repaired</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Once the repair crew finishes, fill this form to officially close the complaint</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-semibold text-slate-600 block mb-1">How is the road now?</label>
+              <select class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-blue-400 bg-slate-50">
+                <option>Good (80-100)</option>
+                <option>Needs attention (60-79)</option>
+                <option>Still poor (40-59)</option>
+                <option>Still critical (below 40)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 block mb-1">New road score</label>
+              <div class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 flex items-center justify-between">
+                <input class="bg-transparent font-bold text-green-600 w-20 focus:outline-none" type="text" value="88 / 100"/>
+                <span class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full">Good</span>
+              </div>
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600 block mb-1">Final result</label>
+              <div class="w-full text-sm border border-green-200 rounded-xl px-3 py-2 bg-green-50 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-green-600 text-[16px]">task_alt</span>
+                <span class="text-xs font-bold text-green-700">Resolved &amp; Closed</span>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-close" onclick="handleClose()" class="w-full flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-green-700 transition-colors">
+            <span class="material-symbols-outlined text-[20px]">publish</span> Mark as Fixed &amp; Close Complaint
+          </button>
+          <a id="btn-close-next" href="maintenance.html" class="hidden w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs py-2.5 rounded-xl shadow transition-colors mt-2">
+            <span>View in Maintenance Audit</span>
+            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+          </a>
+          <p class="text-[10px] text-slate-400 text-center">The citizen will automatically receive a notification that their complaint is resolved</p>
+        </div>
+      </div>
+
+      <!-- Citizen Tracking Notice -->
+      <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-center gap-3">
+        <span class="text-2xl shrink-0">📱</span>
+        <div>
+          <p class="text-sm font-bold text-blue-800">The citizen is watching this live</p>
+          <p class="text-xs text-blue-600 mt-0.5">Every action you take here is automatically shown to the person who filed this complaint in real-time</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function selectReport(id, el) {
+  document.querySelectorAll('[data-id]').forEach(c => {
+    c.classList.remove('border-blue-500', 'border-2');
+    c.classList.add('border', 'border-slate-200');
+  });
+  el.classList.remove('border', 'border-slate-200');
+  el.classList.add('border-2', 'border-blue-500');
+}
+
+function handleVerify() {
+  document.getElementById('verified-msg').classList.remove('hidden');
+  const btn = document.getElementById('btn-verify');
+  btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Confirmed!';
+  btn.classList.replace('bg-blue-600', 'bg-green-600');
+  btn.disabled = true;
+}
+
+function handleReject() {
+  if (confirm('Are you sure you want to reject this complaint?')) {
+    const btn = document.getElementById('btn-reject');
+    btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">cancel</span> Rejected';
+    btn.classList.add('bg-red-100', 'text-red-700');
+    btn.disabled = true;
+  }
+}
+
+function handleClose() {
+  const btn = document.getElementById('btn-close');
+  btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">done_all</span> Complaint Closed Successfully!';
+  btn.classList.replace('bg-green-600', 'bg-slate-400');
+  btn.disabled = true;
+  const nextBtn = document.getElementById('btn-close-next');
+  if (nextBtn) {
+    nextBtn.classList.remove('hidden');
+    nextBtn.classList.add('flex');
+  }
+}
+</script>
+<footer class="bg-slate-900 text-slate-400 text-xs border-t border-slate-800">
+  <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div class="md:col-span-1">
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-7 h-7 rounded-lg overflow-hidden bg-white border border-slate-700/80 flex items-center justify-center shrink-0">
+          <img src="assets/road_dna_icon.png" alt="CivicSafe Road DNA" class="w-5.5 h-5.5 object-contain" />
+        </div>
+        <div>
+          <span class="font-extrabold text-white text-sm leading-tight block">CivicSafe</span>
+          <span class="text-[9px] text-emerald-400 font-bold leading-none block uppercase tracking-wider">ROAD DNA</span>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">Integrated Municipal Road Infrastructure & Citizen Reporting System.</p>
+    </div>
+    <div>
+      <p class="font-semibold text-slate-300 text-xs mb-2">Quick Navigation</p>
+      <ul class="space-y-1 text-[11px]">
+        <li><a href="home.html" class="hover:text-blue-400">Citizen Home</a></li>
+        <li><a href="report.html" class="hover:text-blue-400">Report a Hazard</a></li>
+        <li><a href="my-reports.html" class="hover:text-blue-400">Track My Reports</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-semibold text-slate-300 text-xs mb-2">Portals</p>
+      <ul class="space-y-1 text-[11px]">
+        <li><a href="authority.html" class="hover:text-blue-400">Authority Operations</a></li>
+        <li><a href="maintenance.html" class="hover:text-blue-400">Maintenance & Audit</a></li>
+        <li><a href="admin.html" class="hover:text-blue-400">Administration</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-semibold text-slate-300 text-xs mb-2">Status</p>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-[10px] font-medium">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>System Operational - All services normal</span>
+      </div>
+    </div>
+  </div>
+  <div class="border-t border-slate-800 px-5 py-3">
+    <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-slate-600">
+      <span>&copy; 2026 CivicSafe Portal - Coimbatore Municipal Corporation. All rights reserved.</span>
+      <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[11px]">verified_user</span> Official Municipal Infrastructure System</span>
+    </div>
+  </div>
+</footer>
+<script>
+function handleAuthSubmitReinspection() {
+  const btn = document.getElementById('btn-submit-reinspection');
+  if (btn) {
+    btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">sync</span><span>Committing Ledger...</span>';
+    setTimeout(() => {
+      window.location.href = 'maintenance.html';
+    }, 600);
+  }
+}
+</script>
+<!-- Floating Left-Side Civic Navigation Panel -->
+<div id="civic-nav-container" style="z-index: 9999;" class="fixed left-0 top-0 bottom-0 font-sans select-none pointer-events-none">
+  
+  <!-- Minimized Trigger Button (Left Side) -->
+  <button id="civic-nav-trigger" onclick="toggleStandaloneNav(true)" class="hidden pointer-events-auto absolute top-1/2 -translate-y-1/2 left-2 bg-white/95 hover:bg-blue-50 text-slate-800 px-2 py-3 rounded-xl shadow-xl border border-slate-200/90 flex flex-col items-center gap-1.5 text-xs font-semibold cursor-pointer transition-all hover:border-blue-200 active:scale-95">
+    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+    <span class="material-symbols-outlined text-[20px] text-blue-600">menu</span>
+    <span class="text-[9px] text-slate-500 uppercase tracking-wider font-bold">Nav</span>
+  </button>
+
+  <!-- Expanded Left-Side Panel -->
+  <aside id="civic-nav-panel" class="pointer-events-auto absolute top-0 bottom-0 left-0 w-72 bg-white text-slate-800 shadow-[4px_0_24px_rgba(15,23,42,0.10)] border-r border-slate-200 p-3.5 flex flex-col gap-3 transition-transform duration-300 overflow-y-auto" style="z-index:9999;">
+    
+    <!-- Top Bar: Header & Minimize Action -->
+    <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 pt-2">
+      <div class="flex items-center gap-2.5">
+        <div class="relative w-8 h-8 rounded-xl flex items-center justify-center overflow-hidden border border-emerald-100 shadow-xs bg-white shrink-0">
+          <img src="assets/road_dna_icon.png" alt="CivicSafe Road DNA" class="w-6 h-6 object-contain" />
+        </div>
+        <div>
+          <span class="text-xs font-extrabold text-slate-900 leading-tight block">CivicSafe</span>
+          <span class="text-[9px] text-emerald-600 font-bold leading-none block uppercase tracking-wider">ROAD DNA</span>
+        </div>
+      </div>
+      <button type="button" onclick="toggleStandaloneNav(false)" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer" title="Minimize">
+        <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+      </button>
+    </div>
+
+    <!-- Persona Switcher -->
+    <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/80 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Active Persona</span>
+        <span class="text-xs text-blue-600 font-bold">Authority (Miller)</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1 text-xs font-medium">
+        <a href="home.html" class="py-1.5 px-1 rounded-lg text-center transition-all text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs font-medium flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">person</span>
+          <span>Citizen</span>
+        </a>
+        <a href="authority.html" class="py-1.5 px-1 rounded-lg text-center transition-all bg-blue-600 text-white font-semibold shadow-sm flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">shield</span>
+          <span>Authority</span>
+        </a>
+        <a href="admin.html" class="py-1.5 px-1 rounded-lg text-center transition-all text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs font-medium flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">admin_panel_settings</span>
+          <span>Admin</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 10 Screen Options -->
+    <div class="flex flex-col gap-1 flex-1">
+      <div class="flex items-center justify-between px-1 mb-1">
+        <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">All 10 Screens</span>
+        <span class="text-[11px] text-slate-400 font-medium">1-Click Jump</span>
+      </div>
+      <div class="flex flex-col gap-0.5">
+              <a href="login.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">1</span>
+        <span class="material-symbols-outlined text-[20px] text-slate-500 shrink-0">login</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Login & Verification</span>
+      </a>      <a href="home.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">2</span>
+        <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">home</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Citizen Dashboard</span>
+      </a>      <a href="report.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">3</span>
+        <span class="material-symbols-outlined text-[20px] text-amber-500 shrink-0">warning</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Report a Problem</span>
+      </a>      <a href="ai-analysis.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">4</span>
+        <span class="material-symbols-outlined text-[20px] text-cyan-600 shrink-0">neurology</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">AI Diagnostics</span>
+      </a>      <a href="road-dna.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">5</span>
+        <span class="material-symbols-outlined text-[20px] text-indigo-600 shrink-0">fingerprint</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Road DNA Record</span>
+      </a>      <a href="authority.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
+        <span class="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0">6</span>
+        <span class="material-symbols-outlined text-[20px] text-white shrink-0">shield_person</span>
+        <span class="flex-1 font-medium truncate text-white">Authority Portal</span>
+      </a>      <a href="maintenance.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">7</span>
+        <span class="material-symbols-outlined text-[20px] text-orange-500 shrink-0">handyman</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Maintenance & Audit</span>
+      </a>      <a href="my-reports.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">8</span>
+        <span class="material-symbols-outlined text-[20px] text-emerald-600 shrink-0">receipt_long</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Citizen My Reports</span>
+      </a>      <a href="profile.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">9</span>
+        <span class="material-symbols-outlined text-[20px] text-purple-600 shrink-0">person</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">User Profile</span>
+      </a>      <a href="admin.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">10</span>
+        <span class="material-symbols-outlined text-[20px] text-rose-600 shrink-0">admin_panel_settings</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Admin Console</span>
+      </a>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 px-1">
+      <span>Master SPA:</span>
+      <a href="index.html" class="text-blue-600 hover:text-blue-700 font-medium underline flex items-center gap-1">
+        <span>index.html</span>
+        <span class="material-symbols-outlined text-[13px]">open_in_new</span>
+      </a>
+    </div>
+  </aside>
+</div>
+
+<style>
+  /* Nav panel push layout  -  panel and page side by side, NO overlap/blur */
+  body { transition: margin-left 0.25s ease; }
+  body.nav-open { margin-left: 288px; }
+  header, #civic-topbar { transition: left 0.25s ease, width 0.25s ease; }
+  body.nav-open header, body.nav-open #civic-topbar { left: 288px !important; right: 0 !important; width: calc(100% - 288px) !important; }
+  #civic-nav-panel::-webkit-scrollbar { width: 4px; }
+  #civic-nav-panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  #civic-nav-panel::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+</style>
+
+<script>
+function toggleStandaloneNav(open) {
+  const panel = document.getElementById('civic-nav-panel');
+  const trigger = document.getElementById('civic-nav-trigger');
+  if (open) {
+    panel.classList.remove('hidden');
+    trigger.classList.add('hidden');
+    document.body.classList.add('nav-open');
+    localStorage.setItem('civic_nav_open', 'true');
+  } else {
+    panel.classList.add('hidden');
+    trigger.classList.remove('hidden');
+    document.body.classList.remove('nav-open');
+    localStorage.setItem('civic_nav_open', 'false');
+  }
+}
+window.addEventListener('DOMContentLoaded', () => {
+  // Restore nav state: open by default so panel and page are both visible
+  const saved = localStorage.getItem('civic_nav_open');
+  if (saved === 'false') {
+    toggleStandaloneNav(false);
+  } else {
+    toggleStandaloneNav(true);
+  }
+});
+</script>
+<script src="i18n.js"></script>
+
+<!-- Supabase Database Integration -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="auth.js"></script>
+<script src="db.js"></script>
+</body></html>

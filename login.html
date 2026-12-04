@@ -1,0 +1,759 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login &amp; Verification</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+            },
+            safety: {
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Clean custom focus & transition styles */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .step-transition {
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen flex items-center justify-center p-4 antialiased selection:bg-blue-100 selection:text-blue-900"><div class="fixed inset-0 pointer-events-none overflow-hidden select-none z-0"><svg class="absolute inset-0 w-full h-full opacity-40" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="road-grid-pattern" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="#94a3b8" stroke-width="0.5" stroke-opacity="0.12"></path></pattern><linearGradient id="road-grad-1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.2"></stop><stop offset="60%" stop-color="#64748b" stop-opacity="0.1"></stop><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.02"></stop></linearGradient><linearGradient id="cone-grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#f59e0b" stop-opacity="0.35"></stop><stop offset="100%" stop-color="#d97706" stop-opacity="0.15"></stop></linearGradient></defs><rect width="100%" height="100%" fill="url(#road-grid-pattern)"></rect><path d="M-80,180 C260,140 420,440 280,780 C180,1020 80,1100 -50,1200" fill="none" stroke="url(#road-grad-1)" stroke-width="64" stroke-linecap="round" opacity="0.6"></path><path d="M-80,180 C260,140 420,440 280,780 C180,1020 80,1100 -50,1200" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="14 18" opacity="0.7"></path><path d="M-80,148 C240,110 388,410 248,760 C150,1000 50,1080 -80,1180" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.3"></path><path d="M-80,212 C280,170 452,470 312,800 C210,1040 110,1120 -20,1220" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.3"></path><path d="M800,-50 C960,220 1280,360 1600,320 C1820,290 2000,440 2150,620" fill="none" stroke="url(#road-grad-1)" stroke-width="80" stroke-linecap="round" opacity="0.6"></path><path d="M800,-50 C960,220 1280,360 1600,320 C1820,290 2000,440 2150,620" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="16 20" opacity="0.8"></path><path d="M760,-50 C920,220 1240,360 1560,320 C1780,290 1960,440 2110,620" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.3"></path><path d="M840,-50 C1000,220 1320,360 1640,320 C1860,290 2040,440 2190,620" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-opacity="0.3"></path><path d="M500,880 C800,720 1100,820 1450,1050" fill="none" stroke="#cbd5e1" stroke-width="40" stroke-linecap="round" stroke-opacity="0.3"></path><path d="M500,880 C800,720 1100,820 1450,1050" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="10 14" stroke-opacity="0.6"></path></svg><div class="absolute top-12 left-14 opacity-25 hidden md:block"><svg class="w-16 h-16 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke-dasharray="2 2"></path><path d="M9 12l2 2 4-4"></path></svg></div><div class="absolute bottom-16 left-16 opacity-30 hidden sm:flex items-end gap-5"><svg class="w-12 h-14" viewBox="0 0 36 42" fill="none"><path d="M14 6 L22 6 L30 36 L6 36 Z" fill="url(#cone-grad)" stroke="#d97706" stroke-width="1"></path><path d="M11 20 L25 20 L27 26 L9 26 Z" fill="#ffffff" opacity="0.7"></path><rect x="2" y="36" width="32" height="4" rx="2" fill="#f59e0b" opacity="0.4"></rect></svg><svg class="w-9 h-11 opacity-70" viewBox="0 0 36 42" fill="none"><path d="M14 6 L22 6 L30 36 L6 36 Z" fill="url(#cone-grad)" stroke="#d97706" stroke-width="1"></path><path d="M11 20 L25 20 L27 26 L9 26 Z" fill="#ffffff" opacity="0.7"></path><rect x="2" y="36" width="32" height="4" rx="2" fill="#f59e0b" opacity="0.4"></rect></svg></div><div class="absolute top-20 right-20 opacity-30 hidden lg:block"><div class="p-3 bg-white/70 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center gap-1.5 w-10"><div class="w-4 h-4 rounded-full bg-rose-400/40"></div><div class="w-4 h-4 rounded-full bg-amber-400/50 ring-2 ring-amber-300/40"></div><div class="w-4 h-4 rounded-full bg-emerald-400/40"></div></div></div><div class="absolute bottom-20 right-24 opacity-25 hidden md:block"><svg class="w-20 h-20 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div></div>
+
+  <!-- Split Layout: Big & Clear Brand Logo on the Left Side, Interactive Login Form on the Right -->
+  <main class="w-full max-w-5xl mx-auto bg-white rounded-3xl shadow-[0_20px_60px_-15px_rgba(15,23,42,0.18)] border border-slate-200/80 overflow-hidden relative z-10 flex flex-col lg:flex-row my-auto">
+    
+    <!-- Left Hero Side Panel: Big & Clear Official Logo Presentation (Light Civic Gradient) -->
+    <div class="lg:w-[46%] bg-gradient-to-br from-slate-100 via-blue-50/90 to-indigo-100/60 text-slate-800 p-8 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-200/90">
+      <!-- Ambient decorative glow circles -->
+      <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-emerald-400/15 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-blue-400/20 blur-3xl pointer-events-none"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(#94a3b8_1px,transparent_1px)] [background-size:20px_20px] opacity-25 pointer-events-none"></div>
+
+      <!-- Top Tag -->
+      <div class="relative z-10">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100/90 border border-emerald-300 text-emerald-800 text-xs font-bold tracking-wider uppercase shadow-xs">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>National Civic Safety Grid</span>
+        </div>
+      </div>
+
+      <!-- Center: Big and Clear Logo Presentation -->
+      <div class="relative z-10 my-8 flex flex-col items-center text-center">
+        <!-- Glow backing -->
+        <div class="relative group cursor-pointer mb-6" title="CivicSafe ROAD DNA">
+          <div class="absolute -inset-4 rounded-3xl bg-gradient-to-r from-emerald-400 via-teal-300 to-blue-400 opacity-30 blur-2xl group-hover:opacity-50 transition duration-500"></div>
+
+          <!-- Outer crisp badge container with big, clear logo -->
+          <div class="relative w-48 h-48 sm:w-56 sm:h-56 md:w-60 md:h-60 rounded-3xl p-5 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.08),0_4px_16px_rgba(16,185,129,0.12)] border border-slate-200/80 flex items-center justify-center transition-all duration-300 group-hover:scale-105 active:scale-95">
+            <img src="assets/road_dna_icon.png" alt="CivicSafe Road DNA Official Logo" class="w-full h-full object-contain filter drop-shadow-sm" />
+          </div>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 mt-1">CivicSafe</h1>
+        <p class="text-sm sm:text-base text-emerald-600 font-extrabold tracking-widest uppercase mt-1">ROAD DNA</p>
+        <p class="text-xs sm:text-sm text-slate-600 mt-2 font-medium max-w-[290px] leading-relaxed">
+          Intelligent Road Safety, AI Incident Reporting &amp; City Infrastructure Grid
+        </p>
+
+        <!-- Feature chips -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-5">
+          <span class="px-2.5 py-1.5 rounded-lg bg-white/90 text-slate-700 text-[11px] font-semibold border border-slate-200/90 shadow-xs">🤖 AI Pothole Detection</span>
+          <span class="px-2.5 py-1.5 rounded-lg bg-white/90 text-slate-700 text-[11px] font-semibold border border-slate-200/90 shadow-xs">🚦 Safe Navigation</span>
+          <span class="px-2.5 py-1.5 rounded-lg bg-white/90 text-slate-700 text-[11px] font-semibold border border-slate-200/90 shadow-xs">🛡️ Multi-Role Portal</span>
+        </div>
+      </div>
+
+      <!-- Bottom verification badge -->
+      <div class="relative z-10 pt-4 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
+        <span class="inline-flex items-center gap-1.5 font-medium">
+          <svg class="w-4 h-4 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          Municipal Verified Portal
+        </span>
+        <span class="text-slate-400 font-mono text-[10px]">v2.4 Live</span>
+      </div>
+    </div>
+
+    <!-- Right Side Panel: User Authentication & Role Selection -->
+    <div class="lg:w-[54%] p-6 sm:p-10 lg:p-12 flex flex-col justify-center bg-slate-50/75 relative">
+
+      <!-- ============================================== -->
+      <!-- STEP 1: INITIAL LOGIN (Phone or Email Input)   -->
+      <!-- ============================================== -->
+      <section id="step-1" class="step-transition block">
+        <div class="text-left mb-6">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-100 text-blue-700 text-[10px] font-bold tracking-wider uppercase mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
+            <span>Official Portal Login</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Sign in to your account</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Select your portal role and enter your phone or email to continue.</p>
+          <div class="flex items-center gap-2 mt-2.5 text-[11px] text-slate-400 font-medium">
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Citizen</span>
+            <span class="inline-block w-1 h-1 rounded-full bg-slate-300"></span>
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Authority</span>
+            <span class="inline-block w-1 h-1 rounded-full bg-slate-300"></span>
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Admin</span>
+          </div>
+        </div>
+
+        <div class="mb-5 bg-slate-200/70 p-1.5 rounded-2xl flex text-xs font-medium text-slate-600">
+          <button type="button" onclick="setLoginRole('citizen')" id="role-citizen" class="flex-1 py-1.5 rounded-xl bg-white shadow-sm text-blue-600 font-semibold transition-all">Citizen</button>
+          <button type="button" onclick="setLoginRole('authority')" id="role-authority" class="flex-1 py-1.5 rounded-xl hover:text-slate-900 transition-all">Authority</button>
+          <button type="button" onclick="setLoginRole('admin')" id="role-admin" class="flex-1 py-1.5 rounded-xl hover:text-slate-900 transition-all">Admin</button>
+        </div>
+
+        <form id="login-form" class="space-y-4" onsubmit="event.preventDefault(); handleSendOTP();">
+          <div>
+            <label for="identifier-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+              Enter Phone Number or Email
+            </label>
+            <div class="relative">
+              <input type="text" id="identifier-input" required="" placeholder="Enter your mobile number or email" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" autocomplete="username">
+            </div>
+            <p id="identifier-error" class="hidden text-xs text-rose-500 mt-1.5 font-medium flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+              </svg>
+              <span class="">Please enter a valid phone number or email address</span>
+            </p>
+          </div>
+
+          <button type="submit" id="send-otp-btn" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium rounded-xl text-sm transition-colors duration-150 shadow-sm shadow-blue-500/20 flex items-center justify-center gap-2 cursor-pointer">
+            <span class="">Send OTP</span>
+          </button>
+        </form>
+
+        <!-- Supabase Email & Password Auth Toggle -->
+        <div class="mt-3">
+          <button type="button" onclick="togglePasswordAuthPanel()" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Sign in or Register with Email &amp; Password</span>
+          </button>
+          <div id="password-auth-panel" class="hidden mt-3 bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800" id="pw-auth-title">Supabase Account Sign In</span>
+              <button type="button" onclick="togglePasswordAuthMode()" id="pw-auth-mode-btn" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Create new account</button>
+            </div>
+            <div id="pw-fullname-wrap" class="hidden">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Full Name</label>
+              <input id="pw-fullname-input" type="text" placeholder="Your full name" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Email</label>
+              <input id="pw-email-input" type="email" placeholder="you@example.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Password</label>
+              <input id="pw-password-input" type="password" placeholder="Minimum 6 characters" minlength="6" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            </div>
+            <p id="pw-auth-error" class="hidden text-xs text-rose-600 font-medium"></p>
+            <button type="button" id="pw-auth-submit-btn" onclick="handlePasswordAuth()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm transition-colors cursor-pointer">Sign In</button>
+          </div>
+        </div>
+
+        <div class="relative my-4 flex items-center justify-center">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-slate-200"></div>
+          </div>
+          <span class="relative bg-slate-50/90 px-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Or continue with</span>
+        </div>
+
+        <button type="button" onclick="handleGoogleSignIn()" class="w-full py-3 px-4 bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold rounded-xl text-sm transition-all duration-150 shadow-xs flex items-center justify-center gap-2.5 cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.93 6.72-4.93z"/>
+          </svg>
+          <span>Sign in with Google / Gmail</span>
+        </button>
+        <div id="google-oauth-notice" class="hidden mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"></div>
+
+        <!-- Gov ID Login: visible only for Authority & Admin -->
+        <div id="gov-login-section" class="hidden mt-3 flex flex-col gap-2">
+          <button type="button" onclick="toggleGovIdPanel()" class="w-full py-3 px-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 font-semibold rounded-xl text-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span>Login with Government ID</span>
+          </button>
+          <div id="gov-id-panel" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="w-6 h-6 rounded-lg bg-blue-600 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <p class="text-xs font-bold text-blue-900">Government ID Login</p>
+              <span class="ml-auto text-[9px] bg-blue-600 text-white font-bold px-2 py-0.5 rounded-full">Secure</span>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-blue-700 uppercase tracking-wider mb-1">Your Gov ID</label>
+              <input id="gov-id-input" type="text" placeholder="e.g. GOV-CBE-2024-0088" class="w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-blue-700 uppercase tracking-wider mb-1">Security PIN</label>
+              <input id="gov-pin-input" type="password" placeholder="Enter your 6-digit PIN" maxlength="6" class="w-full px-3 py-2.5 rounded-xl border border-blue-300 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+            </div>
+            <button type="button" onclick="handleGovIdLogin()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 12l2 2 4-4"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              Verify &amp; Enter Portal
+            </button>
+            <p class="text-[9px] text-blue-500 text-center">Your credentials are verified securely. Never share your PIN.</p>
+          </div>
+        </div>
+
+        <!-- Single clean 'Select Language' dropdown option at the bottom alone -->
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-xs text-slate-400 font-medium">Select Language</span>
+          <div class="relative w-44">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none flex items-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </span>
+            <select id="lang-select" onchange="if(window.setCivicLanguage){window.setCivicLanguage(this.value);}else{localStorage.setItem('civic_lang',this.value);}" class="w-full pl-9 pr-8 py-2 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer shadow-xs transition-colors">
+              <option value="" disabled selected>Select Language</option>
+              <option value="en">English</option>
+              <option value="ta">Tamil</option>
+              <option value="hi">Hindi</option>
+              <option value="es">Spanish</option>
+              <option value="de">German</option>
+              <option value="ja">Japanese</option>
+            </select>
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none flex items-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- STEP 2: OTP VERIFICATION                       -->
+      <!-- ============================================== -->
+      <section id="step-2" class="step-transition hidden">
+        <div class="text-left mb-6">
+          <div class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-1">
+            <span class="material-symbols-outlined text-[13px]">verified_user</span>
+            <span>Two-Factor Authentication</span>
+          </div>
+          <h2 class="text-2xl font-bold tracking-tight text-slate-900">Verify Identity &bull; CivicSafe</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+            Enter the 6-digit verification code to access the civic portal
+          </p>
+          <div class="mt-2 inline-flex items-center gap-1.5 py-1 px-3 bg-slate-100 rounded-full text-xs font-medium text-slate-700 max-w-full truncate">
+            <span id="display-identifier" class="truncate"></span>
+          </div>
+        </div>
+
+        <!-- Simulated Quick Banner (Helpful for Prototype Testing) -->
+        <div id="demo-notification" class="mb-5 p-3 rounded-xl bg-blue-50/70 border border-blue-100/80 text-xs text-blue-800 flex items-start gap-2.5">
+          <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <div class="flex-1">
+            <span class="font-medium">OTP Sent Successfully!</span>
+            <span class="text-blue-600/80 block mt-0.5">Demo OTP simulated: <strong id="simulated-code-display" class="font-semibold text-blue-900 tracking-wider"></strong></span>
+          </div>
+        </div>
+
+        <form id="otp-form" class="space-y-6" onsubmit="event.preventDefault(); handleVerifyOTP();">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 text-center mb-3">
+              Enter 6-digit OTP
+            </label>
+            
+            <!-- 6-digit input slots -->
+            <div class="flex justify-between gap-2 sm:gap-2.5" id="otp-inputs-container">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-box w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" data-index="0" autofocus="">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-box w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" data-index="1">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-box w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" data-index="2">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-box w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" data-index="3">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-box w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" data-index="4">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-box w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" data-index="5">
+            </div>
+
+            <!-- Error message if OTP is wrong -->
+            <p id="otp-error" class="hidden text-xs text-rose-500 text-center mt-2.5 font-medium flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+              </svg>
+              <span id="otp-error-text" class="">Invalid OTP. Please check and try again.</span>
+            </p>
+          </div>
+
+          <button type="submit" id="verify-btn" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium rounded-xl text-sm transition-colors duration-150 shadow-sm shadow-blue-500/20 flex items-center justify-center gap-2 cursor-pointer">
+            <span class="">Verify OTP</span>
+          </button>
+
+          <!-- Secondary Actions required by prompt -->
+          <div class="space-y-3 pt-2 text-center text-sm">
+            <div>
+              <button type="button" id="resend-btn" onclick="handleResendOTP()" class="text-blue-600 hover:text-blue-700 font-medium hover:underline text-xs sm:text-sm focus:outline-none">
+                Resend OTP
+              </button>
+              <span id="resend-countdown" class="text-xs text-slate-400 block mt-0.5 hidden">Resend available in <span id="timer-sec" class="">30</span>s</span>
+            </div>
+
+            <div>
+              <button type="button" onclick="handleChangeIdentifier()" class="text-slate-500 hover:text-slate-800 font-normal hover:underline text-xs sm:text-sm focus:outline-none inline-flex items-center gap-1">
+                <span class="">Change Phone Number or Email</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- ============================================== -->
+      <!-- STEP 3: SUCCESS CONFIRMATION                   -->
+      <!-- ============================================== -->
+      <section id="step-3" class="step-transition hidden text-center">
+        <!-- Success Icon -->
+        <div class="w-16 h-16 bg-emerald-50 border border-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-5 shadow-sm">
+          <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+          </svg>
+        </div>
+
+        <h3 class="text-2xl font-bold tracking-tight text-slate-900 mb-2">
+          Account verified successfully
+        </h3>
+        <p class="text-sm text-slate-500 max-w-[280px] mx-auto mb-8 font-normal leading-relaxed">
+          Your credentials have been validated. You can now proceed to report road conditions.
+        </p>
+
+        <button type="button" id="continue-btn" onclick="handleContinue()" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium rounded-xl text-sm transition-colors duration-150 shadow-sm shadow-blue-500/20 flex items-center justify-center gap-2 cursor-pointer group">
+          <span class="">Continue</span>
+          <svg class="w-4 h-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+          </svg>
+        </button>
+      </section>
+
+    </div>
+
+    <!-- Visual status feedback for demo simulation -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-full text-xs font-medium shadow-lg transition-all opacity-0 pointer-events-none duration-200 z-50 flex items-center gap-2">
+      <span id="toast-message" class="">Message</span>
+    </div>
+
+  </main>
+
+  <!-- Interactive Demo Logic -->
+  <script>
+    // State variables
+    let simulatedOTP = '482910';
+    let userIdentifier = '';
+    let countdownInterval = null;
+
+    const step1El = document.getElementById('step-1');
+    const step2El = document.getElementById('step-2');
+    const step3El = document.getElementById('step-3');
+
+    const identifierInput = document.getElementById('identifier-input');
+    const identifierError = document.getElementById('identifier-error');
+    const displayIdentifier = document.getElementById('display-identifier');
+    const simulatedCodeDisplay = document.getElementById('simulated-code-display');
+    const otpBoxes = document.querySelectorAll('.otp-box');
+    const otpError = document.getElementById('otp-error');
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toast-message');
+
+    // Show temporary toast message
+    function showToast(msg) {
+      toastMsg.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    // Generate random 6 digit OTP for prototype
+    function generateNewOTP() {
+      simulatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+      simulatedCodeDisplay.textContent = simulatedOTP;
+    }
+
+    // STEP 1 -> STEP 2
+    let useSupabaseEmailOtp = false;
+    let isSignUpMode = false;
+
+    function togglePasswordAuthPanel() {
+      const panel = document.getElementById('password-auth-panel');
+      if (panel) panel.classList.toggle('hidden');
+    }
+
+    function togglePasswordAuthMode() {
+      isSignUpMode = !isSignUpMode;
+      const nameWrap = document.getElementById('pw-fullname-wrap');
+      const title = document.getElementById('pw-auth-title');
+      const modeBtn = document.getElementById('pw-auth-mode-btn');
+      const submitBtn = document.getElementById('pw-auth-submit-btn');
+      const errEl = document.getElementById('pw-auth-error');
+      if (errEl) errEl.classList.add('hidden');
+      if (isSignUpMode) {
+        if (nameWrap) nameWrap.classList.remove('hidden');
+        if (title) title.textContent = 'Create Supabase Account';
+        if (modeBtn) modeBtn.textContent = 'Already have an account?';
+        if (submitBtn) submitBtn.textContent = 'Create Account';
+      } else {
+        if (nameWrap) nameWrap.classList.add('hidden');
+        if (title) title.textContent = 'Supabase Account Sign In';
+        if (modeBtn) modeBtn.textContent = 'Create new account';
+        if (submitBtn) submitBtn.textContent = 'Sign In';
+      }
+    }
+
+    async function handlePasswordAuth() {
+      const email = (document.getElementById('pw-email-input')?.value || '').trim();
+      const password = document.getElementById('pw-password-input')?.value || '';
+      const fullName = (document.getElementById('pw-fullname-input')?.value || '').trim();
+      const errEl = document.getElementById('pw-auth-error');
+      const submitBtn = document.getElementById('pw-auth-submit-btn');
+      if (errEl) errEl.classList.add('hidden');
+
+      if (!email || !password) {
+        if (errEl) { errEl.textContent = 'Please enter both email and password.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = isSignUpMode ? 'Creating...' : 'Signing in...'; }
+      const res = isSignUpMode
+        ? await civicSignUp(email, password, fullName || email.split('@')[0], null)
+        : await civicSignIn(email, password);
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = isSignUpMode ? 'Create Account' : 'Sign In'; }
+
+      if (!res.success) {
+        if (errEl) { errEl.textContent = res.message || 'Authentication failed.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+
+      if (isSignUpMode && !res.session) {
+        showToast(res.message || 'Check your email to verify your account.');
+        return;
+      }
+
+      const profile = await getUserProfile();
+      const targetRole = (profile && profile.role) || currentRole;
+      localStorage.setItem('civicUser', JSON.stringify({ role: targetRole, id: email, loginTime: Date.now() }));
+      showToast('Signed in! Redirecting...');
+      setTimeout(() => { window.location.href = getPortalRouteForRole(targetRole); }, 350);
+    }
+
+    async function handleSendOTP() {
+      const val = identifierInput.value.trim();
+      if (!val) {
+        identifierError.classList.remove('hidden');
+        identifierInput.focus();
+        return;
+      }
+      identifierError.classList.add('hidden');
+      userIdentifier = val;
+      displayIdentifier.textContent = val;
+
+      useSupabaseEmailOtp = false;
+      const demoBanner = document.getElementById('demo-notification');
+
+      if (val.includes('@') && typeof civicSendEmailOtp === 'function') {
+        const otpRes = await civicSendEmailOtp(val);
+        if (otpRes.success) {
+          useSupabaseEmailOtp = true;
+          if (demoBanner) {
+            demoBanner.querySelector('div.flex-1').innerHTML = '<span class="font-medium">Verification Email Sent!</span><span class="text-blue-600/80 block mt-0.5">Enter the 6-digit code sent to <strong>' + val + '</strong> (or click the link in your email).</span>';
+          }
+          showToast('Verification code sent via Supabase Auth');
+        } else {
+          generateNewOTP();
+          showToast('OTP preview mode (' + otpRes.message + ')');
+        }
+      } else {
+        generateNewOTP();
+        showToast('OTP sent successfully');
+      }
+
+      // Clear previous OTP inputs
+      otpBoxes.forEach(box => box.value = '');
+      otpError.classList.add('hidden');
+
+      // Transition to Step 2
+      step1El.classList.add('hidden');
+      step2El.classList.remove('hidden');
+      step3El.classList.add('hidden');
+
+      // Autofocus first OTP box
+      setTimeout(() => {
+        otpBoxes[0].focus();
+      }, 50);
+
+      startResendTimer();
+    }
+
+    // Timer for Resend
+    function startResendTimer() {
+      clearInterval(countdownInterval);
+      const resendBtn = document.getElementById('resend-btn');
+      const countdownEl = document.getElementById('resend-countdown');
+      const timerSec = document.getElementById('timer-sec');
+      
+      let timeLeft = 30;
+      resendBtn.classList.add('pointer-events-none', 'opacity-50');
+      countdownEl.classList.remove('hidden');
+      timerSec.textContent = timeLeft;
+
+      countdownInterval = setInterval(() => {
+        timeLeft--;
+        timerSec.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(countdownInterval);
+          resendBtn.classList.remove('pointer-events-none', 'opacity-50');
+          countdownEl.classList.add('hidden');
+        }
+      }, 1000);
+    }
+
+    // Resend OTP action
+    function handleResendOTP() {
+      generateNewOTP();
+      otpBoxes.forEach(box => box.value = '');
+      otpBoxes[0].focus();
+      otpError.classList.add('hidden');
+      showToast('New OTP sent to ' + userIdentifier);
+      startResendTimer();
+    }
+
+    // Change Phone Number or Email (Back to step 1)
+    function handleChangeIdentifier() {
+      step2El.classList.add('hidden');
+      step1El.classList.remove('hidden');
+      step3El.classList.add('hidden');
+      identifierInput.focus();
+    }
+
+    // OTP Input Navigation & Paste Handling
+    otpBoxes.forEach((box, idx) => {
+      box.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (val.length >= 1) {
+          // Keep only last char if multiple entered
+          box.value = val.slice(-1);
+          otpError.classList.add('hidden');
+          // Focus next input
+          if (idx < otpBoxes.length - 1) {
+            otpBoxes[idx + 1].focus();
+          } else {
+            // Auto submit when 6th digit entered
+            checkAndSubmitIfFull();
+          }
+        }
+      });
+
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !box.value && idx > 0) {
+          otpBoxes[idx - 1].focus();
+        }
+      });
+
+      // Handle pasting whole 6 digit OTP
+      box.addEventListener('paste', (e) => {
+        e.preventDefault();
+        const pastedData = (e.clipboardData || window.clipboardData).getData('text').trim();
+        const digits = pastedData.replace(/\D/g, '').slice(0, 6);
+        if (digits.length > 0) {
+          digits.split('').forEach((digit, i) => {
+            if (otpBoxes[i]) otpBoxes[i].value = digit;
+          });
+          const nextIndex = Math.min(digits.length, 5);
+          otpBoxes[nextIndex].focus();
+          if (digits.length === 6) {
+            handleVerifyOTP();
+          }
+        }
+      });
+    });
+
+    function checkAndSubmitIfFull() {
+      const enteredCode = Array.from(otpBoxes).map(b => b.value).join('');
+      if (enteredCode.length === 6) {
+        handleVerifyOTP();
+      }
+    }
+
+    // STEP 2 -> STEP 3: Verify OTP
+    async function handleVerifyOTP() {
+      const enteredCode = Array.from(otpBoxes).map(b => b.value).join('');
+      
+      if (enteredCode.length < 6) {
+        otpError.classList.remove('hidden');
+        document.getElementById('otp-error-text').textContent = 'Please enter all 6 digits of the OTP.';
+        return;
+      }
+
+      if (useSupabaseEmailOtp && typeof civicVerifyEmailOtp === 'function') {
+        const verifyRes = await civicVerifyEmailOtp(userIdentifier, enteredCode);
+        if (verifyRes.success) {
+          otpError.classList.add('hidden');
+          step2El.classList.add('hidden');
+          step3El.classList.remove('hidden');
+          clearInterval(countdownInterval);
+          return;
+        }
+        otpError.classList.remove('hidden');
+        document.getElementById('otp-error-text').textContent = verifyRes.message || 'Invalid verification code.';
+        otpBoxes.forEach(b => {
+          b.classList.add('border-rose-400');
+          setTimeout(() => b.classList.remove('border-rose-400'), 1500);
+        });
+        return;
+      }
+
+      // Demo fallback when SMS/non-email identifier is used
+      if (enteredCode === simulatedOTP || enteredCode === '123456') {
+        otpError.classList.add('hidden');
+        step2El.classList.add('hidden');
+        step3El.classList.remove('hidden');
+        clearInterval(countdownInterval);
+      } else {
+        otpError.classList.remove('hidden');
+        document.getElementById('otp-error-text').textContent = 'Incorrect code. Please enter the OTP displayed above.';
+        otpBoxes.forEach(b => {
+          b.classList.add('border-rose-400');
+          setTimeout(() => b.classList.remove('border-rose-400'), 1500);
+        });
+      }
+    }
+
+    // STEP 3: Continue to User Home (Prototype handler)
+    let currentRole = 'citizen';
+function setLoginRole(role) {
+  currentRole = role;
+  document.querySelectorAll('#role-citizen, #role-authority, #role-admin').forEach(b => {
+    b.className = 'flex-1 py-1.5 rounded-xl hover:text-slate-900 transition-all';
+  });
+  const activeBtn = document.getElementById('role-' + role);
+  if (activeBtn) activeBtn.className = 'flex-1 py-1.5 rounded-xl bg-white shadow-sm text-blue-600 font-semibold transition-all';
+  const input = document.getElementById('identifier-input');
+  if (input) input.value = '';
+  // Show Gov ID option only for authority and admin
+  const govSection = document.getElementById('gov-login-section');
+  if (govSection) {
+    if (role === 'authority' || role === 'admin') {
+      govSection.classList.remove('hidden');
+    } else {
+      govSection.classList.add('hidden');
+      document.getElementById('gov-id-panel').classList.add('hidden');
+    }
+  }
+}
+
+function toggleGovIdPanel() {
+  const panel = document.getElementById('gov-id-panel');
+  if (panel) panel.classList.toggle('hidden');
+}
+
+function handleGovIdLogin() {
+  const govId = document.getElementById('gov-id-input');
+  const govPin = document.getElementById('gov-pin-input');
+  const idVal = govId ? govId.value.trim() : '';
+  const pinVal = govPin ? govPin.value.trim() : '';
+  if (!idVal || !pinVal) {
+    showToast('Please enter both your Gov ID and PIN.');
+    return;
+  }
+  showToast('Verifying government credentials...');
+  localStorage.setItem('civicUser', JSON.stringify({ role: currentRole, id: idVal, loginTime: Date.now() }));
+  setTimeout(() => {
+    showToast('Gov ID verified! Entering portal...');
+    setTimeout(() => {
+      if (currentRole === 'authority') {
+        window.location.href = 'authority.html';
+      } else {
+        window.location.href = 'admin.html';
+      }
+    }, 400);
+  }, 700);
+}
+
+async function handleContinue() {
+  showToast('Redirecting to portal...');
+  const input = document.getElementById('identifier-input');
+  const identifier = input ? input.value.trim() : userIdentifier;
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const targetRole = (profile && profile.role) || currentRole;
+  localStorage.setItem('civicUser', JSON.stringify({ role: targetRole, id: identifier, loginTime: Date.now() }));
+  setTimeout(() => {
+    window.location.href = typeof getPortalRouteForRole === 'function'
+      ? getPortalRouteForRole(targetRole)
+      : (targetRole === 'authority' ? 'authority.html' : (targetRole === 'admin' ? 'admin.html' : 'home.html'));
+  }, 400);
+}
+
+async function handleGoogleSignIn() {
+  const noticeEl = document.getElementById('google-oauth-notice');
+  if (noticeEl) noticeEl.classList.add('hidden');
+  showToast('Checking Google Sign-In...');
+  if (typeof civicSignInWithGoogle === 'function') {
+    const res = await civicSignInWithGoogle();
+    if (!res.success) {
+      if (noticeEl) {
+        noticeEl.innerHTML = '<strong>Google OAuth is not enabled yet in Supabase.</strong><br>Enable <em>Google</em> under <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers</strong> (with a Google Cloud Client ID &amp; Secret) to show the Gmail account chooser, or sign in with your Gmail &amp; password below.';
+        noticeEl.classList.remove('hidden');
+      }
+      const pwPanel = document.getElementById('password-auth-panel');
+      if (pwPanel && pwPanel.classList.contains('hidden')) {
+        pwPanel.classList.remove('hidden');
+      }
+      const pwEmail = document.getElementById('pw-email-input');
+      if (pwEmail) pwEmail.focus();
+      showToast('Google OAuth disabled in Supabase — use Gmail & password or enable Google Provider');
+    }
+    return;
+  }
+  showToast('Supabase Auth not loaded.');
+}
+
+    // Pre-populate input on load for convenience
+    window.addEventListener('DOMContentLoaded', () => {
+      identifierInput.value = '';
+    });
+  </script>
+
+
+
+<script src="i18n.js"></script>
+
+<!-- Supabase Database Integration -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="auth.js"></script>
+<script src="db.js"></script>
+</body></html>

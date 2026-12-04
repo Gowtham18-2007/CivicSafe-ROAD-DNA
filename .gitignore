@@ -1,0 +1,15 @@
+# Design export archives and extracted folders
+*.zip
+extracted/
+extracted_latest/
+zip_check_*/
+
+# One-off build and patch scripts
+*.py
+build_index.ps1
+build_pages.ps1
+add_supabase_scripts.ps1
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

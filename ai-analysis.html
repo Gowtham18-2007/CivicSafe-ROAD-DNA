@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-tertiary": "#ffffff", "on-background": "#0b1c30", "on-tertiary-container": "#ffcb8f", "surface-tint": "#2151da", "tertiary-container": "#825100", "tertiary-fixed": "#ffddb8", "primary": "#0037b0", "error-container": "#ffdad6", "background": "#f8f9ff", "surface-container-highest": "#d3e4fe", "surface-container-lowest": "#ffffff", "on-tertiary-fixed": "#2a1700", "surface-variant": "#d3e4fe", "on-secondary-container": "#00714d", "on-primary-fixed-variant": "#0039b5", "on-secondary": "#ffffff", "on-tertiary-fixed-variant": "#653e00", "error": "#ba1a1a", "surface-bright": "#f8f9ff", "primary-fixed": "#dce1ff", "surface-container-low": "#eff4ff", "surface-container-high": "#dce9ff", "secondary-fixed-dim": "#4edea3", "surface-dim": "#cbdbf5", "secondary": "#006c49", "on-primary-fixed": "#001551", "inverse-on-surface": "#eaf1ff", "on-secondary-fixed-variant": "#005236", "inverse-primary": "#b7c4ff", "on-error-container": "#93000a", "on-error": "#ffffff", "on-secondary-fixed": "#002113", "tertiary": "#623c00", "tertiary-fixed-dim": "#ffb95f", "on-surface": "#0b1c30", "surface": "#f8f9ff", "surface-container": "#e5eeff", "outline": "#747686", "on-surface-variant": "#434655", "outline-variant": "#c4c5d7", "primary-fixed-dim": "#b7c4ff", "secondary-container": "#6cf8bb", "inverse-surface": "#213145", "primary-container": "#1d4ed8", "secondary-fixed": "#6ffbbe", "on-primary": "#ffffff", "on-primary-container": "#cad3ff" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "2.5rem", "space-sm": "0.5rem", "space-lg": "1.5rem", "margin": "2rem", "space-md": "1rem", "margin-mobile": "1rem", "gutter": "1.5rem", "gutter-mobile": "1rem", "space-xs": "0.25rem" }, "fontFamily": { "display-lg-mobile": [ "Inter" ], "label-sm": [ "Inter" ], "headline-sm": [ "Inter" ], "body-md": [ "Inter" ], "display-lg": [ "Inter" ], "body-lg": [ "Inter" ], "label-md": [ "Inter" ], "headline-md": [ "Inter" ], "label-lg": [ "Inter" ], "body-sm": [ "Inter" ], "headline-lg": [ "Inter" ] }, "fontSize": { "display-lg-mobile": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" } ], "label-sm": [ "11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" } ], "headline-sm": [ "18px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" } ], "body-md": [ "14px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" } ], "display-lg": [ "40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "body-lg": [ "16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" } ], "headline-md": [ "22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "label-lg": [ "14px", { "lineHeight": "20px", "letterSpacing": "0.005em", "fontWeight": "600" } ], "body-sm": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400" } ], "headline-lg": [ "28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-background font-body-md text-body-md text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 left-0 right-0 z-50" id="civic-topbar">
+  <div class="bg-white/96 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-4">
+
+      <!-- LEFT: Brand (left-anchored, shifted rightward from nav) -->
+      <a href="home.html" class="flex items-center gap-2.5 shrink-0 group ml-10 sm:ml-16" title="CivicSafe ROAD DNA">
+        <!-- CivicSafe Official Road DNA Logo (Matching User Provided Design) -->
+        <div class="relative w-9 h-9 shrink-0">
+          <div class="absolute inset-0 rounded-xl bg-emerald-400 opacity-20 blur-sm group-hover:opacity-40 transition-opacity"></div>
+          <div class="relative w-9 h-9 rounded-xl flex items-center justify-center overflow-hidden border border-emerald-100 shadow-xs bg-white">
+            <img src="assets/road_dna_icon.png" alt="CivicSafe Road DNA Logo" class="w-7 h-7 object-contain transition-transform duration-200 group-hover:scale-110" />
+          </div>
+        </div>
+        <div class="hidden sm:block">
+          <p class="text-[13px] font-extrabold text-slate-900 leading-tight tracking-tight">CivicSafe</p>
+          <p class="text-[9px] text-emerald-600 font-bold leading-none uppercase tracking-[0.12em]">ROAD DNA</p>
+        </div>
+      </a>
+
+      <!-- RIGHT (Opposite Side): Role-based Option Bar + Profile -->
+      <div class="flex items-center gap-3 shrink-0 ml-auto">
+        <!-- Option bar -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  <a href="home.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">home</span>
+          <span>Home</span>
+        </a>
+        <a href="report.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">add_circle</span>
+          <span>Report a Problem</span>
+        </a>
+        <a href="my-reports.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+          <span class="material-symbols-outlined text-[16px] text-emerald-600">receipt_long</span>
+          <span>My Reports</span>
+        </a>
+        <a href="profile.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+          <span class="material-symbols-outlined text-[16px] text-purple-600" style="font-variation-settings:'FILL' 1;">person</span>
+          <span>User Profile</span>
+        </a>
+        </nav>
+
+        <span class="hidden sm:block w-px h-5 bg-slate-200 shrink-0"></span>
+
+        <!-- Language switcher -->
+        <div class="relative flex items-center shrink-0" title="Language">
+          <span class="material-symbols-outlined text-slate-400 text-[18px] absolute left-2 pointer-events-none">language</span>
+          <select id="header-lang-select" class="civic-lang-switcher pl-7 pr-2 py-1 rounded-xl border border-slate-200 bg-white/90 text-xs font-semibold text-slate-700 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer shadow-xs hover:bg-slate-50 transition-colors" onchange="window.setCivicLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="ta">Tamil</option>
+            <option value="hi">Hindi</option>
+            <option value="es">Spanish</option>
+            <option value="de">German</option>
+            <option value="ja">Japanese</option>
+          </select>
+        </div>
+
+        <span class="hidden sm:block w-px h-5 bg-slate-200 shrink-0"></span>
+
+        <!-- Profile avatar -->
+        <button onclick="window.location.href='profile.html'" 
+                class="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:scale-105 active:scale-95 transition-transform border-2 border-white shrink-0"
+                style="background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 2px 8px rgba(79,70,229,0.35);"
+                title="My Profile">
+          <span class="material-symbols-outlined text-white text-[16px]" style="font-variation-settings:'FILL' 1;">person</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</header>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  html, body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, span, a, div {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  body { padding-top: 3.5rem; }
+</style><main class="w-full pt-3 flex-1"><div class="flex flex-col w-full">
+<div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-3 sm:px-6 py-4 sm:py-5 flex flex-col gap-3.5">
+
+  <!-- Back + Reference -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <a href="my-reports.html" class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-700 transition-colors">
+      <span class="material-symbols-outlined text-[16px]">arrow_back</span>Back to My Reports
+    </a>
+    <div class="flex items-center gap-2">
+      <span class="text-xs font-bold bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">REF #REP-84920</span>
+      <span class="text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1 rounded-full flex items-center gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>Analysis Complete
+      </span>
+    </div>
+  </div>
+
+  <!-- Page heading -->
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Your Report — AI Review</h1>
+    <p class="text-sm text-slate-500 mt-1">Here's what our system found after reviewing your submission. Everything is reviewed by an authority before action is taken.</p>
+  </div>
+
+  <!-- ══ SECTION 1: Report Submitted ══ -->
+  <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <!-- Section header -->
+    <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100" style="background:linear-gradient(135deg,#eff6ff,#f8fafc)">
+      <div class="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center">
+        <span class="material-symbols-outlined text-blue-600 text-[18px]">assignment_turned_in</span>
+      </div>
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">What You Reported</h2>
+        <p class="text-[10px] text-slate-400">Your photo, description, and location</p>
+      </div>
+      <span class="ml-auto text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">Received ✓</span>
+    </div>
+
+    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Photo with overlay -->
+            <div class="relative rounded-2xl overflow-hidden h-52 sm:h-56 border-2 border-dashed border-blue-300 bg-slate-50 hover:bg-blue-50/50 transition-colors flex flex-col items-center justify-center p-4 text-center shadow-inner group cursor-pointer" onclick="document.getElementById(''userPhotoInput'').click()">
+        <input type="file" id="userPhotoInput" accept="image/*" class="hidden" onchange="previewUserPhoto(event)"/>
+        <div id="photoPlaceholder" class="flex flex-col items-center justify-center gap-1.5">
+          <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform">
+            <span class="material-symbols-outlined text-[26px]">add_a_photo</span>
+          </div>
+          <div>
+            <p class="text-sm font-bold text-slate-800">Upload Issue Photo</p>
+            <p class="text-xs text-slate-500 mt-0.5">Click or drag &amp; drop to attach road photo</p>
+          </div>
+          <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 bg-blue-100/70 hover:bg-blue-100 px-3 py-1 rounded-full mt-1.5 shadow-2xs">
+            <span class="material-symbols-outlined text-[14px]">file_upload</span>
+            Select Image
+          </span>
+        </div>
+        <img id="userPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="User submitted photo"/>
+        <div id="photoBadges" class="hidden">
+          <div class="absolute top-3 left-3 flex items-center gap-1.5 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-lg">
+            <span class="material-symbols-outlined text-[14px]">check_circle</span>Photo Uploaded &bull; Analysed
+          </div>
+          <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur text-slate-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow">
+            ðŸ“ 0.48m Ã— 0.32m
+          </div>
+          <button type="button" onclick="event.stopPropagation(); removeUserPhoto();" class="absolute bottom-3 left-3 bg-red-600/90 hover:bg-red-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl shadow flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">delete</span>Replace Photo
+          </button>
+        </div>
+      </div>
+
+            <!-- Details column -->
+      <div id="no-photo-details" class="h-52 sm:h-56 flex flex-col items-center justify-center p-4 sm:p-6 bg-slate-50/80 border border-slate-200/80 rounded-2xl text-center gap-1.5">
+        <span class="material-symbols-outlined text-slate-300 text-[30px]">image_not_supported</span>
+        <p class="text-sm font-bold text-slate-700">No Photo Uploaded</p>
+        <p class="text-xs text-slate-400 max-w-xs leading-relaxed">Please upload or attach a photo on the left. The AI diagnostic metrics, priority, and road scores will appear once the image is processed.</p>
+      </div>
+      <div id="has-photo-details" class="hidden flex flex-col gap-3">
+        <!-- Category -->
+        <div class="flex items-center justify-between bg-orange-50 border border-orange-100 rounded-2xl px-4 py-3">
+          <div>
+            <p class="text-[10px] font-bold text-orange-400 uppercase tracking-wider">Problem Type</p>
+            <p class="text-base font-bold text-slate-900 mt-0.5">🕳️ Pothole</p>
+          </div>
+          <span class="text-[10px] font-bold text-red-700 bg-red-100 px-2 py-1 rounded-full">High Priority</span>
+        </div>
+
+        <!-- Voice description -->
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="material-symbols-outlined text-blue-500 text-[16px]">mic</span>
+            <p class="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Your Voice Note (18 sec)</p>
+          </div>
+          <p class="text-sm text-slate-700 italic">"Deep pothole on the northbound right lane, right before the crosswalk."</p>
+        </div>
+
+        <!-- Location -->
+        <div class="bg-green-50 border border-green-100 rounded-2xl px-4 py-3">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="material-symbols-outlined text-green-500 text-[16px]">location_on</span>
+            <p class="text-[10px] font-bold text-green-500 uppercase tracking-wider">Where You Reported</p>
+          </div>
+          <p class="text-sm font-bold text-slate-800">Near 42nd Cross, Sample Road, North District</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">GPS: 37.7749° N, -122.4194° W</p>
+        </div>
+
+        <!-- Timestamp -->
+        <div class="flex items-center justify-between px-4 py-2.5 bg-slate-50 rounded-2xl border border-slate-100">
+          <span class="text-xs text-slate-400 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[14px]">schedule</span>Submitted at
+          </span>
+          <span class="text-xs font-bold text-slate-800">Today, 11:20 AM</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 2: What AI Found ══ -->
+  <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100" style="background:linear-gradient(135deg,#fdf4ff,#f8fafc)">
+      <div class="w-8 h-8 rounded-xl bg-purple-100 flex items-center justify-center">
+        <span class="material-symbols-outlined text-purple-600 text-[18px]">psychology</span>
+      </div>
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">What Our AI Found</h2>
+        <p class="text-[10px] text-slate-400">Automatic analysis of your photo and description</p>
+      </div>
+      <span class="ml-auto text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">AI Model v4.2</span>
+    </div>
+
+    <div class="p-5 flex flex-col gap-4">
+      <!-- Big result -->
+      <div class="flex items-center gap-4 p-4 rounded-2xl" style="background:linear-gradient(135deg,#fff1f2,#fef9ff)">
+        <div class="w-14 h-14 rounded-2xl bg-red-100 flex items-center justify-center text-3xl shrink-0">🕳️</div>
+        <div class="flex-1">
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">AI Identified</p>
+          <p class="text-xl font-bold text-slate-900">Pothole Detected</p>
+          <p class="text-xs text-slate-500 mt-0.5">Asphalt breakage in right lane — high vehicle damage risk</p>
+        </div>
+        <div class="text-center shrink-0">
+          <p class="text-2xl font-bold text-red-600">94%</p>
+          <p class="text-[10px] text-slate-400 font-semibold">Confidence</p>
+        </div>
+      </div>
+
+      <!-- Confidence bar -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-500 font-medium">How sure is the AI?</span>
+          <span class="font-bold text-blue-600">94% — Very Confident</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+          <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all" style="width:94%"></div>
+        </div>
+        <p class="text-[10px] text-slate-400">High match with pothole patterns from 10,000+ road images in our database.</p>
+      </div>
+
+      <!-- Detail chips -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2.5 border border-slate-100">
+          <span class="material-symbols-outlined text-blue-500 text-[18px]">texture</span>
+          <div>
+            <p class="text-[10px] text-slate-400">Surface Type</p>
+            <p class="text-xs font-bold text-slate-800">Asphalt Breakage</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2.5 border border-slate-100">
+          <span class="material-symbols-outlined text-orange-500 text-[18px]">alt_route</span>
+          <div>
+            <p class="text-[10px] text-slate-400">Affected Lane</p>
+            <p class="text-xs font-bold text-slate-800">Right Lane</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 bg-red-50 rounded-xl px-3 py-2.5 border border-red-100">
+          <span class="material-symbols-outlined text-red-500 text-[18px]">tire_repair</span>
+          <div>
+            <p class="text-[10px] text-slate-400">Risk Level</p>
+            <p class="text-xs font-bold text-red-700">High — Level 3</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Location verified -->
+      <div class="flex items-center gap-3 bg-green-50 border border-green-100 rounded-2xl px-4 py-3">
+        <span class="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-green-600 text-[18px]">location_on</span>
+        </span>
+        <div class="flex-1">
+          <p class="text-xs font-bold text-green-700">Location Verified ✓</p>
+          <p class="text-xs text-slate-500">Matches road segment <strong>#ND-4029</strong> in North District arterial network.</p>
+        </div>
+        <span class="text-[10px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">GPS Match</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 3: What Happens Next ══ -->
+  <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+    <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100" style="background:linear-gradient(135deg,#f0fdf4,#f8fafc)">
+      <div class="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center">
+        <span class="material-symbols-outlined text-green-600 text-[18px]">route</span>
+      </div>
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">What Happens Next?</h2>
+        <p class="text-[10px] text-slate-400">Your report's journey from submission to fix</p>
+      </div>
+      <span class="ml-auto text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">Step 1 of 5 done</span>
+    </div>
+
+    <div class="p-5 flex flex-col gap-3">
+      <!-- Step row -->
+      <div class="flex items-start gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-green-500 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-white text-[18px]">check</span>
+          </div>
+          <div class="w-0.5 h-8 bg-green-200 mt-1"></div>
+        </div>
+        <div class="pt-1.5">
+          <p class="text-sm font-bold text-green-700">✅ Step 1 — AI Verified</p>
+          <p class="text-xs text-slate-400">Your photo and location have been analysed. Done!</p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-blue-500 flex items-center justify-center shrink-0 ring-4 ring-blue-100">
+            <span class="material-symbols-outlined text-white text-[18px]">fingerprint</span>
+          </div>
+          <div class="w-0.5 h-8 bg-slate-200 mt-1"></div>
+        </div>
+        <div class="pt-1.5">
+          <p class="text-sm font-bold text-blue-700">⏳ Step 2 — Road Record Check <span class="text-[10px] bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded-full font-bold ml-1">Next</span></p>
+          <p class="text-xs text-slate-400">We check if this road has had complaints before. Repeated issues get higher priority.</p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-slate-400 text-[18px]">speed</span>
+          </div>
+          <div class="w-0.5 h-8 bg-slate-200 mt-1"></div>
+        </div>
+        <div class="pt-1.5">
+          <p class="text-sm font-bold text-slate-400">Step 3 — Safety Score</p>
+          <p class="text-xs text-slate-400">A danger score is calculated based on traffic and road condition data.</p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-slate-400 text-[18px]">traffic</span>
+          </div>
+          <div class="w-0.5 h-8 bg-slate-200 mt-1"></div>
+        </div>
+        <div class="pt-1.5">
+          <p class="text-sm font-bold text-slate-400">Step 4 — Traffic Impact</p>
+          <p class="text-xs text-slate-400">We estimate how much this problem is affecting traffic flow and delays.</p>
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3">
+        <div class="flex flex-col items-center">
+          <div class="w-9 h-9 rounded-full bg-slate-200 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-slate-400 text-[18px]">approval_delegation</span>
+          </div>
+        </div>
+        <div class="pt-1.5">
+          <p class="text-sm font-bold text-slate-400">Step 5 — Authority Review</p>
+          <p class="text-xs text-slate-400">A real officer reviews and assigns a repair crew. You'll get notified!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info note -->
+  <div class="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
+    <span class="material-symbols-outlined text-blue-500 text-[18px] shrink-0 mt-0.5">info</span>
+    <p class="text-xs text-slate-600">The AI result is only a suggestion. A <strong>real authority officer</strong> will review your complaint before any action is taken. You'll receive an SMS update at every step.</p>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pb-4">
+    <a href="my-reports.html" class="flex items-center justify-center gap-2 px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-colors">
+      <span class="material-symbols-outlined text-[18px]">list_alt</span>View My Reports
+    </a>
+    <button type="button" onclick="window.location.href='road-dna.html'" class="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition-colors cursor-pointer">
+      <span>Continue to Road Record</span>
+      <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+    </button>
+  </div>
+
+</div>
+
+</div></main><footer class="bg-slate-900 text-slate-400 text-xs border-t border-slate-800">
+  <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div class="md:col-span-1">
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-7 h-7 rounded-lg overflow-hidden bg-white border border-slate-700/80 flex items-center justify-center shrink-0">
+          <img src="assets/road_dna_icon.png" alt="CivicSafe Road DNA" class="w-5.5 h-5.5 object-contain" />
+        </div>
+        <div>
+          <span class="font-extrabold text-white text-sm leading-tight block">CivicSafe</span>
+          <span class="text-[9px] text-emerald-400 font-bold leading-none block uppercase tracking-wider">ROAD DNA</span>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">Integrated Municipal Road Infrastructure & Citizen Reporting System.</p>
+    </div>
+    <div>
+      <p class="font-semibold text-slate-300 text-xs mb-2">Quick Navigation</p>
+      <ul class="space-y-1 text-[11px]">
+        <li><a href="home.html" class="hover:text-blue-400">Citizen Home</a></li>
+        <li><a href="report.html" class="hover:text-blue-400">Report a Hazard</a></li>
+        <li><a href="my-reports.html" class="hover:text-blue-400">Track My Reports</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-semibold text-slate-300 text-xs mb-2">Portals</p>
+      <ul class="space-y-1 text-[11px]">
+        <li><a href="authority.html" class="hover:text-blue-400">Authority Operations</a></li>
+        <li><a href="maintenance.html" class="hover:text-blue-400">Maintenance & Audit</a></li>
+        <li><a href="admin.html" class="hover:text-blue-400">Administration</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="font-semibold text-slate-300 text-xs mb-2">Status</p>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-[10px] font-medium">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>System Operational - All services normal</span>
+      </div>
+    </div>
+  </div>
+  <div class="border-t border-slate-800 px-5 py-3">
+    <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10px] text-slate-600">
+      <span>&copy; 2026 CivicSafe Portal - Coimbatore Municipal Corporation. All rights reserved.</span>
+      <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[11px]">verified_user</span> Official Municipal Infrastructure System</span>
+    </div>
+  </div>
+</footer><script>
+function previewUserPhoto(event) {
+  const file = event.target.files[0];
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const preview = document.getElementById('userPhotoPreview');
+      preview.src = e.target.result;
+      preview.classList.remove('hidden');
+      document.getElementById('photoPlaceholder').classList.add('hidden');
+      document.getElementById('photoBadges').classList.remove('hidden');
+      
+      // Reveal metrics and AI scores
+      const noDet = document.getElementById('no-photo-details');
+      const hasDet = document.getElementById('has-photo-details');
+      const noAi = document.getElementById('no-photo-ai-banner');
+      const hasAi = document.getElementById('has-photo-ai-section');
+      if (noDet) noDet.classList.add('hidden');
+      if (hasDet) hasDet.classList.remove('hidden');
+      if (noAi) noAi.classList.add('hidden');
+      if (hasAi) hasAi.classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function removeUserPhoto() {
+  const input = document.getElementById('userPhotoInput');
+  input.value = '';
+  document.getElementById('userPhotoPreview').classList.add('hidden');
+  document.getElementById('photoPlaceholder').classList.remove('hidden');
+  document.getElementById('photoBadges').classList.add('hidden');
+  
+  // Hide metrics and AI scores
+  const noDet = document.getElementById('no-photo-details');
+  const hasDet = document.getElementById('has-photo-details');
+  const noAi = document.getElementById('no-photo-ai-banner');
+  const hasAi = document.getElementById('has-photo-ai-section');
+  if (noDet) noDet.classList.remove('hidden');
+  if (hasDet) hasDet.classList.add('hidden');
+  if (noAi) noAi.classList.remove('hidden');
+  if (hasAi) hasAi.classList.add('hidden');
+}
+</script>
+<!-- Floating Left-Side Civic Navigation Panel -->
+<div id="civic-nav-container" style="z-index: 9999;" class="fixed left-0 top-0 bottom-0 font-sans select-none pointer-events-none">
+  
+  <!-- Minimized Trigger Button (Left Side) -->
+  <button id="civic-nav-trigger" onclick="toggleStandaloneNav(true)" class="hidden pointer-events-auto absolute top-1/2 -translate-y-1/2 left-2 bg-white/95 hover:bg-blue-50 text-slate-800 px-2 py-3 rounded-xl shadow-xl border border-slate-200/90 flex flex-col items-center gap-1.5 text-xs font-semibold cursor-pointer transition-all hover:border-blue-200 active:scale-95">
+    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+    <span class="material-symbols-outlined text-[20px] text-blue-600">menu</span>
+    <span class="text-[9px] text-slate-500 uppercase tracking-wider font-bold">Nav</span>
+  </button>
+
+  <!-- Expanded Left-Side Panel -->
+  <aside id="civic-nav-panel" class="pointer-events-auto absolute top-0 bottom-0 left-0 w-72 bg-white text-slate-800 shadow-[4px_0_24px_rgba(15,23,42,0.10)] border-r border-slate-200 p-3.5 flex flex-col gap-3 transition-transform duration-300 overflow-y-auto" style="z-index:9999;">
+    
+    <!-- Top Bar: Header & Minimize Action -->
+    <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 pt-2">
+      <div class="flex items-center gap-2.5">
+        <div class="relative w-8 h-8 rounded-xl flex items-center justify-center overflow-hidden border border-emerald-100 shadow-xs bg-white shrink-0">
+          <img src="assets/road_dna_icon.png" alt="CivicSafe Road DNA" class="w-6 h-6 object-contain" />
+        </div>
+        <div>
+          <span class="text-xs font-extrabold text-slate-900 leading-tight block">CivicSafe</span>
+          <span class="text-[9px] text-emerald-600 font-bold leading-none block uppercase tracking-wider">ROAD DNA</span>
+        </div>
+      </div>
+      <button type="button" onclick="toggleStandaloneNav(false)" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer" title="Minimize">
+        <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+      </button>
+    </div>
+
+    <!-- Persona Switcher -->
+    <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/80 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Active Persona</span>
+        <span class="text-xs text-blue-600 font-bold">Citizen (Anand)</span>
+      </div>
+      <div class="grid grid-cols-3 gap-1 text-xs font-medium">
+        <a href="home.html" class="py-1.5 px-1 rounded-lg text-center transition-all bg-blue-600 text-white font-semibold shadow-sm flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">person</span>
+          <span>Citizen</span>
+        </a>
+        <a href="authority.html" class="py-1.5 px-1 rounded-lg text-center transition-all text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs font-medium flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">shield</span>
+          <span>Authority</span>
+        </a>
+        <a href="admin.html" class="py-1.5 px-1 rounded-lg text-center transition-all text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-xs font-medium flex items-center justify-center gap-1">
+          <span class="material-symbols-outlined text-[14px]">admin_panel_settings</span>
+          <span>Admin</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 10 Screen Options -->
+    <div class="flex flex-col gap-1 flex-1">
+      <div class="flex items-center justify-between px-1 mb-1">
+        <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">All 10 Screens</span>
+        <span class="text-[11px] text-slate-400 font-medium">1-Click Jump</span>
+      </div>
+      <div class="flex flex-col gap-0.5">
+              <a href="login.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">1</span>
+        <span class="material-symbols-outlined text-[20px] text-slate-500 shrink-0">login</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Login & Verification</span>
+      </a>      <a href="home.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">2</span>
+        <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">home</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Citizen Dashboard</span>
+      </a>      <a href="report.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">3</span>
+        <span class="material-symbols-outlined text-[20px] text-amber-500 shrink-0">warning</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Report a Problem</span>
+      </a>      <a href="ai-analysis.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
+        <span class="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0">4</span>
+        <span class="material-symbols-outlined text-[20px] text-white shrink-0">neurology</span>
+        <span class="flex-1 font-medium truncate text-white">AI Diagnostics</span>
+      </a>      <a href="road-dna.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">5</span>
+        <span class="material-symbols-outlined text-[20px] text-indigo-600 shrink-0">fingerprint</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Road DNA Record</span>
+      </a>      <a href="authority.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">6</span>
+        <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">shield_person</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Authority Portal</span>
+      </a>      <a href="maintenance.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">7</span>
+        <span class="material-symbols-outlined text-[20px] text-orange-500 shrink-0">handyman</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Maintenance & Audit</span>
+      </a>      <a href="my-reports.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">8</span>
+        <span class="material-symbols-outlined text-[20px] text-emerald-600 shrink-0">receipt_long</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Citizen My Reports</span>
+      </a>      <a href="profile.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">9</span>
+        <span class="material-symbols-outlined text-[20px] text-purple-600 shrink-0">person</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">User Profile</span>
+      </a>      <a href="admin.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">10</span>
+        <span class="material-symbols-outlined text-[20px] text-rose-600 shrink-0">admin_panel_settings</span>
+        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Admin Console</span>
+      </a>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 px-1">
+      <span>Master SPA:</span>
+      <a href="index.html" class="text-blue-600 hover:text-blue-700 font-medium underline flex items-center gap-1">
+        <span>index.html</span>
+        <span class="material-symbols-outlined text-[13px]">open_in_new</span>
+      </a>
+    </div>
+  </aside>
+</div>
+
+<style>
+  /* Nav panel push layout  -  panel and page side by side, NO overlap/blur */
+  body { transition: margin-left 0.25s ease; }
+  body.nav-open { margin-left: 288px; }
+  header, #civic-topbar { transition: left 0.25s ease, width 0.25s ease; }
+  body.nav-open header, body.nav-open #civic-topbar { left: 288px !important; right: 0 !important; width: calc(100% - 288px) !important; }
+  #civic-nav-panel::-webkit-scrollbar { width: 4px; }
+  #civic-nav-panel::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  #civic-nav-panel::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+</style>
+
+<script>
+function toggleStandaloneNav(open) {
+  const panel = document.getElementById('civic-nav-panel');
+  const trigger = document.getElementById('civic-nav-trigger');
+  if (open) {
+    panel.classList.remove('hidden');
+    trigger.classList.add('hidden');
+    document.body.classList.add('nav-open');
+    localStorage.setItem('civic_nav_open', 'true');
+  } else {
+    panel.classList.add('hidden');
+    trigger.classList.remove('hidden');
+    document.body.classList.remove('nav-open');
+    localStorage.setItem('civic_nav_open', 'false');
+  }
+}
+window.addEventListener('DOMContentLoaded', () => {
+  // Restore nav state: open by default so panel and page are both visible
+  const saved = localStorage.getItem('civic_nav_open');
+  if (saved === 'false') {
+    toggleStandaloneNav(false);
+  } else {
+    toggleStandaloneNav(true);
+  }
+});
+</script>
+<script src="i18n.js"></script>
+
+<!-- Supabase Database Integration -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="auth.js"></script>
+<script src="db.js"></script>
+</body></html>
