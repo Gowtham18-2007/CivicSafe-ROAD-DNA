@@ -484,6 +484,16 @@
 
       const profile = await getUserProfile();
       const targetRole = (profile && profile.role) || currentRole;
+      if (typeof setActiveLocalLoginProfile === 'function') {
+        setActiveLocalLoginProfile({
+          id: (res.user && res.user.id) || (profile && profile.id) || email,
+          full_name: (profile && profile.full_name) || fullName || undefined,
+          email: email,
+          phone: (profile && profile.phone) || '',
+          role: targetRole,
+          created_at: (res.user && res.user.created_at) || (profile && profile.created_at)
+        });
+      }
       localStorage.setItem('civicUser', JSON.stringify({ role: targetRole, id: email, loginTime: Date.now() }));
       showToast('Signed in! Redirecting...');
       setTimeout(() => { window.location.href = getPortalRouteForRole(targetRole); }, 350);
@@ -820,6 +830,16 @@ function handleGovIdLogin() {
     return;
   }
   showToast('Verifying government credentials...');
+  if (typeof setActiveLocalLoginProfile === 'function') {
+    setActiveLocalLoginProfile({
+      id: idVal,
+      full_name: 'Officer ' + idVal,
+      email: '',
+      phone: '',
+      ward: 'Municipal Control Room',
+      role: currentRole
+    });
+  }
   localStorage.setItem('civicUser', JSON.stringify({ role: currentRole, id: idVal, loginTime: Date.now() }));
   setTimeout(() => {
     showToast('Gov ID verified! Entering portal...');
@@ -836,9 +856,32 @@ function handleGovIdLogin() {
 async function handleContinue() {
   showToast('Redirecting to portal...');
   const input = document.getElementById('identifier-input');
-  const identifier = input ? input.value.trim() : userIdentifier;
-  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
-  const targetRole = (profile && profile.role) || currentRole;
+  const rawIdentifier = (input && input.value.trim()) || userIdentifier || '';
+  const identifier = activeNormalizedPhone || rawIdentifier;
+
+  const session = typeof getSession === 'function' ? await getSession() : null;
+  let profile = null;
+  let targetRole = currentRole;
+
+  if (session && session.user && (activeOtpMode === 'supabase_email' || activeOtpMode === 'supabase_phone')) {
+    profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    targetRole = (profile && profile.role) || currentRole;
+  } else {
+    // Demo OTP login: clear any stale Supabase session so profile reflects this exact login
+    if (session && typeof supabase !== 'undefined') {
+      try { await supabase.auth.signOut(); } catch {}
+    }
+    const isEmail = rawIdentifier.includes('@');
+    if (typeof setActiveLocalLoginProfile === 'function') {
+      profile = setActiveLocalLoginProfile({
+        id: identifier,
+        email: isEmail ? rawIdentifier : '',
+        phone: !isEmail ? identifier : '',
+        role: currentRole
+      });
+    }
+  }
+
   localStorage.setItem('civicUser', JSON.stringify({ role: targetRole, id: identifier, loginTime: Date.now() }));
   setTimeout(() => {
     window.location.href = typeof getPortalRouteForRole === 'function'

@@ -371,11 +371,36 @@ window.civicDb = {
   setUserBlocked
 };
 
-// Auto-hydrate pages from live Supabase data on load
+// Auto-hydrate pages from live Supabase data & active logged-in user on load
 window.addEventListener('DOMContentLoaded', async () => {
   const path = (window.location.pathname || '').toLowerCase();
 
   try {
+    // 0. Hydrate logged-in user name & persona across all pages
+    const activeProfile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    if (activeProfile) {
+      const displayName = activeProfile.full_name || activeProfile.email || activeProfile.phone || 'Civic Member';
+      const firstName = displayName.split(/\s+/)[0] || displayName;
+      const roleLabel = activeProfile.role === 'authority'
+        ? 'Authority'
+        : (activeProfile.role === 'admin' ? 'Admin' : 'Citizen');
+
+      // Update sidebar Active Persona badge
+      document.querySelectorAll('#civic-nav-panel span.text-blue-600.font-bold').forEach(el => {
+        if (el.textContent && el.textContent.includes('Citizen (')) {
+          el.textContent = `${roleLabel} (${firstName})`;
+        }
+      });
+
+      // Update Home page greeting
+      if (path.endsWith('home.html')) {
+        const h1 = document.querySelector('main h1');
+        if (h1 && h1.textContent.includes('Welcome back')) {
+          h1.textContent = `Welcome back, ${firstName}!`;
+        }
+      }
+    }
+
     // 1. Road DNA page: verify public road_dna connection and hydrate active record
     if (path.endsWith('road-dna.html')) {
       const params = new URLSearchParams(window.location.search);
@@ -489,53 +514,68 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
       }
     }
-    // 4. Profile page: load live profile, stats, and wire Supabase save & sign-out
+    // 4. Profile page: load active user profile (Supabase or local OTP login) and stats
     if (path.endsWith('profile.html')) {
-      const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+      const profile = activeProfile || (typeof getUserProfile === 'function' ? await getUserProfile() : null);
       if (profile) {
-        const nameVal = profile.full_name || profile.email || 'Citizen';
+        const nameVal = profile.full_name || profile.email || profile.phone || 'Civic Member';
+        const emailVal = profile.email || 'Not provided';
+        const phoneVal = profile.phone || 'Not provided';
+        const wardVal = profile.ward || 'Ward 24, East Zone, Coimbatore';
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
         const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+
         setTxt('displayCitizenName', nameVal);
-        setTxt('displayCitizenEmail', profile.email || '');
-        setTxt('displayCitizenPhone', profile.phone || 'Not provided');
+        setTxt('displayCitizenEmail', emailVal);
+        setTxt('displayCitizenPhone', phoneVal);
+        setTxt('displayCitizenWard', wardVal);
+
         setVal('citizenName', nameVal);
         setVal('citizenEmail', profile.email || '');
         setVal('citizenPhone', profile.phone || '');
+        setVal('citizenWard', wardVal);
+
         const initialsEl = document.getElementById('displayCitizenInitials');
         if (initialsEl && nameVal) {
-          initialsEl.textContent = nameVal.split(' ').map(p => p[0]).join('').toUpperCase().slice(0, 2);
+          initialsEl.textContent = nameVal.trim().split(/\s+/).map(p => p[0]).join('').toUpperCase().slice(0, 2);
         }
+
+        const roleBadge = document.getElementById('displayCitizenRoleBadge');
+        if (roleBadge) {
+          const badgeLabel = profile.role === 'authority'
+            ? 'Verified Authority'
+            : (profile.role === 'admin' ? 'Verified Admin' : 'Verified Citizen');
+          roleBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>${badgeLabel}`;
+        }
+
+        const memberSinceEl = document.getElementById('displayCitizenMemberSince');
+        if (memberSinceEl && profile.created_at) {
+          const dt = new Date(profile.created_at);
+          if (!isNaN(dt.getTime())) {
+            memberSinceEl.textContent = 'Member since ' + dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          }
+        }
+
+        const codeEl = document.getElementById('displayCitizenCode');
+        if (codeEl) {
+          const rawId = String(profile.id || emailVal || phoneVal || '00000');
+          let hash = 0;
+          for (let i = 0; i < rawId.length; i++) hash = ((hash << 5) - hash + rawId.charCodeAt(i)) | 0;
+          const num = String(Math.abs(hash) % 90000 + 10000);
+          codeEl.textContent = `Citizen ID #CIV-${num}`;
+        }
+
         const stats = await getDashboardStats();
-        if (stats) {
-          const statEls = document.querySelectorAll('.stat-card p.text-3xl');
-          if (statEls.length >= 3) {
-            statEls[0].textContent = String(stats.totalReports);
-            statEls[1].textContent = String(stats.resolved);
-            statEls[2].textContent = String(stats.submitted + stats.inProgress);
-          }
+        const statEls = document.querySelectorAll('.stat-card p.text-3xl');
+        if (stats && statEls.length >= 3) {
+          statEls[0].textContent = String(stats.totalReports);
+          statEls[1].textContent = String(stats.resolved);
+          statEls[2].textContent = String(stats.submitted + stats.inProgress);
+        } else if (statEls.length >= 3) {
+          statEls[0].textContent = '0';
+          statEls[1].textContent = '0';
+          statEls[2].textContent = '0';
         }
-      }
-
-      const profileForm = document.getElementById('profileForm');
-      if (profileForm) {
-        profileForm.addEventListener('submit', async () => {
-          if (typeof updateUserProfile !== 'function') return;
-          const nameVal = (document.getElementById('citizenName')?.value || '').trim();
-          const phoneVal = (document.getElementById('citizenPhone')?.value || '').trim();
-          const emailVal = (document.getElementById('citizenEmail')?.value || '').trim();
-          const res = await updateUserProfile({ full_name: nameVal, phone: phoneVal, email: emailVal });
-          if (!res.success && res.message !== 'Not logged in') {
-            console.warn('Profile save failed:', res.message);
-          }
-        });
-      }
-
-      const logoutBtn = document.getElementById('logoutBtn');
-      if (logoutBtn && typeof civicSignOut === 'function') {
-        logoutBtn.addEventListener('click', async () => {
-          await civicSignOut();
-        }, true);
       }
     }
 
