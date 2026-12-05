@@ -415,33 +415,42 @@
 <span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container/60 px-2 py-0.5 rounded" id="voice-status-badge">Not Recorded</span>
 </div>
 <!-- Empty Voice Record State -->
-<div class="bg-surface-container-lowest rounded-lg p-3 shadow-sm h-44 flex flex-col items-center justify-center gap-3" id="voice-record-box">
+<div class="bg-surface-container-lowest rounded-lg p-3 shadow-sm min-h-[11rem] flex flex-col items-center justify-center gap-2.5" id="voice-record-box">
 <!-- Placeholder (visible when no recording) -->
-<div id="voice-record-placeholder" class="flex flex-col items-center justify-center gap-3">
-  <button class="w-16 h-16 rounded-full bg-primary-fixed/50 hover:bg-primary-fixed text-primary flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-sm" id="voice-record-btn" onclick="toggleVoiceRecording()" type="button">
+<div id="voice-record-placeholder" class="flex flex-col items-center justify-center gap-2.5 w-full">
+  <button class="w-16 h-16 rounded-full bg-primary-fixed/50 hover:bg-primary-fixed text-primary flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer" id="voice-record-btn" onclick="toggleVoiceRecording()" type="button">
     <span class="material-symbols-outlined text-[32px]" id="voice-record-icon">mic</span>
   </button>
-  <p class="font-label-md text-label-md text-on-surface-variant text-center">Tap to start recording</p>
-  <p class="text-[11px] text-outline text-center">Up to 60 seconds</p>
+  <p id="voice-record-prompt" class="font-label-md text-label-md text-on-surface-variant text-center">Tap to start recording</p>
+  <div id="voice-live-meter" class="hidden items-end justify-center gap-1 h-5">
+    <span class="w-1.5 bg-error rounded-full transition-all duration-75" style="height:6px"></span>
+    <span class="w-1.5 bg-error rounded-full transition-all duration-75" style="height:10px"></span>
+    <span class="w-1.5 bg-error rounded-full transition-all duration-75" style="height:14px"></span>
+    <span class="w-1.5 bg-error rounded-full transition-all duration-75" style="height:10px"></span>
+    <span class="w-1.5 bg-error rounded-full transition-all duration-75" style="height:6px"></span>
+  </div>
+  <p id="voice-record-sub" class="text-[11px] text-outline text-center">Up to 60 seconds</p>
 </div>
 <!-- Recorded State (hidden until recording done) -->
-<div id="voice-recorded-state" class="hidden w-full flex flex-col justify-between h-full">
+<div id="voice-recorded-state" class="hidden w-full flex flex-col justify-between gap-2.5">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
-<span class="w-2.5 h-2.5 rounded-full bg-error animate-ping"></span>
-<span class="font-label-sm text-label-sm text-on-surface">Voice memo attached</span>
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+<span class="font-label-sm text-label-sm text-emerald-700 font-semibold">Voice memo recorded</span>
 </div>
-<span class="font-label-sm text-label-sm font-mono text-on-surface-variant" id="voice-duration">0:00 / 1:00</span>
+<span class="font-label-sm text-label-sm font-mono text-on-surface-variant" id="voice-duration">0:00 / 0:00</span>
 </div>
-<div class="flex items-center justify-center gap-1 h-12 py-1 px-2 bg-surface-container-low rounded" id="voice-waveform">
+<div class="flex items-center justify-center gap-1 h-8 py-1 px-2 bg-surface-container-low rounded" id="voice-waveform">
 </div>
-<div class="flex items-center justify-between pt-1">
-<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm shadow-sm hover:bg-primary-container transition-colors" id="voice-play-btn" onclick="toggleVoicePlayback()" type="button">
+<audio id="voice-audio-player" controls preload="metadata" class="w-full h-9 rounded-lg"></audio>
+<div class="flex items-center justify-between pt-0.5">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm shadow-sm hover:bg-primary-container transition-colors cursor-pointer" id="voice-play-btn" onclick="toggleVoicePlayback()" type="button">
 <span class="material-symbols-outlined text-[16px]" id="voice-play-icon">play_arrow</span>
 <span id="voice-play-text">Listen</span>
 </button>
-<button class="text-on-surface-variant hover:text-error transition-colors p-1" title="Discard audio" type="button" onclick="discardVoiceRecording()">
-<span class="material-symbols-outlined text-[18px]">delete</span>
+<button class="text-xs font-medium text-on-surface-variant hover:text-error transition-colors px-2 py-1 inline-flex items-center gap-1 cursor-pointer" title="Discard audio" type="button" onclick="discardVoiceRecording()">
+<span class="material-symbols-outlined text-[17px]">delete</span>
+<span>Discard</span>
 </button>
 </div>
 </div>
@@ -776,80 +785,232 @@
     }
   });
 
-  // --- Voice Recording Simulation ---
+  // --- Real Microphone Voice Recording & Playback ---
   let isRecording = false;
   let recordTimer = null;
   let recordSeconds = 0;
+  let mediaRecorder = null;
+  let mediaStream = null;
+  let audioChunks = [];
+  let recordedAudioBlob = null;
+  let recordedAudioUrl = null;
+  let recordedDurationSecs = 0;
+  let meterCtx = null;
+  let meterRaf = null;
 
-  function toggleVoiceRecording() {
+  function formatVoiceTime(totalSecs) {
+    const s = Math.max(0, Math.floor(totalSecs || 0));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
+
+  function stopMicStreamAndMeter() {
+    if (meterRaf) {
+      cancelAnimationFrame(meterRaf);
+      meterRaf = null;
+    }
+    if (meterCtx) {
+      try { meterCtx.close(); } catch {}
+      meterCtx = null;
+    }
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(t => t.stop());
+      mediaStream = null;
+    }
+    const meterEl = document.getElementById('voice-live-meter');
+    if (meterEl) {
+      meterEl.classList.add('hidden');
+      meterEl.classList.remove('flex');
+    }
+  }
+
+  function startLiveMicMeter(stream) {
+    const meterEl = document.getElementById('voice-live-meter');
+    if (!meterEl) return;
+    meterEl.classList.remove('hidden');
+    meterEl.classList.add('flex');
+    const bars = Array.from(meterEl.querySelectorAll('span'));
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      meterCtx = new AudioCtx();
+      const src = meterCtx.createMediaStreamSource(stream);
+      const analyser = meterCtx.createAnalyser();
+      analyser.fftSize = 64;
+      src.connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        if (!isRecording) return;
+        analyser.getByteFrequencyData(data);
+        bars.forEach((bar, idx) => {
+          const val = data[idx * 2] || 0;
+          const h = Math.max(4, Math.min(20, Math.round((val / 255) * 20) + 4));
+          bar.style.height = h + 'px';
+        });
+        meterRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch {}
+  }
+
+  async function toggleVoiceRecording() {
     const btn = document.getElementById('voice-record-btn');
     const icon = document.getElementById('voice-record-icon');
+    const promptEl = document.getElementById('voice-record-prompt');
+    const subEl = document.getElementById('voice-record-sub');
     const placeholder = document.getElementById('voice-record-placeholder');
     const recordedState = document.getElementById('voice-recorded-state');
     const badge = document.getElementById('voice-status-badge');
     const waveform = document.getElementById('voice-waveform');
     const summaryVoice = document.getElementById('summary-voice-text');
     const durationLabel = document.getElementById('voice-duration');
+    const audioPlayer = document.getElementById('voice-audio-player');
 
     if (!isRecording) {
-      // Start recording
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        if (subEl) {
+          subEl.textContent = 'Audio recording is not supported in this browser.';
+          subEl.className = 'text-[11px] text-rose-600 font-medium text-center';
+        }
+        return;
+      }
+
+      if (promptEl) promptEl.textContent = 'Allow microphone access...';
+      if (subEl) {
+        subEl.textContent = 'Waiting for mic permission';
+        subEl.className = 'text-[11px] text-outline text-center';
+      }
+
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        if (promptEl) promptEl.textContent = 'Tap to start recording';
+        if (subEl) {
+          subEl.textContent = 'Microphone access denied or no mic found. Please allow mic permission.';
+          subEl.className = 'text-[11px] text-rose-600 font-medium text-center';
+        }
+        return;
+      }
+
+      // Pick best supported audio mimeType
+      const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      let chosenType = '';
+      for (const c of candidates) {
+        if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) {
+          chosenType = c;
+          break;
+        }
+      }
+
+      audioChunks = [];
+      mediaRecorder = chosenType ? new MediaRecorder(mediaStream, { mimeType: chosenType }) : new MediaRecorder(mediaStream);
+
+      mediaRecorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        stopMicStreamAndMeter();
+        const mime = mediaRecorder.mimeType || chosenType || 'audio/webm';
+        recordedAudioBlob = new Blob(audioChunks, { type: mime });
+        if (recordedAudioUrl) {
+          URL.revokeObjectURL(recordedAudioUrl);
+        }
+        recordedAudioUrl = URL.createObjectURL(recordedAudioBlob);
+        recordedDurationSecs = Math.max(recordSeconds, 1);
+        const timeStr = formatVoiceTime(recordedDurationSecs);
+
+        if (audioPlayer) {
+          audioPlayer.src = recordedAudioUrl;
+          audioPlayer.load();
+        }
+
+        // Persist small recordings in sessionStorage for AI analysis view
+        try {
+          if (recordedAudioBlob.size < 2 * 1024 * 1024) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              try {
+                sessionStorage.setItem('civic_latest_voice_note', JSON.stringify({
+                  dataUrl: reader.result,
+                  duration: timeStr
+                }));
+              } catch {}
+            };
+            reader.readAsDataURL(recordedAudioBlob);
+          }
+        } catch {}
+
+        if (placeholder) placeholder.classList.add('hidden');
+        if (recordedState) recordedState.classList.remove('hidden');
+
+        if (durationLabel) durationLabel.textContent = `0:00 / ${timeStr}`;
+        if (badge) {
+          badge.textContent = `✓ ${timeStr} Recorded`;
+          badge.className = 'font-label-sm text-label-sm text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded font-semibold';
+        }
+        if (summaryVoice) {
+          summaryVoice.textContent = `Voice Note (${timeStr}) • Recorded`;
+          summaryVoice.classList.remove('text-on-surface-variant');
+          summaryVoice.classList.add('text-on-surface', 'font-medium');
+        }
+
+        if (waveform) {
+          const heights = [4, 7, 10, 6, 11, 8, 12, 9, 11, 7, 5, 8, 4, 3, 5, 8, 6];
+          waveform.innerHTML = heights.map(h => `<span class="w-1 bg-primary/80 rounded-full" style="height:${Math.min(26, h * 2)}px"></span>`).join('');
+        }
+
+        if (btn) {
+          btn.classList.remove('bg-error', 'text-white', 'animate-pulse');
+          btn.classList.add('bg-primary-fixed/50', 'text-primary');
+        }
+        if (icon) icon.textContent = 'mic';
+        if (promptEl) promptEl.textContent = 'Tap to start recording';
+        if (subEl) {
+          subEl.textContent = 'Up to 60 seconds';
+          subEl.className = 'text-[11px] text-outline text-center';
+        }
+      };
+
       isRecording = true;
       recordSeconds = 0;
+      mediaRecorder.start(250);
+      startLiveMicMeter(mediaStream);
+
       if (btn) {
         btn.classList.add('bg-error', 'text-white', 'animate-pulse');
         btn.classList.remove('bg-primary-fixed/50', 'text-primary');
       }
       if (icon) icon.textContent = 'stop';
+      if (promptEl) promptEl.textContent = 'Recording... Tap to stop';
+      if (subEl) {
+        subEl.textContent = 'Speak clearly near your microphone';
+        subEl.className = 'text-[11px] text-error font-medium text-center';
+      }
       if (badge) {
         badge.textContent = 'Recording 0:00...';
         badge.className = 'font-label-sm text-label-sm text-error bg-error-container/40 px-2 py-0.5 rounded animate-pulse';
       }
 
+      clearInterval(recordTimer);
       recordTimer = setInterval(() => {
         recordSeconds++;
-        const mins = Math.floor(recordSeconds / 60);
-        const secs = recordSeconds % 60;
-        const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        const timeStr = formatVoiceTime(recordSeconds);
         if (badge) badge.textContent = `Recording ${timeStr}...`;
         if (recordSeconds >= 60) {
-          toggleVoiceRecording(); // Stop at 60s
+          toggleVoiceRecording();
         }
       }, 1000);
 
     } else {
-      // Stop recording
       isRecording = false;
       clearInterval(recordTimer);
-
-      const finalSecs = Math.max(recordSeconds, 4); // min 4s for realistic demo
-      const timeStr = `0:${finalSecs < 10 ? '0' : ''}${finalSecs}`;
-
-      if (placeholder) placeholder.classList.add('hidden');
-      if (recordedState) recordedState.classList.remove('hidden');
-
-      if (durationLabel) durationLabel.textContent = `${timeStr} / 1:00`;
-      if (badge) {
-        badge.textContent = `${timeStr} Recorded`;
-        badge.className = 'font-label-sm text-label-sm text-primary bg-primary-fixed px-2 py-0.5 rounded';
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      } else {
+        stopMicStreamAndMeter();
       }
-      if (summaryVoice) {
-        summaryVoice.textContent = `Voice Note (${timeStr})`;
-        summaryVoice.classList.remove('text-on-surface-variant');
-        summaryVoice.classList.add('text-on-surface', 'font-medium');
-      }
-
-      // Generate waveform bars
-      if (waveform) {
-        const heights = [4, 7, 10, 6, 11, 8, 12, 9, 11, 7, 5, 8, 4, 3, 2];
-        waveform.innerHTML = heights.map(h => `<span class="w-1 bg-primary h-${h} rounded-full"></span>`).join('');
-      }
-
-      // Reset record button appearance for next time
-      if (btn) {
-        btn.classList.remove('bg-error', 'text-white', 'animate-pulse');
-        btn.classList.add('bg-primary-fixed/50', 'text-primary');
-      }
-      if (icon) icon.textContent = 'mic';
     }
   }
 
@@ -857,12 +1018,49 @@
     isRecording = false;
     clearInterval(recordTimer);
     recordSeconds = 0;
+    recordedDurationSecs = 0;
 
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      try { mediaRecorder.onstop = null; mediaRecorder.stop(); } catch {}
+    }
+    stopMicStreamAndMeter();
+
+    const audioPlayer = document.getElementById('voice-audio-player');
+    if (audioPlayer) {
+      audioPlayer.pause();
+      audioPlayer.removeAttribute('src');
+      audioPlayer.load();
+    }
+    if (recordedAudioUrl) {
+      URL.revokeObjectURL(recordedAudioUrl);
+      recordedAudioUrl = null;
+    }
+    recordedAudioBlob = null;
+    try { sessionStorage.removeItem('civic_latest_voice_note'); } catch {}
+
+    const btn = document.getElementById('voice-record-btn');
+    const icon = document.getElementById('voice-record-icon');
+    const promptEl = document.getElementById('voice-record-prompt');
+    const subEl = document.getElementById('voice-record-sub');
     const placeholder = document.getElementById('voice-record-placeholder');
     const recordedState = document.getElementById('voice-recorded-state');
     const badge = document.getElementById('voice-status-badge');
     const summaryVoice = document.getElementById('summary-voice-text');
+    const playIcon = document.getElementById('voice-play-icon');
+    const playText = document.getElementById('voice-play-text');
 
+    if (btn) {
+      btn.classList.remove('bg-error', 'text-white', 'animate-pulse');
+      btn.classList.add('bg-primary-fixed/50', 'text-primary');
+    }
+    if (icon) icon.textContent = 'mic';
+    if (promptEl) promptEl.textContent = 'Tap to start recording';
+    if (subEl) {
+      subEl.textContent = 'Up to 60 seconds';
+      subEl.className = 'text-[11px] text-outline text-center';
+    }
+    if (playIcon) playIcon.textContent = 'play_arrow';
+    if (playText) playText.textContent = 'Listen';
     if (placeholder) placeholder.classList.remove('hidden');
     if (recordedState) recordedState.classList.add('hidden');
 
@@ -1187,20 +1385,49 @@
     initSathyamangalamMap();
   });
 
-  // Voice playback toggling
-  let isPlaying = false;
-  function toggleVoicePlayback() {
-    isPlaying = !isPlaying;
+  // Real audio playback synced with #voice-audio-player
+  function syncVoicePlayButton(playing) {
     const icon = document.getElementById('voice-play-icon');
     const text = document.getElementById('voice-play-text');
     if (icon && text) {
-      if (isPlaying) {
-        icon.textContent = 'pause';
-        text.textContent = 'Pause';
-      } else {
-        icon.textContent = 'play_arrow';
-        text.textContent = 'Listen';
+      icon.textContent = playing ? 'pause' : 'play_arrow';
+      text.textContent = playing ? 'Pause' : 'Listen';
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const audioPlayer = document.getElementById('voice-audio-player');
+    const durationLabel = document.getElementById('voice-duration');
+    if (audioPlayer) {
+      audioPlayer.addEventListener('play', () => syncVoicePlayButton(true));
+      audioPlayer.addEventListener('pause', () => syncVoicePlayButton(false));
+      audioPlayer.addEventListener('ended', () => {
+        syncVoicePlayButton(false);
+        if (durationLabel) {
+          const total = isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? audioPlayer.duration : recordedDurationSecs;
+          durationLabel.textContent = `0:00 / ${formatVoiceTime(total)}`;
+        }
+      });
+      audioPlayer.addEventListener('timeupdate', () => {
+        if (durationLabel) {
+          const total = isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? audioPlayer.duration : recordedDurationSecs;
+          durationLabel.textContent = `${formatVoiceTime(audioPlayer.currentTime)} / ${formatVoiceTime(total)}`;
+        }
+      });
+    }
+  });
+
+  async function toggleVoicePlayback() {
+    const audioPlayer = document.getElementById('voice-audio-player');
+    if (!audioPlayer || !recordedAudioUrl) return;
+    if (audioPlayer.paused) {
+      try {
+        await audioPlayer.play();
+      } catch (err) {
+        console.warn('Audio playback error:', err);
       }
+    } else {
+      audioPlayer.pause();
     }
   }
 

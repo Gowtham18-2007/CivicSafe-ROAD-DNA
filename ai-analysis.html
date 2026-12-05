@@ -165,12 +165,13 @@
         </div>
 
         <!-- Voice description -->
-        <div class="bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
+        <div id="ai-voice-card" class="bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
           <div class="flex items-center gap-2 mb-1.5">
             <span class="material-symbols-outlined text-blue-500 text-[16px]">mic</span>
-            <p class="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Your Voice Note (18 sec)</p>
+            <p id="ai-voice-label" class="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Your Voice Note (18 sec)</p>
           </div>
-          <p class="text-sm text-slate-700 italic">"Deep pothole on the northbound right lane, right before the crosswalk."</p>
+          <p id="ai-voice-transcript" class="text-sm text-slate-700 italic">"Deep pothole on the northbound right lane, right before the crosswalk."</p>
+          <audio id="ai-voice-player" controls class="hidden w-full h-9 mt-2 rounded-lg"></audio>
         </div>
 
         <!-- Location -->
@@ -609,6 +610,22 @@ window.addEventListener('DOMContentLoaded', () => {
   } else {
     toggleStandaloneNav(true);
   }
+  // Hydrate recorded voice note from report.html if present
+  try {
+    const rawVoice = sessionStorage.getItem('civic_latest_voice_note');
+    if (rawVoice) {
+      const voice = JSON.parse(rawVoice);
+      const labelEl = document.getElementById('ai-voice-label');
+      const playerEl = document.getElementById('ai-voice-player');
+      const transEl = document.getElementById('ai-voice-transcript');
+      if (voice && voice.dataUrl && playerEl) {
+        if (labelEl) labelEl.textContent = `Your Recorded Voice Note (${voice.duration || '0:00'})`;
+        if (transEl) transEl.textContent = 'Recorded audio attached with your report:';
+        playerEl.src = voice.dataUrl;
+        playerEl.classList.remove('hidden');
+      }
+    }
+  } catch {}
 });
 </script>
 <script src="i18n.js"></script>
