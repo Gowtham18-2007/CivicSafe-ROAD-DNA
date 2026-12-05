@@ -401,11 +401,30 @@
     // Generate random 6 digit OTP for prototype
     function generateNewOTP() {
       simulatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
-      simulatedCodeDisplay.textContent = simulatedOTP;
+      if (simulatedCodeDisplay) simulatedCodeDisplay.textContent = simulatedOTP;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[ch]);
+    }
+
+    function updateOtpBanner(title, detailHtml, isWarning) {
+      const demoBanner = document.getElementById('demo-notification');
+      if (!demoBanner) return;
+      demoBanner.className = isWarning
+        ? 'mb-5 p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5'
+        : 'mb-5 p-3 rounded-xl bg-blue-50/70 border border-blue-100/80 text-xs text-blue-800 flex items-start gap-2.5';
+      const body = demoBanner.querySelector('div.flex-1');
+      if (body) {
+        body.innerHTML = `<span class="font-medium">${escapeHtml(title)}</span><span class="${isWarning ? 'text-amber-800' : 'text-blue-600/80'} block mt-0.5 leading-relaxed">${detailHtml}</span>`;
+      }
     }
 
     // STEP 1 -> STEP 2
-    let useSupabaseEmailOtp = false;
+    let activeOtpMode = 'demo'; // 'supabase_email' | 'supabase_phone' | 'demo'
+    let activeNormalizedPhone = '';
     let isSignUpMode = false;
 
     function togglePasswordAuthPanel() {
@@ -477,28 +496,88 @@
         identifierInput.focus();
         return;
       }
+
+      const isEmail = val.includes('@');
+      const digitsOnly = val.replace(/\D/g, '');
+      if (!isEmail && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
+        identifierError.classList.remove('hidden');
+        identifierInput.focus();
+        return;
+      }
+
       identifierError.classList.add('hidden');
       userIdentifier = val;
-      displayIdentifier.textContent = val;
+      activeOtpMode = 'demo';
+      activeNormalizedPhone = '';
 
-      useSupabaseEmailOtp = false;
-      const demoBanner = document.getElementById('demo-notification');
-
-      if (val.includes('@') && typeof civicSendEmailOtp === 'function') {
-        const otpRes = await civicSendEmailOtp(val);
-        if (otpRes.success) {
-          useSupabaseEmailOtp = true;
-          if (demoBanner) {
-            demoBanner.querySelector('div.flex-1').innerHTML = '<span class="font-medium">Verification Email Sent!</span><span class="text-blue-600/80 block mt-0.5">Enter the 6-digit code sent to <strong>' + val + '</strong> (or click the link in your email).</span>';
+      if (isEmail) {
+        displayIdentifier.textContent = val;
+        if (typeof civicSendEmailOtp === 'function') {
+          const otpRes = await civicSendEmailOtp(val);
+          if (otpRes.success) {
+            activeOtpMode = 'supabase_email';
+            updateOtpBanner(
+              'Verification Email Sent!',
+              `Enter the 6-digit code sent to <strong>${escapeHtml(val)}</strong> (or click the link in your email).`,
+              false
+            );
+            showToast('Verification code sent to ' + val);
+          } else {
+            generateNewOTP();
+            updateOtpBanner(
+              'Email OTP Preview Mode',
+              `Could not send email (${escapeHtml(otpRes.message)}). Demo OTP: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+              true
+            );
+            showToast('Email OTP preview mode');
           }
-          showToast('Verification code sent via Supabase Auth');
         } else {
           generateNewOTP();
-          showToast('OTP preview mode (' + otpRes.message + ')');
+          updateOtpBanner(
+            'Demo Email OTP',
+            `Demo OTP for <strong>${escapeHtml(val)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+            false
+          );
+          showToast('OTP generated');
         }
       } else {
-        generateNewOTP();
-        showToast('OTP sent successfully');
+        const formattedPhone = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
+        activeNormalizedPhone = formattedPhone;
+        displayIdentifier.textContent = formattedPhone;
+
+        if (typeof civicSendPhoneOtp === 'function') {
+          const smsRes = await civicSendPhoneOtp(val);
+          if (smsRes.success) {
+            activeOtpMode = 'supabase_phone';
+            activeNormalizedPhone = smsRes.phone || formattedPhone;
+            displayIdentifier.textContent = activeNormalizedPhone;
+            updateOtpBanner(
+              'SMS OTP Sent!',
+              `Enter the 6-digit verification code sent via SMS to <strong>${escapeHtml(activeNormalizedPhone)}</strong>.`,
+              false
+            );
+            showToast('SMS OTP sent to ' + activeNormalizedPhone);
+          } else {
+            generateNewOTP();
+            const reason = smsRes.notEnabled
+              ? 'Phone SMS provider is not enabled yet in <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers &rarr; Phone</strong> (e.g. Twilio).'
+              : escapeHtml(smsRes.message || 'SMS provider error.');
+            updateOtpBanner(
+              'SMS Not Sent — Demo Phone OTP Active',
+              `${reason}<br>Use Demo OTP for <strong>${escapeHtml(activeNormalizedPhone)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+              true
+            );
+            showToast('SMS provider disabled in Supabase — using demo OTP');
+          }
+        } else {
+          generateNewOTP();
+          updateOtpBanner(
+            'Demo Phone OTP',
+            `Demo OTP for <strong>${escapeHtml(formattedPhone)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+            false
+          );
+          showToast('Demo phone OTP generated');
+        }
       }
 
       // Clear previous OTP inputs
@@ -542,12 +621,45 @@
     }
 
     // Resend OTP action
-    function handleResendOTP() {
-      generateNewOTP();
+    async function handleResendOTP() {
       otpBoxes.forEach(box => box.value = '');
       otpBoxes[0].focus();
       otpError.classList.add('hidden');
-      showToast('New OTP sent to ' + userIdentifier);
+
+      if (activeOtpMode === 'supabase_email' && typeof civicSendEmailOtp === 'function') {
+        const res = await civicSendEmailOtp(userIdentifier);
+        if (res.success) {
+          updateOtpBanner(
+            'Verification Email Resent!',
+            `A new 6-digit code has been sent to <strong>${escapeHtml(userIdentifier)}</strong>.`,
+            false
+          );
+          showToast('New OTP sent to ' + userIdentifier);
+        } else {
+          showToast(res.message || 'Could not resend email OTP');
+        }
+      } else if (activeOtpMode === 'supabase_phone' && typeof civicSendPhoneOtp === 'function') {
+        const res = await civicSendPhoneOtp(activeNormalizedPhone || userIdentifier);
+        if (res.success) {
+          updateOtpBanner(
+            'SMS OTP Resent!',
+            `A new 6-digit SMS code has been sent to <strong>${escapeHtml(res.phone || activeNormalizedPhone)}</strong>.`,
+            false
+          );
+          showToast('New SMS OTP sent to ' + (res.phone || activeNormalizedPhone));
+        } else {
+          showToast(res.message || 'Could not resend SMS OTP');
+        }
+      } else {
+        generateNewOTP();
+        const target = activeNormalizedPhone || userIdentifier;
+        updateOtpBanner(
+          'New Demo OTP Generated',
+          `Use Demo OTP for <strong>${escapeHtml(target)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+          true
+        );
+        showToast('New Demo OTP generated');
+      }
       startResendTimer();
     }
 
@@ -618,7 +730,7 @@
         return;
       }
 
-      if (useSupabaseEmailOtp && typeof civicVerifyEmailOtp === 'function') {
+      if (activeOtpMode === 'supabase_email' && typeof civicVerifyEmailOtp === 'function') {
         const verifyRes = await civicVerifyEmailOtp(userIdentifier, enteredCode);
         if (verifyRes.success) {
           otpError.classList.add('hidden');
@@ -629,6 +741,24 @@
         }
         otpError.classList.remove('hidden');
         document.getElementById('otp-error-text').textContent = verifyRes.message || 'Invalid verification code.';
+        otpBoxes.forEach(b => {
+          b.classList.add('border-rose-400');
+          setTimeout(() => b.classList.remove('border-rose-400'), 1500);
+        });
+        return;
+      }
+
+      if (activeOtpMode === 'supabase_phone' && typeof civicVerifyPhoneOtp === 'function') {
+        const verifyRes = await civicVerifyPhoneOtp(activeNormalizedPhone || userIdentifier, enteredCode);
+        if (verifyRes.success) {
+          otpError.classList.add('hidden');
+          step2El.classList.add('hidden');
+          step3El.classList.remove('hidden');
+          clearInterval(countdownInterval);
+          return;
+        }
+        otpError.classList.remove('hidden');
+        document.getElementById('otp-error-text').textContent = verifyRes.message || 'Invalid SMS verification code.';
         otpBoxes.forEach(b => {
           b.classList.add('border-rose-400');
           setTimeout(() => b.classList.remove('border-rose-400'), 1500);

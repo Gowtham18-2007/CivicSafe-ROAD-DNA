@@ -79,6 +79,70 @@ async function civicVerifyEmailOtp(email, token) {
 }
 
 /**
+ * Normalize a phone number string to E.164 format (defaults 10-digit numbers to +91)
+ */
+function normalizePhoneE164(raw) {
+  const cleaned = (raw || '').trim().replace(/[\s\-().]/g, '');
+  if (!cleaned) return '';
+  if (cleaned.startsWith('+')) {
+    return '+' + cleaned.slice(1).replace(/\D/g, '');
+  }
+  const digits = cleaned.replace(/\D/g, '');
+  if (digits.length === 10) return '+91' + digits;
+  if (digits.length === 11 && digits.startsWith('0')) return '+91' + digits.slice(1);
+  return '+' + digits;
+}
+
+/**
+ * Send SMS OTP to a phone number via Supabase Auth
+ */
+async function civicSendPhoneOtp(phone) {
+  const normalizedPhone = normalizePhoneE164(phone);
+  try {
+    const settingsRes = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY }
+    });
+    if (settingsRes.ok) {
+      const settings = await settingsRes.json();
+      if (!settings?.external?.phone) {
+        return {
+          success: false,
+          notEnabled: true,
+          phone: normalizedPhone,
+          message: 'Phone SMS OTP is disabled in Supabase (Authentication → Providers → Phone). Enable Phone provider with Twilio/MSG91 to deliver real SMS.'
+        };
+      }
+    }
+
+    const { data, error } = await supabase.auth.signInWithOtp({
+      phone: normalizedPhone
+    });
+    if (error) throw error;
+    return { success: true, phone: normalizedPhone, data };
+  } catch (err) {
+    return { success: false, phone: normalizedPhone, message: err.message };
+  }
+}
+
+/**
+ * Verify 6-digit SMS OTP via Supabase Auth
+ */
+async function civicVerifyPhoneOtp(phone, token) {
+  const normalizedPhone = normalizePhoneE164(phone);
+  try {
+    const { data, error } = await supabase.auth.verifyOtp({
+      phone: normalizedPhone,
+      token: token,
+      type: 'sms'
+    });
+    if (error) throw error;
+    return { success: true, session: data.session, user: data.user };
+  } catch (err) {
+    return { success: false, message: err.message };
+  }
+}
+
+/**
  * Resolve destination page for a user role
  */
 function getPortalRouteForRole(role) {
