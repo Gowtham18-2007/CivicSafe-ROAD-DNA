@@ -139,7 +139,7 @@
               Enter Phone Number
             </label>
             <div class="relative">
-              <input type="tel" id="identifier-input" required="" inputmode="tel" placeholder="Enter your mobile number" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" autocomplete="tel">
+              <input type="tel" id="identifier-input" required="" inputmode="tel" placeholder="e.g. 9487326544 or +919487326544" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" autocomplete="tel">
             </div>
             <p id="identifier-error" class="hidden text-xs text-rose-500 mt-1.5 font-medium flex items-center gap-1">
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
@@ -429,7 +429,7 @@
                 <li>Click <strong>Save</strong>, then enter your mobile number again to receive a real SMS OTP.</li>
               </ol>`;
           } else {
-            phoneNotice.innerHTML = `<strong>SMS Delivery Failed:</strong> ${escapeHtml(smsRes.message || 'Could not send SMS OTP. Check your SMS provider settings and E.164 phone number (+91...).')}`;
+            phoneNotice.innerHTML = `<strong>SMS Delivery Failed (${escapeHtml(activeNormalizedPhone)}):</strong> ${escapeHtml(smsRes.message || 'Could not send SMS OTP. Check your SMS provider settings and E.164 phone number (+91...).')}`;
           }
           phoneNotice.classList.remove('hidden');
         }

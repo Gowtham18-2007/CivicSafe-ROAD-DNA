@@ -85,7 +85,9 @@ function normalizePhoneE164(raw) {
   const cleaned = (raw || '').trim().replace(/[\s\-().]/g, '');
   if (!cleaned) return '';
   if (cleaned.startsWith('+')) {
-    return '+' + cleaned.slice(1).replace(/\D/g, '');
+    const afterPlus = cleaned.slice(1).replace(/\D/g, '');
+    if (/^[6-9]\d{9}$/.test(afterPlus)) return '+91' + afterPlus;
+    return '+' + afterPlus;
   }
   const digits = cleaned.replace(/\D/g, '');
   if (digits.length === 10) return '+91' + digits;
