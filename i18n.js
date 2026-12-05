@@ -156,6 +156,13 @@ const CIVIC_DICTIONARY = {
     de: "Admin",
     ja: "管理者"
   },
+  "Enter Phone Number": {
+    ta: "தொலைபேசி எண்ணை உள்ளிடவும்",
+    hi: "फ़ोन नंबर दर्ज करें",
+    es: "Ingrese Número de Teléfono",
+    de: "Telefonnummer eingeben",
+    ja: "電話番号を入力"
+  },
   "Enter Phone Number or Email": {
     ta: "தொலைபேசி எண் அல்லது மின்னஞ்சலை உள்ளிடவும்",
     hi: "फ़ोन नंबर या ईमेल दर्ज करें",
@@ -267,6 +274,13 @@ const CIVIC_DICTIONARY = {
     es: "Reenviar OTP",
     de: "OTP erneut senden",
     ja: "OTPを再送信"
+  },
+  "Change Phone Number": {
+    ta: "தொலைபேசி எண்ணை மாற்றவும்",
+    hi: "फ़ोन नंबर बदलें",
+    es: "Cambiar número de teléfono",
+    de: "Telefonnummer ändern",
+    ja: "電話番号を変更"
   },
   "Change Phone Number or Email": {
     ta: "தொலைபேசி எண் அல்லது மின்னஞ்சலை மாற்றவும்",
@@ -1248,6 +1262,27 @@ const CIVIC_DICTIONARY = {
     es: "Seleccione su rol en el portal e ingrese su teléfono o correo para continuar.",
     de: "Wählen Sie Ihre Portalrolle und geben Sie Telefonnummer oder E-Mail ein.",
     ja: "ポータルの役割を選択し、電話番号またはメールを入力して続行してください。"
+  },
+  "Select your portal role and enter your phone number to continue.": {
+    ta: "உங்கள் போர்டல் பங்கைத் தேர்ந்தெடுத்து தொடர உங்கள் தொலைபேசி எண்ணை உள்ளிடவும்.",
+    hi: "अपनी पोर्टल भूमिका चुनें और आगे बढ़ने के लिए अपना फ़ोन नंबर दर्ज करें।",
+    es: "Seleccione su rol en el portal e ingrese su número de teléfono para continuar.",
+    de: "Wählen Sie Ihre Portalrolle und geben Sie Ihre Telefonnummer ein.",
+    ja: "ポータルの役割を選択し、電話番号を入力して続行してください。"
+  },
+  "Enter your mobile number": {
+    ta: "உங்கள் கைபேசி எண்ணை உள்ளிடவும்",
+    hi: "अपना मोबाइल नंबर दर्ज करें",
+    es: "Ingrese su número móvil",
+    de: "Handynummer eingeben",
+    ja: "携帯番号を入力"
+  },
+  "Please enter a valid 10-digit phone number": {
+    ta: "சரியான 10 இலக்க தொலைபேசி எண்ணை உள்ளிடவும்",
+    hi: "कृपया एक मान्य 10-अंकीय फ़ोन नंबर दर्ज करें",
+    es: "Por favor ingrese un número de teléfono válido de 10 dígitos",
+    de: "Bitte geben Sie eine gültige 10-stellige Telefonnummer ein",
+    ja: "有効な10桁の電話番号を入力してください"
   },
   "Enter your mobile number or email": {
     ta: "உங்கள் கைபேசி எண் அல்லது மின்னஞ்சலை உள்ளிடவும்",

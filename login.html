@@ -117,7 +117,7 @@
             <span>Official Portal Login</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Sign in to your account</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Select your portal role and enter your phone or email to continue.</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Select your portal role and enter your phone number to continue.</p>
           <div class="flex items-center gap-2 mt-2.5 text-[11px] text-slate-400 font-medium">
             <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Citizen</span>
             <span class="inline-block w-1 h-1 rounded-full bg-slate-300"></span>
@@ -136,16 +136,16 @@
         <form id="login-form" class="space-y-4" onsubmit="event.preventDefault(); handleSendOTP();">
           <div>
             <label for="identifier-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-              Enter Phone Number or Email
+              Enter Phone Number
             </label>
             <div class="relative">
-              <input type="text" id="identifier-input" required="" placeholder="Enter your mobile number or email" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" autocomplete="username">
+              <input type="tel" id="identifier-input" required="" inputmode="tel" placeholder="Enter your mobile number" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" autocomplete="tel">
             </div>
             <p id="identifier-error" class="hidden text-xs text-rose-500 mt-1.5 font-medium flex items-center gap-1">
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
                 <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
               </svg>
-              <span class="">Please enter a valid phone number or email address</span>
+              <span class="">Please enter a valid 10-digit phone number</span>
             </p>
           </div>
 
@@ -297,7 +297,7 @@
 
             <div>
               <button type="button" onclick="handleChangeIdentifier()" class="text-slate-500 hover:text-slate-800 font-normal hover:underline text-xs sm:text-sm focus:outline-none inline-flex items-center gap-1">
-                <span class="">Change Phone Number or Email</span>
+                <span class="">Change Phone Number</span>
               </button>
             </div>
           </div>
@@ -400,15 +400,8 @@
 
     async function handleSendOTP() {
       const val = identifierInput.value.trim();
-      if (!val) {
-        identifierError.classList.remove('hidden');
-        identifierInput.focus();
-        return;
-      }
-
-      const isEmail = val.includes('@');
       const digitsOnly = val.replace(/\D/g, '');
-      if (!isEmail && (digitsOnly.length < 10 || digitsOnly.length > 15)) {
+      if (!val || val.includes('@') || digitsOnly.length < 10 || digitsOnly.length > 15) {
         identifierError.classList.remove('hidden');
         identifierInput.focus();
         return;
@@ -419,74 +412,42 @@
       activeOtpMode = 'demo';
       activeNormalizedPhone = '';
 
-      if (isEmail) {
-        displayIdentifier.textContent = val;
-        if (typeof civicSendEmailOtp === 'function') {
-          const otpRes = await civicSendEmailOtp(val);
-          if (otpRes.success) {
-            activeOtpMode = 'supabase_email';
-            updateOtpBanner(
-              'Verification Email Sent!',
-              `Enter the 6-digit code sent to <strong>${escapeHtml(val)}</strong> (or click the link in your email).`,
-              false
-            );
-            showToast('Verification code sent to ' + val);
-          } else {
-            generateNewOTP();
-            updateOtpBanner(
-              'Email OTP Preview Mode',
-              `Could not send email (${escapeHtml(otpRes.message)}). Demo OTP: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
-              true
-            );
-            showToast('Email OTP preview mode');
-          }
-        } else {
-          generateNewOTP();
+      const formattedPhone = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
+      activeNormalizedPhone = formattedPhone;
+      displayIdentifier.textContent = formattedPhone;
+
+      if (typeof civicSendPhoneOtp === 'function') {
+        const smsRes = await civicSendPhoneOtp(val);
+        if (smsRes.success) {
+          activeOtpMode = 'supabase_phone';
+          activeNormalizedPhone = smsRes.phone || formattedPhone;
+          displayIdentifier.textContent = activeNormalizedPhone;
           updateOtpBanner(
-            'Demo Email OTP',
-            `Demo OTP for <strong>${escapeHtml(val)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+            'SMS OTP Sent!',
+            `Enter the 6-digit verification code sent via SMS to <strong>${escapeHtml(activeNormalizedPhone)}</strong>.`,
             false
           );
-          showToast('OTP generated');
+          showToast('SMS OTP sent to ' + activeNormalizedPhone);
+        } else {
+          generateNewOTP();
+          const reason = smsRes.notEnabled
+            ? 'Phone SMS provider is not enabled yet in <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers &rarr; Phone</strong> (e.g. Twilio).'
+            : escapeHtml(smsRes.message || 'SMS provider error.');
+          updateOtpBanner(
+            'SMS Not Sent — Demo Phone OTP Active',
+            `${reason}<br>Use Demo OTP for <strong>${escapeHtml(activeNormalizedPhone)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+            true
+          );
+          showToast('SMS provider disabled in Supabase — using demo OTP');
         }
       } else {
-        const formattedPhone = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
-        activeNormalizedPhone = formattedPhone;
-        displayIdentifier.textContent = formattedPhone;
-
-        if (typeof civicSendPhoneOtp === 'function') {
-          const smsRes = await civicSendPhoneOtp(val);
-          if (smsRes.success) {
-            activeOtpMode = 'supabase_phone';
-            activeNormalizedPhone = smsRes.phone || formattedPhone;
-            displayIdentifier.textContent = activeNormalizedPhone;
-            updateOtpBanner(
-              'SMS OTP Sent!',
-              `Enter the 6-digit verification code sent via SMS to <strong>${escapeHtml(activeNormalizedPhone)}</strong>.`,
-              false
-            );
-            showToast('SMS OTP sent to ' + activeNormalizedPhone);
-          } else {
-            generateNewOTP();
-            const reason = smsRes.notEnabled
-              ? 'Phone SMS provider is not enabled yet in <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers &rarr; Phone</strong> (e.g. Twilio).'
-              : escapeHtml(smsRes.message || 'SMS provider error.');
-            updateOtpBanner(
-              'SMS Not Sent — Demo Phone OTP Active',
-              `${reason}<br>Use Demo OTP for <strong>${escapeHtml(activeNormalizedPhone)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
-              true
-            );
-            showToast('SMS provider disabled in Supabase — using demo OTP');
-          }
-        } else {
-          generateNewOTP();
-          updateOtpBanner(
-            'Demo Phone OTP',
-            `Demo OTP for <strong>${escapeHtml(formattedPhone)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
-            false
-          );
-          showToast('Demo phone OTP generated');
-        }
+        generateNewOTP();
+        updateOtpBanner(
+          'Demo Phone OTP',
+          `Demo OTP for <strong>${escapeHtml(formattedPhone)}</strong>: <strong class="font-semibold tracking-wider">${simulatedOTP}</strong>`,
+          false
+        );
+        showToast('Demo phone OTP generated');
       }
 
       // Clear previous OTP inputs
