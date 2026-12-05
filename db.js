@@ -8,6 +8,140 @@
 // REPORTS
 // ──────────────────────────
 
+const CIVIC_REVIEWS_STORAGE_KEY = 'civic_report_reviews';
+const CIVIC_LOCAL_REPORTS_KEY = 'civic_submitted_reports';
+
+function readReviewsMap() {
+  try {
+    return JSON.parse(localStorage.getItem(CIVIC_REVIEWS_STORAGE_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeReviewsMap(map) {
+  try {
+    localStorage.setItem(CIVIC_REVIEWS_STORAGE_KEY, JSON.stringify(map || {}));
+  } catch {}
+}
+
+function readLocalReports() {
+  try {
+    const list = JSON.parse(localStorage.getItem(CIVIC_LOCAL_REPORTS_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalReports(list) {
+  try {
+    localStorage.setItem(CIVIC_LOCAL_REPORTS_KEY, JSON.stringify((list || []).slice(0, 50)));
+  } catch {}
+}
+
+function getDefaultDemoSeedReports() {
+  return [
+    {
+      id: 'RP-001',
+      report_ref: 'RP-001',
+      category: 'Pothole on Road Surface',
+      description: 'Deep pothole on the northbound right lane, right before the crosswalk.',
+      address: 'Sample Road, Near Junction 4, Coimbatore',
+      severity: 'high',
+      status: 'submitted',
+      submitted_by: 'Citizen #C-1042',
+      ai_note: 'AI confidence: 94% (Verified pattern)',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 'RP-047',
+      report_ref: 'RP-047',
+      category: 'Pothole',
+      description: 'Huge pothole blocking entire road — AI confidence: 12% (very low).',
+      address: 'MG Road, Coimbatore',
+      severity: 'high',
+      status: 'submitted',
+      submitted_by: 'Citizen #C-2291',
+      ai_note: 'Flagged: AI confidence 12%, 7 reports in 2 days',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 'RP-052',
+      report_ref: 'RP-052',
+      category: 'Waterlogging',
+      description: 'Same issue already reported as RP-038 which is under repair.',
+      address: 'Avinashi Road, Coimbatore',
+      severity: 'medium',
+      status: 'submitted',
+      submitted_by: 'Citizen #C-1847',
+      ai_note: 'Flagged: Possible duplicate report',
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 'RP-055',
+      report_ref: 'RP-055',
+      category: 'Road Blockage',
+      description: 'GPS coordinates do not match Race Course Rd — possible fake location.',
+      address: 'Race Course Rd, Coimbatore',
+      severity: 'high',
+      status: 'submitted',
+      submitted_by: 'Citizen #C-3310',
+      ai_note: 'Flagged: False / mismatched GPS location',
+      created_at: new Date().toISOString()
+    }
+  ];
+}
+
+function getReportReviewState(reportIdOrRef, fallbackStatus) {
+  const map = readReviewsMap();
+  const key = (reportIdOrRef || '').toString().trim();
+  const entry = map[key] || map[key.toUpperCase()] || null;
+  if (entry) return entry;
+
+  const st = (fallbackStatus || 'submitted').toLowerCase();
+  if (st === 'rejected') {
+    return {
+      adminStatus: 'rejected',
+      adminThought: 'Marked as fake or invalid by Admin moderation.',
+      authorityStatus: 'blocked_fake',
+      assignedAuthority: 'Not forwarded (Rejected)',
+      reviewedBy: 'Admin',
+      reviewedAt: null
+    };
+  }
+  if (['ai_reviewed', 'assigned', 'in_progress', 'repaired', 'reinspected', 'closed'].includes(st)) {
+    return {
+      adminStatus: 'approved',
+      adminThought: 'Approved by Admin and forwarded to Municipal Authority for field verification.',
+      authorityStatus: st === 'assigned' || st === 'ai_reviewed' ? 'awaiting_verification' : st,
+      assignedAuthority: 'Coimbatore Road Authority (Ward 24)',
+      reviewedBy: 'Admin',
+      reviewedAt: null
+    };
+  }
+  return {
+    adminStatus: 'pending',
+    adminThought: 'Awaiting Admin review to confirm authenticity before sending to Authorities for verification.',
+    authorityStatus: 'not_sent',
+    assignedAuthority: 'Pending Admin Screening',
+    reviewedBy: null,
+    reviewedAt: null
+  };
+}
+
+function saveLocalReportRecord(report) {
+  if (!report) return;
+  const list = readLocalReports();
+  const ref = (report.report_ref || report.id || '').toString();
+  const filtered = list.filter(item => item.report_ref !== ref && item.id !== report.id);
+  filtered.unshift(report);
+  writeLocalReports(filtered);
+  try {
+    if (ref) localStorage.setItem('civic_latest_report_ref', ref);
+  } catch {}
+}
+
 /**
  * Submit a new road damage report
  */
@@ -51,6 +185,13 @@ async function submitReport(opts = {}) {
   }).select().single();
 
   if (error) return { success: false, message: error.message };
+
+  const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  saveLocalReportRecord({
+    ...data,
+    submitted_by: activeProf?.full_name || activeProf?.email || session.user.email || 'Citizen User'
+  });
+
   return { success: true, report: data };
 }
 
@@ -260,6 +401,7 @@ async function getDashboardStats() {
     submitted: myReports.filter(r => r.status === 'submitted').length,
     inProgress: myReports.filter(r => ['ai_reviewed', 'assigned', 'in_progress'].includes(r.status)).length,
     resolved: myReports.filter(r => ['repaired', 'reinspected', 'closed'].includes(r.status)).length,
+    rejected: myReports.filter(r => r.status === 'rejected').length,
     critical: myReports.filter(r => r.severity === 'critical').length,
     high: myReports.filter(r => r.severity === 'high').length,
   };
@@ -307,6 +449,98 @@ async function submitReportFeedback(reportId, rating, feedback) {
 
   if (error) return { success: false, message: error.message };
   return { success: true, report: data };
+}
+
+async function reviewReportByAdmin(opts = {}) {
+  const {
+    reportId,
+    reportRef,
+    decision,
+    adminThought,
+    assignedAuthority,
+    reviewerName
+  } = opts || {};
+
+  const normalizedDecision = decision === 'rejected' ? 'rejected' : 'approved';
+  const cleanThought = (adminThought || '').trim() || (
+    normalizedDecision === 'rejected'
+      ? 'Rejected by Admin: Flagged as fake or invalid report. Not forwarded to authorities.'
+      : 'Approved by Admin: Verified report forwarded to municipal authorities for field verification.'
+  );
+  const authorityName = normalizedDecision === 'approved'
+    ? (assignedAuthority || 'Coimbatore Road Authority (Ward 24)')
+    : 'Blocked — Not sent to authorities';
+
+  const reviewRecord = {
+    reportId: reportId || reportRef || '',
+    reportRef: reportRef || reportId || '',
+    adminStatus: normalizedDecision,
+    adminThought: cleanThought,
+    assignedAuthority: authorityName,
+    authorityStatus: normalizedDecision === 'approved' ? 'awaiting_verification' : 'blocked_fake',
+    reviewedBy: reviewerName || 'Admin',
+    reviewedAt: new Date().toISOString()
+  };
+
+  const map = readReviewsMap();
+  if (reviewRecord.reportId) map[String(reviewRecord.reportId)] = reviewRecord;
+  if (reviewRecord.reportRef) {
+    map[String(reviewRecord.reportRef)] = reviewRecord;
+    map[String(reviewRecord.reportRef).toUpperCase()] = reviewRecord;
+  }
+  writeReviewsMap(map);
+
+  const localList = readLocalReports();
+  const nextDbStatus = normalizedDecision === 'approved' ? 'assigned' : 'rejected';
+  let updatedLocal = false;
+  localList.forEach(item => {
+    if (
+      (reviewRecord.reportId && String(item.id) === String(reviewRecord.reportId)) ||
+      (reviewRecord.reportRef && String(item.report_ref) === String(reviewRecord.reportRef))
+    ) {
+      item.status = nextDbStatus;
+      updatedLocal = true;
+    }
+  });
+  if (updatedLocal) writeLocalReports(localList);
+
+  // Persist status in Supabase when a valid UUID reportId exists
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(reportId || ''));
+  if (isUuid && typeof supabase !== 'undefined') {
+    try {
+      await updateReportStatus(reportId, nextDbStatus);
+    } catch {}
+  }
+
+  return { success: true, review: reviewRecord };
+}
+
+async function getModerationQueueReports() {
+  let remoteReports = [];
+  try {
+    remoteReports = (await getAllReports()) || [];
+  } catch {
+    remoteReports = [];
+  }
+
+  const localReports = readLocalReports();
+  const seedReports = getDefaultDemoSeedReports();
+  const seen = new Set();
+  const merged = [];
+
+  [...remoteReports, ...localReports, ...seedReports].forEach(r => {
+    if (!r) return;
+    const key = String(r.report_ref || r.id || '');
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    const review = getReportReviewState(r.report_ref || r.id, r.status);
+    merged.push({
+      ...r,
+      review
+    });
+  });
+
+  return merged;
 }
 
 /**
@@ -366,6 +600,10 @@ window.civicDb = {
   updateMaintenanceStatus,
   getDashboardStats,
   submitReportFeedback,
+  reviewReportByAdmin,
+  getReportReviewState,
+  getModerationQueueReports,
+  saveLocalReportRecord,
   deleteReportById,
   getAllProfiles,
   setUserBlocked
@@ -442,7 +680,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 3. Home & My Reports pages: sync live dashboard stats when authenticated
+    // 3. Home & My Reports pages: sync live dashboard stats & Admin review status
     if (path.endsWith('home.html') || path.endsWith('my-reports.html')) {
       const session = typeof getSession === 'function' ? await getSession() : null;
       if (session) {
@@ -461,57 +699,118 @@ window.addEventListener('DOMContentLoaded', async () => {
             summaryNums[1].textContent = String(stats.submitted + stats.inProgress);
             summaryNums[2].textContent = String(stats.resolved);
           }
-          const reports = await getMyReports();
-          if (reports && reports.length > 0) {
-            const filterBar = document.querySelector('main .filter-btn')?.closest('div');
-            if (filterBar) {
-              const liveWrapId = 'supabase-live-reports';
-              let wrap = document.getElementById(liveWrapId);
-              if (!wrap) {
-                wrap = document.createElement('div');
-                wrap.id = liveWrapId;
-                wrap.className = 'flex flex-col gap-4';
-                filterBar.insertAdjacentElement('afterend', wrap);
-              }
-              wrap.innerHTML = reports.map(r => {
-                const isDone = ['repaired', 'reinspected', 'closed'].includes(r.status);
-                const statusKey = isDone ? 'resolved' : 'progress';
-                const statusLabel = r.status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-                const safeCat = (r.category || 'Road Issue').replace(/</g, '&lt;');
-                const safeAddr = (r.address || 'Reported Location').replace(/</g, '&lt;');
-                const safeDesc = (r.description || 'Submitted via CivicSafe Portal').replace(/</g, '&lt;');
-                const photoHtml = r.photo_url
-                  ? `<img src="${r.photo_url}" alt="Report photo" class="rounded-xl h-32 w-full object-cover border border-slate-200" />`
-                  : `<div class="rounded-xl h-32 bg-slate-50 border border-dashed border-slate-200 flex flex-col items-center justify-center gap-1"><span class="material-symbols-outlined text-slate-300 text-[28px]">hide_image</span><p class="text-xs text-slate-400">No photo attached</p></div>`;
-                return `
-                  <div class="bg-white border border-blue-200 rounded-2xl shadow-sm overflow-hidden report-card" data-status="${statusKey}">
-                    <div class="flex items-center justify-between px-5 py-4 border-b border-blue-100 bg-gradient-to-r from-blue-50/70 to-emerald-50/40">
-                      <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <h2 class="text-base font-bold text-slate-900">${safeCat}</h2>
-                          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Synced with Supabase</span>
-                        </div>
-                        <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">location_on</span>${safeAddr}</p>
-                      </div>
-                      <div class="text-right shrink-0">
-                        <span class="inline-flex items-center gap-1.5 text-xs font-bold ${isDone ? 'text-green-700 bg-green-100' : 'text-blue-700 bg-blue-100'} px-2.5 py-1.5 rounded-full">${statusLabel}</span>
-                        <p class="text-[11px] text-slate-400 mt-1.5 font-mono">ID: ${r.report_ref}</p>
-                      </div>
+        }
+      }
+
+      if (path.endsWith('my-reports.html')) {
+        let reports = session ? ((await getMyReports()) || []) : [];
+        const localReports = readLocalReports();
+        const seenIds = new Set(reports.map(r => String(r.report_ref || r.id)));
+        localReports.forEach(lr => {
+          const k = String(lr.report_ref || lr.id);
+          if (!seenIds.has(k)) reports.push(lr);
+        });
+
+        if (reports.length > 0) {
+          const filterBar = document.querySelector('main .filter-btn')?.closest('div');
+          if (filterBar) {
+            const liveWrapId = 'supabase-live-reports';
+            let wrap = document.getElementById(liveWrapId);
+            if (!wrap) {
+              wrap = document.createElement('div');
+              wrap.id = liveWrapId;
+              wrap.className = 'flex flex-col gap-4';
+              filterBar.insertAdjacentElement('afterend', wrap);
+            }
+            const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            wrap.innerHTML = reports.map(r => {
+              const rev = getReportReviewState(r.report_ref || r.id, r.status);
+              const isDone = ['repaired', 'reinspected', 'closed'].includes(r.status);
+              const isRejected = rev.adminStatus === 'rejected' || r.status === 'rejected';
+              const isApproved = !isRejected && rev.adminStatus === 'approved';
+              const statusKey = isRejected ? 'rejected' : (isDone ? 'resolved' : (isApproved ? 'approved' : 'pending'));
+
+              let badgeHtml = '';
+              let adminCardHtml = '';
+              if (isRejected) {
+                badgeHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 bg-red-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">block</span>Rejected by Admin (Fake)</span>`;
+                adminCardHtml = `
+                  <div class="mt-3 bg-red-50 border border-red-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[11px] font-bold text-red-700 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">gpp_bad</span>Admin Decision: Rejected (Fake / Invalid)</span>
+                      <span class="text-[10px] font-semibold text-red-600 bg-white px-2 py-0.5 rounded-full border border-red-200">Read-Only User View</span>
                     </div>
-                    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-                      <div>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Description</p>
-                        <p class="text-sm text-slate-700">${safeDesc}</p>
-                        <p class="text-[11px] text-slate-400 mt-2">Severity: <strong class="uppercase">${r.severity}</strong> &bull; ${new Date(r.created_at).toLocaleString()}</p>
+                    <p class="text-xs text-red-800"><strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"</p>
+                    <p class="text-[10px] text-red-600 mt-1">Blocked from forwarding to authorities.</p>
+                  </div>`;
+              } else if (isDone) {
+                badgeHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">check_circle</span>Fixed &amp; Resolved</span>`;
+                adminCardHtml = `
+                  <div class="mt-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">verified_user</span>Admin Approved &rarr; Verified by Authority</span>
+                      <span class="text-[10px] font-semibold text-emerald-600 bg-white px-2 py-0.5 rounded-full border border-emerald-200">Read-Only User View</span>
+                    </div>
+                    <p class="text-xs text-emerald-800"><strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"</p>
+                  </div>`;
+              } else if (isApproved) {
+                badgeHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">verified</span>Approved &rarr; Sent to Authorities</span>`;
+                adminCardHtml = `
+                  <div class="mt-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">send</span>Admin Approved &rarr; Sent to Authorities for Verification</span>
+                      <span class="text-[10px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">Read-Only User View</span>
+                    </div>
+                    <p class="text-xs text-emerald-900"><strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"</p>
+                    <p class="text-[10px] text-emerald-700 mt-1">Assigned Authority: <strong>${esc(rev.assignedAuthority || 'Coimbatore Road Authority')}</strong></p>
+                  </div>`;
+              } else {
+                badgeHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">hourglass_top</span>Pending Admin Review</span>`;
+                adminCardHtml = `
+                  <div class="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">policy</span>Awaiting Admin Verification</span>
+                      <span class="text-[10px] font-semibold text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">Read-Only User View</span>
+                    </div>
+                    <p class="text-xs text-amber-900"><strong>Admin's Thought:</strong> ${esc(rev.adminThought)}</p>
+                    <p class="text-[10px] text-amber-700 mt-1">Once approved by Admin, this report will be forwarded to Authorities for field verification.</p>
+                  </div>`;
+              }
+
+              const photoHtml = r.photo_url
+                ? `<img src="${esc(r.photo_url)}" alt="Report photo" class="rounded-xl h-36 w-full object-cover border border-slate-200" />`
+                : `<div class="rounded-xl h-36 bg-slate-50 border border-dashed border-slate-200 flex flex-col items-center justify-center gap-1"><span class="material-symbols-outlined text-slate-300 text-[28px]">hide_image</span><p class="text-xs text-slate-400">No photo attached</p></div>`;
+
+              return `
+                <div class="bg-white border ${isRejected ? 'border-red-200' : (isApproved ? 'border-emerald-200' : 'border-blue-200')} rounded-2xl shadow-sm overflow-hidden report-card" data-status="${statusKey}" data-report-ref="${esc(r.report_ref || r.id)}">
+                  <div class="flex items-center justify-between px-5 py-4 border-b ${isRejected ? 'border-red-100 bg-red-50/60' : (isApproved ? 'border-emerald-100 bg-emerald-50/50' : 'border-blue-100 bg-gradient-to-r from-blue-50/70 to-amber-50/40')}">
+                    <div>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-base font-bold text-slate-900">${esc(r.category || 'Road Issue')}</h2>
+                        <span class="text-[10px] font-bold text-slate-600 bg-white/90 border border-slate-200 px-2 py-0.5 rounded-full">Admin Gate Active</span>
                       </div>
-                      <div>${photoHtml}</div>
+                      <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">location_on</span>${esc(r.address || 'Reported Location')}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                      ${badgeHtml}
+                      <p class="text-[11px] text-slate-400 mt-1.5 font-mono">ID: ${esc(r.report_ref || r.id)}</p>
                     </div>
                   </div>
-                `;
-              }).join('');
-            }
+                  <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                    <div>
+                      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Description</p>
+                      <p class="text-sm text-slate-700">${esc(r.description || 'Submitted via CivicSafe Portal')}</p>
+                      <p class="text-[11px] text-slate-400 mt-2">Severity: <strong class="uppercase">${esc(r.severity || 'medium')}</strong> &bull; ${new Date(r.created_at || Date.now()).toLocaleString()}</p>
+                      ${adminCardHtml}
+                    </div>
+                    <div>${photoHtml}</div>
+                  </div>
+                </div>
+              `;
+            }).join('');
           }
         }
+        document.dispatchEvent(new CustomEvent('civic:my-reports-updated'));
       }
     }
     // 4. Profile page: load active user profile (Supabase or local OTP login) and stats
@@ -579,11 +878,17 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 5. Authority Portal: load live reports and persist verify/reject/close actions
+    // 5. Authority Portal: load ONLY admin-approved reports (never admin-rejected fake reports)
     if (path.endsWith('authority.html')) {
       const session = typeof getSession === 'function' ? await getSession() : null;
+      const allQueue = await getModerationQueueReports();
+      const approvedForAuthority = allQueue.filter(r => r.review?.adminStatus === 'approved' && r.status !== 'rejected');
+      document.dispatchEvent(new CustomEvent('civic:authority-queue-loaded', { detail: approvedForAuthority }));
       if (session) {
-        const reports = await getAllReports();
+        const reports = (await getAllReports()).filter(r => {
+          const rev = getReportReviewState(r.report_ref || r.id, r.status);
+          return r.status !== 'rejected' && rev.adminStatus !== 'rejected';
+        });
         if (reports && reports.length > 0) {
           window.__civicActiveReportId = reports[0].id;
           sessionStorage.setItem('latestReportId', reports[0].id);

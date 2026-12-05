@@ -328,114 +328,21 @@
     <!-- Info Banner -->
     <div class="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-2.5">
       <span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0 mt-0.5">info</span>
-      <p class="text-xs text-amber-800">Reports marked as <strong>Spam / False</strong> will be deleted and <strong>never forwarded to any authority</strong>. The user who submitted it can also be warned or blocked.</p>
+      <p class="text-xs text-amber-800">Reports marked as <strong>Fake / Rejected</strong> are blocked and <strong>never forwarded to any authority</strong>. Citizens can view your decision and thought (read-only) in <strong>My Reports</strong>. Approved reports are sent straight to <strong>Authorities</strong> for verification.</p>
     </div>
 
-    <!-- Flagged Report 1 -->
-    <div class="border border-red-200 rounded-2xl overflow-hidden" id="flagged-rp-001">
-      <div class="bg-red-50 px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">RP-047</span>
-          <span class="text-xs font-semibold text-red-600 flex items-center gap-1">
-            <span class="material-symbols-outlined text-[13px]">flag</span>Flagged — Possible Spam
-          </span>
-        </div>
-        <span class="text-[10px] text-slate-400">Submitted: Today 9:12 AM</span>
-      </div>
-      <div class="px-4 py-3 flex flex-col gap-2">
-        <div class="flex items-start gap-3">
-          <span class="text-2xl">🕳️</span>
-          <div class="flex-1">
-            <p class="text-sm font-bold text-slate-900">Pothole — MG Road</p>
-            <p class="text-xs text-slate-500 mt-0.5">Reported by: <span class="font-semibold text-slate-700">Citizen #C-2291</span></p>
-            <p class="text-xs text-slate-500 mt-1 italic">"Huge pothole blocking entire road" — <span class="text-red-600 font-semibold">AI confidence: 12% (very low)</span></p>
-          </div>
-        </div>
-        <div class="bg-slate-50 rounded-xl p-3 flex items-start gap-2">
-          <span class="material-symbols-outlined text-slate-400 text-[16px] shrink-0 mt-0.5">warning</span>
-          <p class="text-[11px] text-slate-600">This citizen has submitted <strong>7 reports in the last 2 days</strong>. 5 were previously rejected. Location data does not match any known road issue.</p>
-        </div>
-        <!-- Action buttons -->
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button onclick="deleteReport('flagged-rp-001','RP-047')" class="flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">delete</span>Delete Report
-          </button>
-          <button onclick="warnUser('C-2291')" class="flex items-center gap-1.5 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">notification_important</span>Send Warning
-          </button>
-          <button onclick="blockUser('C-2291','flagged-rp-001')" class="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">block</span>Block User
-          </button>
-          <button onclick="approveReport('flagged-rp-001','RP-047')" class="flex items-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">check_circle</span>Approve &amp; Forward
-          </button>
-        </div>
-      </div>
+    <!-- Admin Moderation Filter Tabs -->
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Queue:</span>
+      <button type="button" onclick="setAdminModFilter('all', this)" class="admin-mod-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white cursor-pointer">All Reports</button>
+      <button type="button" onclick="setAdminModFilter('pending', this)" class="admin-mod-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer">Pending Review</button>
+      <button type="button" onclick="setAdminModFilter('approved', this)" class="admin-mod-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">Approved &rarr; Authorities</button>
+      <button type="button" onclick="setAdminModFilter('rejected', this)" class="admin-mod-filter px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700 cursor-pointer">Rejected (Fake)</button>
     </div>
 
-    <!-- Flagged Report 2 -->
-    <div class="border border-amber-200 rounded-2xl overflow-hidden" id="flagged-rp-002">
-      <div class="bg-amber-50 px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">RP-052</span>
-          <span class="text-xs font-semibold text-amber-700 flex items-center gap-1">
-            <span class="material-symbols-outlined text-[13px]">flag</span>Duplicate Report
-          </span>
-        </div>
-        <span class="text-[10px] text-slate-400">Submitted: Today 11:05 AM</span>
-      </div>
-      <div class="px-4 py-3 flex flex-col gap-2">
-        <div class="flex items-start gap-3">
-          <span class="text-2xl">💧</span>
-          <div class="flex-1">
-            <p class="text-sm font-bold text-slate-900">Waterlogging — Avinashi Rd</p>
-            <p class="text-xs text-slate-500 mt-0.5">Reported by: <span class="font-semibold text-slate-700">Citizen #C-1847</span></p>
-            <p class="text-xs text-slate-500 mt-1 italic">"Same issue already reported as RP-038 which is under repair"</p>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button onclick="deleteReport('flagged-rp-002','RP-052')" class="flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">delete</span>Delete Duplicate
-          </button>
-          <button onclick="approveReport('flagged-rp-002','RP-052')" class="flex items-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">check_circle</span>Keep &amp; Forward
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Flagged Report 3 -->
-    <div class="border border-red-200 rounded-2xl overflow-hidden" id="flagged-rp-003">
-      <div class="bg-red-50 px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">RP-055</span>
-          <span class="text-xs font-semibold text-red-600 flex items-center gap-1">
-            <span class="material-symbols-outlined text-[13px]">flag</span>False Location Data
-          </span>
-        </div>
-        <span class="text-[10px] text-slate-400">Submitted: Today 12:30 PM</span>
-      </div>
-      <div class="px-4 py-3 flex flex-col gap-2">
-        <div class="flex items-start gap-3">
-          <span class="text-2xl">🚧</span>
-          <div class="flex-1">
-            <p class="text-sm font-bold text-slate-900">Road Blockage — Race Course Rd</p>
-            <p class="text-xs text-slate-500 mt-0.5">Reported by: <span class="font-semibold text-slate-700">Citizen #C-3310</span></p>
-            <p class="text-xs text-slate-500 mt-1 italic">GPS coordinates do not match Race Course Rd — possible fake location</p>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button onclick="deleteReport('flagged-rp-003','RP-055')" class="flex items-center gap-1.5 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">delete</span>Delete Report
-          </button>
-          <button onclick="blockUser('C-3310','flagged-rp-003')" class="flex items-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">block</span>Block User
-          </button>
-          <button onclick="approveReport('flagged-rp-003','RP-055')" class="flex items-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-colors">
-            <span class="material-symbols-outlined text-[15px]">check_circle</span>Approve &amp; Forward
-          </button>
-        </div>
-      </div>
+    <!-- Live + Seeded Moderation Queue -->
+    <div id="admin-live-moderation-queue" class="flex flex-col gap-4">
+      <div class="text-xs text-slate-400 py-4 text-center">Loading reports for Admin review...</div>
     </div>
 
     <!-- Blocked Users Summary -->
@@ -475,26 +382,139 @@
 </section>
 
 <script>
-function deleteReport(cardId, rpId) {
-  if (!confirm('Delete report ' + rpId + '? It will NOT be sent to authorities.')) return;
-  const el = document.getElementById(cardId);
-  if (el) {
-    el.style.opacity = '0';
-    el.style.transform = 'translateX(-10px)';
-    el.style.transition = 'all 0.3s ease';
-    setTimeout(() => { el.remove(); showModerationToast('Report ' + rpId + ' deleted — not forwarded to authorities.', 'green'); }, 300);
+let activeAdminModFilter = 'all';
+
+function setAdminModFilter(filterKey, btn) {
+  activeAdminModFilter = filterKey || 'all';
+  document.querySelectorAll('.admin-mod-filter').forEach(b => {
+    b.classList.remove('bg-blue-600', 'text-white');
+    b.classList.add('bg-slate-100', 'text-slate-600');
+  });
+  if (btn) {
+    btn.classList.remove('bg-slate-100', 'text-slate-600');
+    btn.classList.add('bg-blue-600', 'text-white');
   }
+  renderAdminModerationQueue();
 }
+
+function setModThoughtPreset(inputId, presetText) {
+  const inp = document.getElementById(inputId);
+  if (inp) inp.value = presetText;
+}
+
+async function handleAdminQueueDecision(reportId, reportRef, decision, idx) {
+  const thoughtEl = document.getElementById('admin-thought-' + idx);
+  const authEl = document.getElementById('admin-auth-' + idx);
+  const thought = thoughtEl ? thoughtEl.value.trim() : '';
+  const assignedAuthority = authEl ? authEl.value : 'Coimbatore Road Authority (Ward 24)';
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+
+  if (window.civicDb && typeof window.civicDb.reviewReportByAdmin === 'function') {
+    await window.civicDb.reviewReportByAdmin({
+      reportId,
+      reportRef,
+      decision,
+      adminThought: thought,
+      assignedAuthority,
+      reviewerName: profile?.full_name || profile?.email || 'Admin'
+    });
+  }
+
+  if (decision === 'rejected') {
+    showModerationToast(`Report ${reportRef} rejected as fake — citizen notified, blocked from Authorities.`, 'red');
+  } else {
+    showModerationToast(`Report ${reportRef} approved & sent to ${assignedAuthority} for verification.`, 'green');
+  }
+  renderAdminModerationQueue();
+}
+
+async function renderAdminModerationQueue() {
+  const container = document.getElementById('admin-live-moderation-queue');
+  if (!container) return;
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  const queue = (window.civicDb && typeof window.civicDb.getModerationQueueReports === 'function')
+    ? await window.civicDb.getModerationQueueReports()
+    : [];
+
+  const filtered = queue.filter(r => {
+    const st = r.review?.adminStatus || 'pending';
+    return activeAdminModFilter === 'all' || st === activeAdminModFilter;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No reports in this queue filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((r, idx) => {
+    const rev = r.review || { adminStatus: 'pending', adminThought: '' };
+    const isRejected = rev.adminStatus === 'rejected';
+    const isApproved = rev.adminStatus === 'approved';
+    const repRef = r.report_ref || r.id || ('RP-' + idx);
+    const repId = r.id || repRef;
+    const borderCls = isRejected ? 'border-red-200' : (isApproved ? 'border-emerald-200' : 'border-amber-200');
+    const hdrBg = isRejected ? 'bg-red-50' : (isApproved ? 'bg-emerald-50' : 'bg-amber-50');
+    const pill = isRejected
+      ? `<span class="text-xs font-bold text-red-700 bg-red-100 px-2.5 py-0.5 rounded-full">Rejected as Fake</span>`
+      : (isApproved
+        ? `<span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">Approved &rarr; Sent to Authorities</span>`
+        : `<span class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">Pending Admin Screening</span>`);
+
+    return `
+      <div class="border ${borderCls} rounded-2xl overflow-hidden bg-white shadow-xs">
+        <div class="${hdrBg} px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-slate-800 bg-white px-2 py-0.5 rounded-full border border-slate-200 font-mono">${esc(repRef)}</span>
+            ${pill}
+          </div>
+          <span class="text-[10px] text-slate-500">${esc(r.submitted_by || r.profiles?.full_name || 'Citizen Reporter')} &bull; ${new Date(r.created_at || Date.now()).toLocaleDateString()}</span>
+        </div>
+        <div class="p-4 flex flex-col gap-3">
+          <div>
+            <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')} — ${esc(r.address || 'Location attached')}</p>
+            <p class="text-xs text-slate-600 mt-1 italic">"${esc(r.description || 'Submitted via CivicSafe Citizen Portal')}"</p>
+            ${r.ai_note ? `<p class="text-[11px] text-rose-600 font-semibold mt-1">${esc(r.ai_note)}</p>` : ''}
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="admin-thought-${idx}" class="text-[11px] font-bold text-slate-700">Admin's Thought / Decision Reason (Visible Read-Only to Citizen):</label>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="setModThoughtPreset('admin-thought-${idx}', 'Rejected: Fake photo or mismatched GPS coordinates — not forwarded to authorities.')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 cursor-pointer">Fake Location / Photo</button>
+                <button type="button" onclick="setModThoughtPreset('admin-thought-${idx}', 'Rejected: Duplicate or spam report already logged.')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">Duplicate / Spam</button>
+                <button type="button" onclick="setModThoughtPreset('admin-thought-${idx}', 'Verified genuine road hazard — approved and sent to Municipal Authority for field verification.')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer">Verified Genuine</button>
+              </div>
+            </div>
+            <input id="admin-thought-${idx}" type="text" value="${esc(rev.adminStatus !== 'pending' ? rev.adminThought : '')}" placeholder="Type Admin's reason for approving or rejecting as fake..." class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="admin-auth-${idx}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none">
+              <option value="Coimbatore Road Authority (Ward 24)">Coimbatore Road Authority (Ward 24)</option>
+              <option value="Tiruppur Highways Division">Tiruppur Highways Division</option>
+              <option value="Pollachi Rural Infrastructure Board">Pollachi Rural Infrastructure Board</option>
+            </select>
+            <button type="button" onclick="handleAdminQueueDecision('${esc(repId)}', '${esc(repRef)}', 'rejected', ${idx})" class="flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">cancel</span>Reject as Fake
+            </button>
+            <button type="button" onclick="handleAdminQueueDecision('${esc(repId)}', '${esc(repRef)}', 'approved', ${idx})" class="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[15px]">check_circle</span>Approve &amp; Send to Authorities
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(renderAdminModerationQueue, 50);
+});
+
 function warnUser(userId) {
   showModerationToast('Warning sent to Citizen #' + userId + '. They will be notified.', 'amber');
 }
 function blockUser(userId, cardId) {
   if (!confirm('Block Citizen #' + userId + '? They will not be able to submit reports.')) return;
-  const el = document.getElementById(cardId);
-  if (el) {
-    el.style.opacity = '0'; el.style.transition = 'opacity 0.3s';
-    setTimeout(() => { el.remove(); }, 300);
-  }
   const list = document.getElementById('blocked-users-list');
   if (list) {
     const row = document.createElement('div');
@@ -503,14 +523,6 @@ function blockUser(userId, cardId) {
     list.appendChild(row);
   }
   showModerationToast('Citizen #' + userId + ' has been blocked. They cannot submit new reports.', 'red');
-}
-function approveReport(cardId, rpId) {
-  const el = document.getElementById(cardId);
-  if (el) {
-    el.style.opacity = '0'; el.style.transition = 'opacity 0.3s';
-    setTimeout(() => { el.remove(); }, 300);
-  }
-  showModerationToast('Report ' + rpId + ' approved and forwarded to the assigned authority.', 'green');
 }
 function unblockUser(btn) {
   const row = btn.closest('div.flex.items-center.justify-between');
@@ -523,7 +535,7 @@ function showModerationToast(msg, color) {
   t.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-2xl text-white text-xs font-semibold shadow-xl flex items-center gap-2 ' + (colors[color]||'bg-slate-800');
   t.innerHTML = '<span class="material-symbols-outlined text-[16px]">check_circle</span>' + msg;
   document.body.appendChild(t);
-  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity 0.4s'; setTimeout(()=>t.remove(),400); }, 3000);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity 0.4s'; setTimeout(()=>t.remove(),400); }, 3200);
 }
 </script>
 
@@ -679,6 +691,7 @@ function showModerationToast(msg, color) {
               document.getElementById('adminPhotoPlaceholder').classList.remove('hidden');
               document.getElementById('adminPhotoBadges').classList.add('hidden');
             }
+          </script>
           <div class="flex flex-col gap-2">
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">What the citizen said</p>
@@ -732,14 +745,19 @@ function showModerationToast(msg, color) {
               <span class="material-symbols-outlined text-blue-500 text-[15px] shrink-0 mt-0.5">info</span>
               <span class="text-xs text-blue-700">Once you assign, the authority will be notified right away and the citizen will see the update too.</span>
             </div>
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div id="assignment-status-msg" class="hidden items-center gap-2 text-green-700 text-xs font-semibold">
                 <span class="material-symbols-outlined text-[16px]">check_circle</span>
                 <span>Successfully assigned to Coimbatore Road Authority</span>
               </div>
-              <button id="btn-assign" type="submit" class="ml-auto flex items-center gap-2 bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow hover:bg-blue-700 transition-colors">
-                <span class="material-symbols-outlined text-[18px]">send</span> Assign Now
-              </button>
+              <div class="flex flex-wrap items-center gap-2 ml-auto">
+                <button id="btn-admin-reject-fake" type="button" onclick="handleDetailRejectFake()" class="flex items-center gap-1.5 bg-red-600 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow hover:bg-red-700 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">cancel</span> Reject as Fake
+                </button>
+                <button id="btn-assign" type="submit" class="flex items-center gap-2 bg-blue-600 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow hover:bg-blue-700 transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[18px]">send</span> Approve &amp; Assign Now
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -804,22 +822,60 @@ function showModerationToast(msg, color) {
 </div>
 </div>
 <script>
+async function handleDetailRejectFake() {
+  const notesEl = document.getElementById('assignment-notes');
+  const reason = (notesEl && notesEl.value.trim()) || 'Rejected by Admin: Flagged as fake report — not forwarded to authorities.';
+  const targetId = window.__civicActiveReportId || 'RP-001';
+  const targetRef = localStorage.getItem('civic_latest_report_ref') || 'RP-001';
+  if (window.civicDb && typeof window.civicDb.reviewReportByAdmin === 'function') {
+    await window.civicDb.reviewReportByAdmin({
+      reportId: targetId,
+      reportRef: targetRef,
+      decision: 'rejected',
+      adminThought: reason,
+      reviewerName: 'Admin'
+    });
+  }
+  const msg = document.getElementById('assignment-status-msg');
+  if (msg) {
+    msg.className = 'flex items-center gap-2 text-red-700 text-xs font-semibold';
+    msg.innerHTML = '<span class="material-symbols-outlined text-[16px]">cancel</span><span>Rejected as fake &mdash; citizen sees your reason; blocked from Authorities.</span>';
+  }
+  renderAdminModerationQueue();
+}
+
 (function() {
   const form = document.getElementById('assignment-form');
   const btn = document.getElementById('btn-assign');
   const msg = document.getElementById('assignment-status-msg');
   if (form && btn && msg) {
-    form.addEventListener('submit', function(e) {
+    form.addEventListener('submit', async function(e) {
       e.preventDefault();
       btn.disabled = true;
       btn.classList.add('opacity-75', 'cursor-not-allowed');
-      btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">autorenew</span><span>Assigning...</span>';
+      btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">autorenew</span><span>Forwarding...</span>';
+      const authSelect = document.getElementById('authority-select');
+      const authName = authSelect ? authSelect.options[authSelect.selectedIndex]?.text : 'Coimbatore Road Authority';
+      const notes = document.getElementById('assignment-notes')?.value?.trim() || 'Approved by Admin and forwarded to authority for field verification.';
+      const targetId = window.__civicActiveReportId || 'RP-001';
+      const targetRef = localStorage.getItem('civic_latest_report_ref') || 'RP-001';
+      if (window.civicDb && typeof window.civicDb.reviewReportByAdmin === 'function') {
+        await window.civicDb.reviewReportByAdmin({
+          reportId: targetId,
+          reportRef: targetRef,
+          decision: 'approved',
+          adminThought: notes,
+          assignedAuthority: authName,
+          reviewerName: 'Admin'
+        });
+      }
       setTimeout(() => {
-        btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">done</span><span>Assigned!</span>';
+        btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">done</span><span>Approved &amp; Assigned!</span>';
         btn.classList.replace('bg-blue-600', 'bg-green-600');
-        msg.classList.remove('hidden');
-        msg.classList.add('flex');
-      }, 600);
+        msg.className = 'flex items-center gap-2 text-green-700 text-xs font-semibold';
+        msg.innerHTML = `<span class="material-symbols-outlined text-[16px]">check_circle</span><span>Approved &amp; forwarded to ${authName} for verification.</span>`;
+        renderAdminModerationQueue();
+      }, 450);
     });
   }
 })();

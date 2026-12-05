@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
@@ -154,18 +154,20 @@
     </div>
 
     <!-- Filter Bar -->
-    <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-3 shadow-sm">
+    <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-2.5 shadow-sm">
       <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Filter:</span>
       <button onclick="filterReports('all',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition-colors">All Reports</button>
-      <button onclick="filterReports('progress',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">In Progress</button>
+      <button onclick="filterReports('pending',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition-colors">Pending Admin</button>
+      <button onclick="filterReports('approved',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors">Approved &rarr; Authorities</button>
+      <button onclick="filterReports('rejected',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700 transition-colors">Rejected by Admin</button>
       <button onclick="filterReports('resolved',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Resolved</button>
       <div class="ml-auto flex items-center gap-2 text-xs text-slate-400">
-        <span class="material-symbols-outlined text-[16px]">sort</span><span>Newest first</span>
+        <span class="material-symbols-outlined text-[16px]">lock</span><span>User View-Only</span>
       </div>
     </div>
 
     <!-- TICKET 1: IN PROGRESS -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden report-card" data-status="progress">
+    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden report-card" data-status="approved" data-report-ref="RP-001" id="demo-ticket-rp-001">
       <div class="flex items-center justify-between px-5 py-4 border-b border-orange-100" style="background:linear-gradient(135deg,#fff7ed,#fffbeb)">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-orange-100 flex items-center justify-center text-2xl shadow-sm">🕳️</div>
@@ -238,6 +240,15 @@
         </div>
         <!-- Latest update + photo -->
         <div class="lg:col-span-1 px-5 py-5 flex flex-col gap-4">
+          <div id="rp-001-admin-decision-box" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <p class="text-[11px] font-bold text-emerald-800 flex items-center gap-1" id="rp-001-admin-title">
+                <span class="material-symbols-outlined text-[15px]">verified</span>Admin Approved &rarr; Sent to Authorities
+              </p>
+              <span class="text-[10px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">Read-Only</span>
+            </div>
+            <p class="text-xs text-emerald-900" id="rp-001-admin-thought"><strong>Admin's Thought:</strong> Verified genuine pothole complaint — forwarded to Coimbatore Road Authority for verification.</p>
+          </div>
           <div>
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Latest Update from Authority</p>
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex gap-2.5">
@@ -476,9 +487,43 @@ function filterReports(type, btn) {
   btn.classList.remove('bg-slate-100','text-slate-600');
   btn.classList.add('bg-blue-600','text-white');
   document.querySelectorAll('.report-card').forEach(card => {
-    card.style.display = (type === 'all' || card.dataset.status === type) ? '' : 'none';
+    const st = card.dataset.status;
+    const show = type === 'all' || st === type || (type === 'progress' && (st === 'approved' || st === 'pending' || st === 'progress'));
+    card.style.display = show ? '' : 'none';
   });
 }
+
+function syncDemoTicketReviewState() {
+  const rpCard = document.getElementById('demo-ticket-rp-001');
+  const box = document.getElementById('rp-001-admin-decision-box');
+  const titleEl = document.getElementById('rp-001-admin-title');
+  const thoughtEl = document.getElementById('rp-001-admin-thought');
+  if (!rpCard || !box || !titleEl || !thoughtEl || !window.civicDb) return;
+
+  const reviewsRaw = localStorage.getItem('civic_report_reviews');
+  if (!reviewsRaw) return;
+  const rev = window.civicDb.getReportReviewState('RP-001', 'assigned');
+  const esc = (v) => String(v || '').replace(/</g, '&lt;');
+
+  if (rev.adminStatus === 'rejected') {
+    rpCard.dataset.status = 'rejected';
+    box.className = 'bg-red-50 border border-red-200 rounded-2xl p-3.5';
+    titleEl.className = 'text-[11px] font-bold text-red-700 flex items-center gap-1';
+    titleEl.innerHTML = '<span class="material-symbols-outlined text-[15px]">gpp_bad</span>Rejected by Admin (Fake)';
+    thoughtEl.className = 'text-xs text-red-800';
+    thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"`;
+  } else if (rev.adminStatus === 'approved') {
+    rpCard.dataset.status = 'approved';
+    box.className = 'bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5';
+    titleEl.className = 'text-[11px] font-bold text-emerald-800 flex items-center gap-1';
+    titleEl.innerHTML = '<span class="material-symbols-outlined text-[15px]">verified</span>Admin Approved &rarr; Sent to Authorities';
+    thoughtEl.className = 'text-xs text-emerald-900';
+    thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"`;
+  }
+}
+
+window.addEventListener('DOMContentLoaded', syncDemoTicketReviewState);
+document.addEventListener('civic:my-reports-updated', syncDemoTicketReviewState);
 function showFeedbackModal() {
   document.getElementById('feedbackModal').classList.remove('hidden');
 }

@@ -120,7 +120,11 @@
 
     <!-- LEFT: Report List -->
     <div class="lg:col-span-2 flex flex-col gap-3">
-      <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider px-1">Complaints assigned to you</h2>
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider">Admin-Approved Complaints</h2>
+        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Admin Verified Only</span>
+      </div>
+      <div id="authority-admin-approved-list" class="flex flex-col gap-2.5"></div>
 
       <!-- Card 1: Selected -->
       <div class="bg-white rounded-2xl shadow-sm border-2 border-blue-500 cursor-pointer p-4 flex flex-col gap-2" data-id="RP-001" onclick="selectReport('RP-001', this)">
@@ -457,6 +461,46 @@ function handleClose() {
     nextBtn.classList.add('flex');
   }
 }
+
+function renderAuthorityApprovedQueue(items) {
+  const listEl = document.getElementById('authority-admin-approved-list');
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (window.civicDb && typeof window.civicDb.getReportReviewState === 'function') {
+    const rp1Rev = window.civicDb.getReportReviewState('RP-001', 'assigned');
+    const rp1Card = document.querySelector('[data-id="RP-001"]');
+    if (rp1Card && rp1Rev.adminStatus === 'rejected') {
+      rp1Card.style.display = 'none';
+    }
+  }
+  if (!listEl || !Array.isArray(items)) return;
+
+  const extraApproved = items.filter(r => !['RP-001', 'RP-002', 'RP-003'].includes(String(r.report_ref || r.id)));
+  if (extraApproved.length === 0) {
+    listEl.innerHTML = '';
+    return;
+  }
+
+  listEl.innerHTML = extraApproved.map(r => {
+    const repRef = r.report_ref || r.id;
+    return `
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-300 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
+          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Admin Approved &rarr; Verify</span>
+        </div>
+        <div>
+          <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')}</p>
+          <p class="text-xs text-slate-500">${esc(r.address || 'Location attached')}</p>
+        </div>
+        <p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-2.5 py-1.5"><strong>Admin Note:</strong> "${esc(r.review?.adminThought || 'Approved for authority verification')}"</p>
+      </div>
+    `;
+  }).join('');
+}
+
+document.addEventListener('civic:authority-queue-loaded', (ev) => {
+  renderAuthorityApprovedQueue(ev.detail || []);
+});
 </script>
 <footer class="bg-slate-900 text-slate-400 text-xs border-t border-slate-800">
   <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-4 gap-6">
