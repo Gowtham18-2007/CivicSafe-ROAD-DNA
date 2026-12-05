@@ -703,10 +703,16 @@
 <!-- STEP 5: SUBMIT REPORT ACTION -->
 <section class="pl-0 sm:pl-8 pt-2">
 <div class="flex flex-col items-center sm:items-start gap-4">
+<div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
 <button class="w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 group" id="submit-cta" type="submit">
-<span>Submit Report</span>
-<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+<span id="submit-cta-text">Submit Report</span>
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform" id="submit-cta-icon">arrow_forward</span>
 </button>
+<button type="button" id="new-report-reset-btn" onclick="startFreshReportSubmission()" class="hidden px-4 py-3 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-label-md text-label-md shadow-sm transition-all items-center gap-1.5 cursor-pointer">
+  <span class="material-symbols-outlined text-[18px]">add_circle</span>
+  <span>Start New Report</span>
+</button>
+</div>
 <!-- Interactive Simulated Processing State Panel (Hidden by default) -->
 <div class="hidden w-full bg-surface-container-high rounded-xl p-5 shadow-sm transition-all animate-fade-in" id="processing-banner">
 <div class="flex items-center gap-3">
@@ -1487,11 +1493,24 @@
     }
   }
 
-  // Real Supabase Report Submission
+  // Submit Report gated by Admin Decision:
+  // - rejected => cannot be submitted (blocked)
+  // - pending  => submission is on process (awaiting Admin)
+  // - approved => automatically finalized & submitted to Authorities
   async function handleReportSubmit() {
     const cta = document.getElementById('submit-cta');
     const banner = document.getElementById('processing-banner');
     if (!cta || !banner) return;
+
+    const existingRef = localStorage.getItem('civic_active_report_ref') || '';
+    if (existingRef && window.civicDb && typeof window.civicDb.getReportReviewState === 'function') {
+      const currentRev = window.civicDb.getReportReviewState(existingRef, 'submitted');
+      if (currentRev.adminStatus === 'rejected' || currentRev.adminStatus === 'pending' || currentRev.adminStatus === 'approved') {
+        await syncSubmitButtonWithAdminState();
+        banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+    }
 
     const category = document.getElementById('problem-type-value')?.value || 'Pothole';
     const description = document.getElementById('problem-desc')?.value?.trim() || '';
@@ -1499,35 +1518,6 @@
     const photoInput = document.getElementById('report-photo-input');
     const photoFile = photoInput && photoInput.files && photoInput.files[0] ? photoInput.files[0] : null;
     const coords = typeof sathyMarker !== 'undefined' && sathyMarker ? sathyMarker.getLatLng() : { lat: 11.5034, lng: 77.2441 };
-
-    const session = typeof getSession === 'function' ? await getSession() : null;
-    if (!session) {
-      banner.classList.remove('hidden');
-      banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      banner.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <span class="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[18px]">lock</span>
-            </span>
-            <div>
-              <p class="font-label-lg text-label-lg text-slate-900 font-semibold">Sign in required to save report to Supabase</p>
-              <p class="font-body-sm text-body-sm text-on-surface-variant">Please sign in with your account so this report is saved to your database history.</p>
-            </div>
-          </div>
-          <a href="login.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container shrink-0 shadow-sm transition-all">
-            <span>Go to Login</span>
-            <span class="material-symbols-outlined text-[16px]">login</span>
-          </a>
-        </div>
-      `;
-      return;
-    }
-
-    cta.disabled = true;
-    cta.classList.add('opacity-75', 'cursor-not-allowed');
-    banner.classList.remove('hidden');
-    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
     const severityMap = {
       'Pothole': 'high',
@@ -1539,71 +1529,215 @@
     };
     const severity = severityMap[category] || 'medium';
 
-    const res = await window.civicDb.submitReport({
-      category,
-      description,
-      photoFile,
-      latitude: coords.lat,
-      longitude: coords.lng,
-      address,
-      severity,
-      roadId: 'RD-002'
-    });
+    cta.disabled = true;
+    cta.classList.add('opacity-75', 'cursor-wait');
+    banner.classList.remove('hidden');
+    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-    if (!res.success) {
+    const session = typeof getSession === 'function' ? await getSession() : null;
+    let savedReport = null;
+
+    if (session && window.civicDb && typeof window.civicDb.submitReport === 'function') {
+      const res = await window.civicDb.submitReport({
+        category,
+        description,
+        photoFile,
+        latitude: coords.lat,
+        longitude: coords.lng,
+        address,
+        severity,
+        roadId: 'RD-002'
+      });
+      if (res && res.success && res.report) {
+        savedReport = res.report;
+        try {
+          await window.civicDb.saveAIAnalysis(savedReport.id, {
+            detected_damage: category,
+            confidence_score: 94.0,
+            severity_assessment: severity,
+            estimated_dimensions: '0.48m x 0.32m',
+            recommended_repair: 'Hot mix asphalt patching & surface sealing',
+            priority_score: severity === 'critical' ? 95 : (severity === 'high' ? 84 : 65),
+            analysis_summary: `Automated intake review for ${category} at ${address || 'reported coordinates'}.`
+          });
+        } catch {}
+      }
+    }
+
+    // Also support local/phone-OTP sessions seamlessly
+    if (!savedReport) {
+      const localRef = 'REP-' + String(Date.now()).slice(-5) + Math.floor(10 + Math.random() * 89);
+      const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+      savedReport = {
+        id: localRef,
+        report_ref: localRef,
+        category,
+        description: description || 'Road hazard reported via CivicSafe portal',
+        photo_url: null,
+        latitude: coords.lat,
+        longitude: coords.lng,
+        address: address || 'Sathyamangalam, Erode District',
+        severity,
+        status: 'submitted',
+        submitted_by: activeProf?.full_name || activeProf?.email || activeProf?.phone || 'Citizen Reporter',
+        created_at: new Date().toISOString()
+      };
+      if (window.civicDb && typeof window.civicDb.saveLocalReportRecord === 'function') {
+        window.civicDb.saveLocalReportRecord(savedReport);
+      }
+    }
+
+    const repRef = savedReport.report_ref || savedReport.id;
+    try {
+      sessionStorage.setItem('latestReportId', savedReport.id);
+      sessionStorage.setItem('latestReportRef', repRef);
+      localStorage.setItem('civic_latest_report_ref', repRef);
+      localStorage.setItem('civic_active_report_ref', repRef);
+    } catch (e) {}
+
+    await syncSubmitButtonWithAdminState();
+  }
+
+  function startFreshReportSubmission() {
+    try {
+      localStorage.removeItem('civic_active_report_ref');
+      localStorage.removeItem('civic_latest_report_ref');
+      sessionStorage.removeItem('latestReportId');
+      sessionStorage.removeItem('latestReportRef');
+    } catch {}
+    const banner = document.getElementById('processing-banner');
+    if (banner) banner.classList.add('hidden');
+    syncSubmitButtonWithAdminState();
+  }
+
+  async function syncSubmitButtonWithAdminState() {
+    const cta = document.getElementById('submit-cta');
+    const ctaText = document.getElementById('submit-cta-text');
+    const ctaIcon = document.getElementById('submit-cta-icon');
+    const resetBtn = document.getElementById('new-report-reset-btn');
+    const banner = document.getElementById('processing-banner');
+    if (!cta) return;
+
+    const activeRef = localStorage.getItem('civic_active_report_ref') || '';
+    const previewRef = activeRef || localStorage.getItem('civic_latest_report_ref') || sessionStorage.getItem('latestReportRef') || '';
+    await refreshUserAdminStatusPreview(previewRef, 'submitted');
+
+    if (!activeRef || !window.civicDb || typeof window.civicDb.getReportReviewState !== 'function') {
       cta.disabled = false;
-      cta.classList.remove('opacity-75', 'cursor-not-allowed');
-      banner.innerHTML = `
-        <div class="flex items-center gap-3 text-rose-700">
-          <span class="material-symbols-outlined text-[20px]">error</span>
-          <span class="text-sm font-semibold">Failed to submit report: ${res.message}</span>
-        </div>
-      `;
+      cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 group cursor-pointer';
+      if (ctaText) ctaText.textContent = 'Submit Report';
+      if (ctaIcon) {
+        ctaIcon.textContent = 'arrow_forward';
+        ctaIcon.className = 'material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform';
+      }
+      if (resetBtn) {
+        resetBtn.classList.add('hidden');
+        resetBtn.classList.remove('inline-flex');
+      }
       return;
     }
 
-    // Store initial AI diagnostic record linked to this report
-    await window.civicDb.saveAIAnalysis(res.report.id, {
-      detected_damage: category,
-      confidence_score: 94.0,
-      severity_assessment: severity,
-      estimated_dimensions: '0.48m x 0.32m',
-      recommended_repair: 'Hot mix asphalt patching & surface sealing',
-      priority_score: severity === 'critical' ? 95 : (severity === 'high' ? 84 : 65),
-      analysis_summary: `Automated intake review for ${category} at ${address || 'reported coordinates'}.`
-    });
+    const rev = window.civicDb.getReportReviewState(activeRef, 'submitted');
+    const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-    try {
-      sessionStorage.setItem('latestReportId', res.report.id);
-      sessionStorage.setItem('latestReportRef', res.report.report_ref);
-    } catch (e) {}
+    if (resetBtn) {
+      resetBtn.classList.remove('hidden');
+      resetBtn.classList.add('inline-flex');
+    }
 
-    banner.innerHTML = `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[18px]">check</span>
-          </span>
-          <div>
-            <p class="font-label-lg text-label-lg text-secondary font-semibold">Submitted for Admin Review &bull; Ticket #${res.report.report_ref}</p>
-            <p class="font-body-sm text-body-sm text-on-surface-variant">Saved in database as <strong>Pending Admin Screening</strong>. Once Admin approves (or rejects if fake), you can see Admin's decision &amp; thought in <strong>My Reports</strong> before it goes to Authorities.</p>
+    if (rev.adminStatus === 'rejected') {
+      // Admin rejected => report CANNOT be submitted
+      cta.disabled = true;
+      cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-rose-100 text-rose-700 border border-rose-300 font-headline-sm text-headline-sm shadow-xs cursor-not-allowed flex items-center justify-center gap-3';
+      if (ctaText) ctaText.textContent = 'Cannot Submit — Rejected by Admin';
+      if (ctaIcon) {
+        ctaIcon.textContent = 'block';
+        ctaIcon.className = 'material-symbols-outlined text-[20px]';
+      }
+      if (banner) {
+        banner.className = 'w-full bg-rose-50 border border-rose-200 rounded-xl p-5 shadow-sm transition-all';
+        banner.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">block</span>
+              </span>
+              <div>
+                <p class="font-label-lg text-label-lg text-rose-800 font-bold">Report Cannot Be Submitted &bull; Rejected by Admin (${esc(activeRef)})</p>
+                <p class="font-body-sm text-body-sm text-rose-700 mt-0.5"><strong>Admin's Thought:</strong> "${esc(rev.adminThought)}" — Blocked from Authorities.</p>
+              </div>
+            </div>
+            <a href="my-reports.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 text-white font-label-md text-label-md hover:bg-rose-700 shrink-0 shadow-sm transition-all">
+              <span>View Decision in My Reports</span>
+              <span class="material-symbols-outlined text-[16px]">visibility</span>
+            </a>
           </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <a href="my-reports.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-on-primary font-label-md text-label-md hover:bg-emerald-700 shadow-sm transition-all">
-            <span>Track Admin Status</span>
-            <span class="material-symbols-outlined text-[16px]">visibility</span>
-          </a>
-          <a href="ai-analysis.html?id=${encodeURIComponent(res.report.id)}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container shadow-sm transition-all">
-            <span>View AI Analysis</span>
-            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-          </a>
-        </div>
-      </div>
-    `;
-    refreshUserAdminStatusPreview(res.report.report_ref || res.report.id, 'submitted');
-    cta.disabled = false;
-    cta.classList.remove('opacity-75', 'cursor-not-allowed');
+        `;
+      }
+    } else if (rev.adminStatus === 'approved') {
+      // Admin approved => report is AUTOMATICALLY submitted & forwarded to Authorities
+      cta.disabled = true;
+      cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-emerald-600 text-white font-headline-sm text-headline-sm shadow-md cursor-default flex items-center justify-center gap-3';
+      if (ctaText) ctaText.textContent = 'Report Automatically Submitted ✓';
+      if (ctaIcon) {
+        ctaIcon.textContent = 'check_circle';
+        ctaIcon.className = 'material-symbols-outlined text-[20px]';
+      }
+      const repId = sessionStorage.getItem('latestReportId') || activeRef;
+      if (banner) {
+        banner.className = 'w-full bg-emerald-50 border border-emerald-200 rounded-xl p-5 shadow-sm transition-all';
+        banner.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">verified</span>
+              </span>
+              <div>
+                <p class="font-label-lg text-label-lg text-emerald-800 font-bold">Approved by Admin &amp; Automatically Submitted &bull; #${esc(activeRef)}</p>
+                <p class="font-body-sm text-body-sm text-emerald-800 mt-0.5"><strong>Admin's Thought:</strong> "${esc(rev.adminThought)}" — Forwarded to <strong>${esc(rev.assignedAuthority || 'Municipal Authority')}</strong> for verification.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <a href="my-reports.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white font-label-md text-label-md hover:bg-emerald-700 shadow-sm transition-all">
+                <span>My Reports</span>
+                <span class="material-symbols-outlined text-[16px]">visibility</span>
+              </a>
+              <a href="ai-analysis.html?id=${encodeURIComponent(repId)}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white font-label-md text-label-md hover:bg-primary-container shadow-sm transition-all">
+                <span>AI Analysis</span>
+                <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }
+    } else {
+      // Pending Admin review => submission is ON PROCESS
+      cta.disabled = true;
+      cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-amber-500 text-white font-headline-sm text-headline-sm shadow-md cursor-wait flex items-center justify-center gap-3';
+      if (ctaText) ctaText.textContent = 'Report Submission On Process...';
+      if (ctaIcon) {
+        ctaIcon.textContent = 'autorenew';
+        ctaIcon.className = 'material-symbols-outlined text-[20px] animate-spin';
+      }
+      if (banner) {
+        banner.className = 'w-full bg-amber-50 border border-amber-200 rounded-xl p-5 shadow-sm transition-all';
+        banner.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="w-6 h-6 rounded-full border-2 border-amber-600 border-t-transparent animate-spin shrink-0"></span>
+              <div>
+                <p class="font-label-lg text-label-lg text-amber-900 font-bold">Report Submission On Process &bull; Ticket #${esc(activeRef)}</p>
+                <p class="font-body-sm text-body-sm text-amber-800 mt-0.5">Pending Admin verification. If Admin rejects it as fake, it cannot be submitted. Once Admin approves, it will be <strong>automatically submitted</strong> to Authorities.</p>
+              </div>
+            </div>
+            <a href="my-reports.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white font-label-md text-label-md hover:bg-amber-700 shrink-0 shadow-sm transition-all">
+              <span>Track Admin Status</span>
+              <span class="material-symbols-outlined text-[16px]">visibility</span>
+            </a>
+          </div>
+        `;
+      }
+    }
   }
 
   async function refreshUserAdminStatusPreview(reportRefOrId, fallbackStatus) {
@@ -1671,12 +1805,24 @@
         adminThought: thought,
         reviewerName: profile.full_name || profile.email || 'Admin'
       });
-      await refreshUserAdminStatusPreview(ref, decision === 'approved' ? 'assigned' : 'rejected');
+      try { localStorage.setItem('civic_active_report_ref', ref); } catch {}
+      await syncSubmitButtonWithAdminState();
     }
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     initReportRoleSeparation();
+    syncSubmitButtonWithAdminState();
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'civic_report_reviews' || e.key === 'civic_active_report_ref') {
+        syncSubmitButtonWithAdminState();
+      }
+    });
+    setInterval(() => {
+      if (localStorage.getItem('civic_active_report_ref')) {
+        syncSubmitButtonWithAdminState();
+      }
+    }, 2000);
   });
 </script></main><footer class="bg-slate-900 text-slate-400 text-xs border-t border-slate-800">
   <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-4 gap-6">
