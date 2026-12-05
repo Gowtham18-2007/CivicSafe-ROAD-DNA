@@ -144,6 +144,53 @@ async function civicVerifyPhoneOtp(phone, token) {
   }
 }
 
+const CIVIC_ADMIN_EMAILS = [
+  'gowthambit18@gmail.com',
+  'gowthamkolandasamy.cs25@bitsathy.ac.in'
+];
+
+const CIVIC_STAFF_REGISTRY = {
+  'ADM-GOWTHAM-01': { pin: '948732', role: 'admin', full_name: 'Gowtham K (Admin)', ward: 'Central Municipal Control Room' },
+  'AUTH-CBE-01': { pin: '240824', role: 'authority', full_name: 'Officer J. Miller', ward: 'Ward 24, East Zone, Coimbatore' },
+  'GOV-CBE-2024-0088': { pin: '240824', role: 'authority', full_name: 'Coimbatore Road Authority Officer', ward: 'Ward 24, East Zone, Coimbatore' }
+};
+
+const CIVIC_ROLE_ALLOWED_PAGES = {
+  admin: [
+    'home.html', 'report.html', 'ai-analysis.html', 'road-dna.html',
+    'authority.html', 'maintenance.html', 'my-reports.html', 'profile.html',
+    'admin.html', 'login.html', 'index.html'
+  ],
+  authority: [
+    'authority.html', 'maintenance.html', 'my-reports.html', 'report.html',
+    'ai-analysis.html', 'road-dna.html', 'profile.html', 'login.html', 'index.html'
+  ],
+  citizen: [
+    'home.html', 'report.html', 'ai-analysis.html', 'road-dna.html',
+    'my-reports.html', 'profile.html', 'login.html', 'index.html'
+  ]
+};
+
+function getAuthorizedAuthorityEmails() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('civic_authority_emails') || '[]');
+    return Array.isArray(raw) ? raw.map(e => String(e).trim().toLowerCase()).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
+}
+
+function resolveEffectiveRole({ email, dbRole, staffVerified, staffRole } = {}) {
+  const normEmail = (email || '').toString().trim().toLowerCase();
+  if (normEmail && CIVIC_ADMIN_EMAILS.includes(normEmail)) return 'admin';
+  if (dbRole === 'admin') return 'admin';
+  if (staffVerified && staffRole === 'admin') return 'admin';
+  if (normEmail && getAuthorizedAuthorityEmails().includes(normEmail)) return 'authority';
+  if (dbRole === 'authority') return 'authority';
+  if (staffVerified && staffRole === 'authority') return 'authority';
+  return 'citizen';
+}
+
 /**
  * Resolve destination page for a user role
  */
@@ -151,6 +198,43 @@ function getPortalRouteForRole(role) {
   if (role === 'authority') return 'authority.html';
   if (role === 'admin') return 'admin.html';
   return 'home.html';
+}
+
+/**
+ * Authenticate Official Staff / Admin with verified ID & Security PIN
+ */
+async function civicStaffLogin(rawStaffId, rawPin) {
+  const idClean = (rawStaffId || '').toString().trim().toUpperCase();
+  const pinClean = (rawPin || '').toString().trim();
+  const record = CIVIC_STAFF_REGISTRY[idClean];
+  if (!record || record.pin !== pinClean) {
+    return { success: false, message: 'Invalid Official ID or Security PIN.' };
+  }
+
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) await supabase.auth.signOut();
+  } catch {}
+
+  const staffProfile = writeSavedProfile({
+    id: idClean,
+    full_name: record.full_name,
+    email: '',
+    phone: '',
+    ward: record.ward,
+    role: record.role,
+    staffVerified: true,
+    created_at: new Date().toISOString()
+  });
+  try {
+    localStorage.setItem('civicUser', JSON.stringify({
+      role: record.role,
+      id: idClean,
+      staffVerified: true,
+      loginTime: Date.now()
+    }));
+  } catch {}
+  return { success: true, profile: staffProfile };
 }
 
 /**
@@ -191,8 +275,7 @@ function getOAuthUrlError() {
 /**
  * Sign in with Google OAuth (Gmail chooser)
  */
-async function civicSignInWithGoogle(preferredRole) {
-  const role = ['citizen', 'authority', 'admin'].includes(preferredRole) ? preferredRole : 'citizen';
+async function civicSignInWithGoogle() {
   const callbackUrl = `${SUPABASE_URL}/auth/v1/callback`;
   try {
     // Check whether Google OAuth provider is enabled on the Supabase project
@@ -211,13 +294,12 @@ async function civicSignInWithGoogle(preferredRole) {
       }
     }
 
-    try { localStorage.setItem('civic_oauth_pending_role', role); } catch {}
+    try { localStorage.setItem('civic_oauth_just_signed_in', '1'); } catch {}
 
-    const targetPage = getPortalRouteForRole(role);
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: new URL(targetPage, window.location.href).href,
+        redirectTo: new URL('home.html', window.location.href).href,
         queryParams: {
           prompt: 'select_account',
           access_type: 'offline'
@@ -290,13 +372,20 @@ function setActiveLocalLoginProfile(loginData) {
   const key = getProfileStorageKey(loginData);
   const existingMap = readSavedProfilesMap();
   const saved = key ? (existingMap[key] || {}) : {};
+  const safeRole = resolveEffectiveRole({
+    email: loginData.email !== undefined ? loginData.email : saved.email,
+    dbRole: saved.dbRole,
+    staffVerified: !!loginData.staffVerified,
+    staffRole: loginData.staffVerified ? loginData.role : null
+  });
   const merged = {
     id: loginData.id || saved.id || key,
     full_name: saved.full_name || loginData.full_name || deriveNameFromIdentifier(loginData.email || loginData.phone || loginData.id),
     email: loginData.email !== undefined ? (loginData.email || saved.email || '') : (saved.email || ''),
     phone: loginData.phone !== undefined ? (loginData.phone || saved.phone || '') : (saved.phone || ''),
     ward: saved.ward || loginData.ward || 'Ward 24, East Zone, Coimbatore',
-    role: loginData.role || saved.role || 'citizen',
+    role: safeRole,
+    staffVerified: !!loginData.staffVerified,
     created_at: saved.created_at || loginData.created_at || new Date().toISOString()
   };
   return writeSavedProfile(merged);
@@ -307,7 +396,15 @@ function getCachedLocalProfile() {
     const rawCurrent = localStorage.getItem('civic_current_profile');
     if (rawCurrent) {
       const parsed = JSON.parse(rawCurrent);
-      if (parsed && (parsed.full_name || parsed.email || parsed.phone || parsed.id)) return parsed;
+      if (parsed && (parsed.full_name || parsed.email || parsed.phone || parsed.id)) {
+        parsed.role = resolveEffectiveRole({
+          email: parsed.email,
+          dbRole: parsed.dbRole,
+          staffVerified: !!parsed.staffVerified,
+          staffRole: parsed.role
+        });
+        return parsed;
+      }
     }
     const rawLegacy = localStorage.getItem('civicUser');
     if (rawLegacy) {
@@ -318,7 +415,8 @@ function getCachedLocalProfile() {
           id: u.id,
           email: isEmail ? u.id : '',
           phone: !isEmail && /\d{7,}/.test(String(u.id)) ? u.id : '',
-          role: u.role || 'citizen',
+          role: u.staffVerified ? u.role : 'citizen',
+          staffVerified: !!u.staffVerified,
           created_at: u.loginTime ? new Date(u.loginTime).toISOString() : new Date().toISOString()
         });
       }
@@ -345,8 +443,13 @@ async function civicSignOut() {
  * Get the current session (returns null if not logged in)
  */
 async function getSession() {
-  const { data: { session } } = await supabase.auth.getSession();
-  return session;
+  try {
+    if (typeof supabase === 'undefined' || !supabase.auth) return null;
+    const { data: { session } } = await supabase.auth.getSession();
+    return session;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -393,7 +496,11 @@ async function getUserProfile() {
   const savedMap = readSavedProfilesMap();
   const localSaved = savedMap[user.id.toLowerCase()] || {};
   const fallbackName = meta.full_name || meta.name || deriveNameFromIdentifier(user.email || user.phone || user.id);
-  const pendingRole = localStorage.getItem('civic_oauth_pending_role');
+  const resolvedRole = resolveEffectiveRole({
+    email: user.email || (dbProfile && dbProfile.email),
+    dbRole: dbProfile && dbProfile.role,
+    staffVerified: false
+  });
 
   const merged = writeSavedProfile({
     id: user.id,
@@ -401,7 +508,8 @@ async function getUserProfile() {
     email: (dbProfile && dbProfile.email) || user.email || localSaved.email || '',
     phone: (dbProfile && dbProfile.phone) || user.phone || meta.phone || localSaved.phone || '',
     ward: (dbProfile && dbProfile.ward) || localSaved.ward || 'Ward 24, East Zone, Coimbatore',
-    role: (dbProfile && dbProfile.role) || localSaved.role || meta.role || pendingRole || 'citizen',
+    role: resolvedRole,
+    dbRole: dbProfile && dbProfile.role ? dbProfile.role : undefined,
     avatar_url: meta.avatar_url || meta.picture || localSaved.avatar_url || '',
     created_at: (dbProfile && dbProfile.created_at) || user.created_at || localSaved.created_at
   });
@@ -462,8 +570,11 @@ supabase.auth.onAuthStateChange((event, session) => {
   if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && session.user) {
     const u = session.user;
     const meta = u.user_metadata || {};
-    const pendingRole = localStorage.getItem('civic_oauth_pending_role');
-    const resolvedRole = meta.role || pendingRole || 'citizen';
+    const resolvedRole = resolveEffectiveRole({
+      email: u.email,
+      dbRole: null,
+      staffVerified: false
+    });
     const profileObj = setActiveLocalLoginProfile({
       id: u.id,
       full_name: meta.full_name || meta.name || deriveNameFromIdentifier(u.email || u.phone || u.id),
@@ -479,7 +590,184 @@ supabase.auth.onAuthStateChange((event, session) => {
         id: u.email || u.phone || u.id,
         loginTime: Date.now()
       }));
-      if (pendingRole) localStorage.removeItem('civic_oauth_pending_role');
     } catch {}
   }
+});
+
+/**
+ * Enforce strict Role-Based Access Control (RBAC) across every page
+ */
+function getCurrentPageFileName() {
+  const path = (window.location.pathname || '').split('/').pop() || '';
+  return (path || 'index.html').toLowerCase();
+}
+
+function revealCloakedPage() {
+  const cloak = document.getElementById('civic-rbac-cloak');
+  if (cloak) cloak.remove();
+  document.documentElement.style.visibility = '';
+}
+
+function applyCivicRoleNavigation(role, profile) {
+  const allowed = CIVIC_ROLE_ALLOWED_PAGES[role] || CIVIC_ROLE_ALLOWED_PAGES.citizen;
+  const isHrefAllowed = (href) => {
+    if (!href) return true;
+    const clean = href.split('#')[0].split('?')[0].trim().toLowerCase();
+    if (!clean.endsWith('.html')) return true;
+    if (clean === 'index.html') return role === 'admin';
+    return allowed.includes(clean);
+  };
+
+  // 1. Sidebar (#civic-nav-panel)
+  const navPanel = document.getElementById('civic-nav-panel');
+  if (navPanel) {
+    // Persona switcher 3-button grid: ONLY visible to Admin
+    const personaLinks = navPanel.querySelectorAll('div.grid.grid-cols-3 a');
+    if (personaLinks.length === 3) {
+      const personaBox = personaLinks[0].closest('div.grid.grid-cols-3');
+      if (personaBox) {
+        if (role === 'admin') {
+          personaBox.classList.remove('hidden');
+          personaLinks.forEach(a => a.classList.remove('hidden'));
+        } else {
+          personaBox.classList.add('hidden');
+          personaLinks.forEach(a => a.classList.add('hidden'));
+        }
+      }
+    }
+
+    // Update Active Persona label
+    const displayName = (profile && (profile.full_name || profile.email || profile.phone)) || 'Member';
+    const firstName = String(displayName).split(/\s+/)[0] || displayName;
+    const roleLabel = role === 'admin' ? 'Admin' : (role === 'authority' ? 'Authority' : 'Citizen');
+    navPanel.querySelectorAll('span.text-blue-600.font-bold').forEach(sp => {
+      sp.textContent = `${roleLabel} (${firstName})`;
+    });
+
+    // Filter sidebar screen links and renumber cleanly
+    let visibleNum = 1;
+    navPanel.querySelectorAll('a[href$=".html"]').forEach(a => {
+      if (a.closest('div.grid.grid-cols-3')) return;
+      const href = a.getAttribute('href') || '';
+      if (isHrefAllowed(href)) {
+        a.classList.remove('hidden');
+        if (role === 'authority' && href.toLowerCase() === 'my-reports.html') {
+          const labelSpan = a.querySelector('span.flex-1');
+          if (labelSpan) labelSpan.textContent = 'All User Reports';
+        }
+        const badge = a.querySelector('span.w-6.h-6');
+        if (badge) badge.textContent = String(visibleNum++);
+      } else {
+        a.classList.add('hidden');
+      }
+    });
+
+    // Update "All 10 Screens" heading for non-admins
+    navPanel.querySelectorAll('span').forEach(sp => {
+      if (sp.textContent.trim() === 'All 10 Screens' && role !== 'admin') {
+        sp.textContent = role === 'authority' ? 'Authority Screens' : 'Citizen Menu';
+      }
+    });
+
+    // Hide Master SPA index.html footer row for non-admins & inject Sign Out button
+    const masterLink = navPanel.querySelector('a[href="index.html"]');
+    if (masterLink && masterLink.parentElement) {
+      if (role !== 'admin') {
+        masterLink.parentElement.classList.add('hidden');
+      } else {
+        masterLink.parentElement.classList.remove('hidden');
+      }
+    }
+
+    if (!document.getElementById('civic-sidebar-signout')) {
+      const btn = document.createElement('button');
+      btn.id = 'civic-sidebar-signout';
+      btn.type = 'button';
+      btn.onclick = () => civicSignOut();
+      btn.className = 'mt-1 w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer';
+      btn.innerHTML = '<span class="material-symbols-outlined text-[15px]">logout</span><span>Sign Out</span>';
+      navPanel.appendChild(btn);
+    }
+  }
+
+  // 2. Top Header (#civic-topbar) links
+  const topbar = document.getElementById('civic-topbar');
+  if (topbar) {
+    topbar.querySelectorAll('nav a').forEach(a => {
+      const href = a.getAttribute('href') || '';
+      if (isHrefAllowed(href)) {
+        a.classList.remove('hidden');
+        if (role === 'authority' && href.toLowerCase() === 'my-reports.html') {
+          const sp = a.querySelector('span:last-child');
+          if (sp) sp.textContent = 'User Reports';
+        }
+      } else {
+        a.classList.add('hidden');
+      }
+    });
+  }
+
+  // 3. Footer links & Portals column
+  document.querySelectorAll('footer a').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    const li = a.closest('li') || a;
+    if (isHrefAllowed(href)) {
+      li.classList.remove('hidden');
+    } else {
+      li.classList.add('hidden');
+    }
+  });
+  document.querySelectorAll('footer > div:first-child > div').forEach(col => {
+    const heading = col.querySelector('p.font-semibold');
+    if (heading && heading.textContent.trim() === 'Portals') {
+      const visibleItems = col.querySelectorAll('li:not(.hidden)');
+      if (visibleItems.length === 0) col.classList.add('hidden');
+      else col.classList.remove('hidden');
+    }
+  });
+}
+
+async function enforceCivicPageAccess() {
+  const page = getCurrentPageFileName();
+  if (page === 'login.html' || page === 'index.html') {
+    revealCloakedPage();
+    return;
+  }
+
+  const profile = await getUserProfile();
+  if (!profile) {
+    window.location.replace('login.html');
+    return;
+  }
+
+  const role = resolveEffectiveRole({
+    email: profile.email,
+    dbRole: profile.dbRole || profile.role,
+    staffVerified: !!profile.staffVerified,
+    staffRole: profile.role
+  });
+  profile.role = role;
+
+  // If Admin just returned to home.html right from Google OAuth, route straight to admin.html
+  try {
+    if (page === 'home.html' && role === 'admin' && localStorage.getItem('civic_oauth_just_signed_in') === '1') {
+      localStorage.removeItem('civic_oauth_just_signed_in');
+      window.location.replace('admin.html');
+      return;
+    }
+    localStorage.removeItem('civic_oauth_just_signed_in');
+  } catch {}
+
+  const allowed = CIVIC_ROLE_ALLOWED_PAGES[role] || CIVIC_ROLE_ALLOWED_PAGES.citizen;
+  if (!allowed.includes(page)) {
+    window.location.replace(getPortalRouteForRole(role));
+    return;
+  }
+
+  applyCivicRoleNavigation(role, profile);
+  revealCloakedPage();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  enforceCivicPageAccess();
 });

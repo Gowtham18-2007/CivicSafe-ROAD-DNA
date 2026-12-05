@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<html lang="en"><head><style id="civic-rbac-cloak">html{visibility:hidden;}</style><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -491,6 +491,7 @@ function renderAuthorityApprovedQueue(items) {
         <div>
           <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')}</p>
           <p class="text-xs text-slate-500">${esc(r.address || 'Location attached')}</p>
+          <p class="text-[11px] text-slate-600 mt-0.5">Reporter: <strong>${esc(r.profiles?.full_name || r.submitted_by || 'Citizen')}</strong>${r.profiles?.email ? ' (' + esc(r.profiles.email) + ')' : ''}</p>
         </div>
         <p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-2.5 py-1.5"><strong>Admin Note:</strong> "${esc(r.review?.adminThought || 'Approved for authority verification')}"</p>
       </div>

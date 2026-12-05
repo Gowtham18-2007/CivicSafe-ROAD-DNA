@@ -703,13 +703,29 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
 
       if (path.endsWith('my-reports.html')) {
-        let reports = session ? ((await getMyReports()) || []) : [];
-        const localReports = readLocalReports();
-        const seenIds = new Set(reports.map(r => String(r.report_ref || r.id)));
-        localReports.forEach(lr => {
-          const k = String(lr.report_ref || lr.id);
-          if (!seenIds.has(k)) reports.push(lr);
-        });
+        const isStaffRole = activeProfile && (activeProfile.role === 'authority' || activeProfile.role === 'admin');
+        if (isStaffRole) {
+          const h1 = document.querySelector('main h1');
+          const sub = h1 ? h1.nextElementSibling : null;
+          if (h1) h1.textContent = activeProfile.role === 'authority' ? 'Citizen Reports & Reporter Details' : 'All Complaint Reports';
+          if (sub) sub.textContent = 'Review road issue reports and report-related details submitted by citizens.';
+        }
+
+        let reports = [];
+        if (isStaffRole) {
+          const queue = await getModerationQueueReports();
+          reports = activeProfile.role === 'authority'
+            ? queue.filter(r => r.status !== 'rejected' && r.review?.adminStatus !== 'rejected')
+            : queue;
+        } else {
+          reports = session ? ((await getMyReports()) || []) : [];
+          const localReports = readLocalReports();
+          const seenIds = new Set(reports.map(r => String(r.report_ref || r.id)));
+          localReports.forEach(lr => {
+            const k = String(lr.report_ref || lr.id);
+            if (!seenIds.has(k)) reports.push(lr);
+          });
+        }
 
         if (reports.length > 0) {
           const filterBar = document.querySelector('main .filter-btn')?.closest('div');
@@ -781,6 +797,12 @@ window.addEventListener('DOMContentLoaded', async () => {
                 ? `<img src="${esc(r.photo_url)}" alt="Report photo" class="rounded-xl h-36 w-full object-cover border border-slate-200" />`
                 : `<div class="rounded-xl h-36 bg-slate-50 border border-dashed border-slate-200 flex flex-col items-center justify-center gap-1"><span class="material-symbols-outlined text-slate-300 text-[28px]">hide_image</span><p class="text-xs text-slate-400">No photo attached</p></div>`;
 
+              const reporterInfo = (r.profiles?.full_name || r.submitted_by || r.profiles?.email || 'Citizen Reporter');
+              const reporterEmail = r.profiles?.email ? ` (${r.profiles.email})` : '';
+              const reporterHtml = isStaffRole
+                ? `<p class="text-[11px] text-blue-700 font-semibold mt-1 flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">person</span>Reported by: ${esc(reporterInfo)}${esc(reporterEmail)}</p>`
+                : '';
+
               return `
                 <div class="bg-white border ${isRejected ? 'border-red-200' : (isApproved ? 'border-emerald-200' : 'border-blue-200')} rounded-2xl shadow-sm overflow-hidden report-card" data-status="${statusKey}" data-report-ref="${esc(r.report_ref || r.id)}">
                   <div class="flex items-center justify-between px-5 py-4 border-b ${isRejected ? 'border-red-100 bg-red-50/60' : (isApproved ? 'border-emerald-100 bg-emerald-50/50' : 'border-blue-100 bg-gradient-to-r from-blue-50/70 to-amber-50/40')}">
@@ -790,6 +812,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                         <span class="text-[10px] font-bold text-slate-600 bg-white/90 border border-slate-200 px-2 py-0.5 rounded-full">Admin Gate Active</span>
                       </div>
                       <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><span class="material-symbols-outlined text-[13px]">location_on</span>${esc(r.address || 'Reported Location')}</p>
+                      ${reporterHtml}
                     </div>
                     <div class="text-right shrink-0">
                       ${badgeHtml}
