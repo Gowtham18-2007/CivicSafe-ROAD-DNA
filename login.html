@@ -189,7 +189,7 @@
           <span class="relative bg-slate-50/90 px-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Or continue with</span>
         </div>
 
-        <button type="button" onclick="handleGoogleSignIn()" class="w-full py-3 px-4 bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold rounded-xl text-sm transition-all duration-150 shadow-xs flex items-center justify-center gap-2.5 cursor-pointer">
+        <button type="button" id="google-signin-btn" onclick="handleGoogleSignIn()" class="w-full py-3 px-4 bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold rounded-xl text-sm transition-all duration-150 shadow-xs flex items-center justify-center gap-2.5 cursor-pointer">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
@@ -890,13 +890,35 @@ async function handleContinue() {
   }, 400);
 }
 
+let isGoogleSignInBusy = false;
+
 async function handleGoogleSignIn() {
+  if (isGoogleSignInBusy) return;
+  isGoogleSignInBusy = true;
+  const gBtn = document.getElementById('google-signin-btn');
+  const gLabel = gBtn ? gBtn.querySelector('span') : null;
+  if (gBtn) {
+    gBtn.disabled = true;
+    gBtn.classList.add('opacity-70', 'cursor-wait');
+  }
+  if (gLabel) gLabel.textContent = 'Opening Google Sign-In...';
+
+  const resetGoogleBtn = () => {
+    isGoogleSignInBusy = false;
+    if (gBtn) {
+      gBtn.disabled = false;
+      gBtn.classList.remove('opacity-70', 'cursor-wait');
+    }
+    if (gLabel) gLabel.textContent = 'Sign in with Google / Gmail';
+  };
+
   const noticeEl = document.getElementById('google-oauth-notice');
   if (noticeEl) noticeEl.classList.add('hidden');
   showToast('Checking Google Sign-In...');
   if (typeof civicSignInWithGoogle === 'function') {
     const res = await civicSignInWithGoogle(typeof currentRole !== 'undefined' ? currentRole : 'citizen');
     if (!res.success) {
+      resetGoogleBtn();
       if (noticeEl) {
         const callbackUrl = res.callbackUrl || 'https://ymxirsocgltqyhllgszn.supabase.co/auth/v1/callback';
         if (res.notEnabled) {
@@ -915,9 +937,13 @@ async function handleGoogleSignIn() {
         noticeEl.classList.remove('hidden');
       }
       showToast(res.notEnabled ? 'Google OAuth disabled in Supabase — save Client ID & Secret first' : 'Google Sign-In failed');
+      return;
     }
+    // Safety reset if browser blocks popup/navigation
+    setTimeout(resetGoogleBtn, 6000);
     return;
   }
+  resetGoogleBtn();
   showToast('Supabase Auth not loaded.');
 }
 
@@ -929,9 +955,18 @@ async function handleGoogleSignIn() {
         if (oauthErr) {
           const noticeEl = document.getElementById('google-oauth-notice');
           if (noticeEl) {
-            noticeEl.innerHTML = `<strong>Google OAuth Redirect Error:</strong> ${escapeHtml(oauthErr)}`;
+            const isStateErr = /state not found|expired/i.test(oauthErr);
+            noticeEl.innerHTML = isStateErr
+              ? `<strong>Google OAuth Session Expired:</strong> ${escapeHtml(oauthErr)}.<br><span class="text-[11px] block mt-1">This happens when clicking Back, reusing an old Google tab, waiting &gt;5 min on verification, or double-clicking. Click <strong>Sign in with Google / Gmail</strong> once now for a fresh session.</span>`
+              : `<strong>Google OAuth Redirect Error:</strong> ${escapeHtml(oauthErr)}`;
             noticeEl.classList.remove('hidden');
           }
+          // Strip stale ?error=... or #error=... from URL so reload doesn't repeat the old error
+          try {
+            if (window.history && window.history.replaceState) {
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
+          } catch {}
         }
       }
     });

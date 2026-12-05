@@ -9,10 +9,11 @@
 const SUPABASE_URL = 'https://ymxirsocgltqyhllgszn.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_Sbxrp1qELsA8oP5EM6yYCg_pvgtzPdJ';
 
-// Initialize Supabase client safely with OAuth URL session detection
+// Initialize Supabase client safely with PKCE + OAuth URL session detection
 const _supabaseSdk = window.supabase;
 var supabase = _supabaseSdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
+    flowType: 'pkce',
     detectSessionInUrl: true,
     persistSession: true,
     autoRefreshToken: true
