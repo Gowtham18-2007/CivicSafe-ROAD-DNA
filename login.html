@@ -389,7 +389,7 @@
 
     // Show temporary toast message
     function showToast(msg) {
-      toastMsg.textContent = msg;
+      toastMsg.textContent = typeof window.civicTranslate === 'function' ? window.civicTranslate(msg) : msg;
       toast.classList.remove('opacity-0');
       toast.classList.add('opacity-100');
       setTimeout(() => {
