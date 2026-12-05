@@ -895,28 +895,45 @@ async function handleGoogleSignIn() {
   if (noticeEl) noticeEl.classList.add('hidden');
   showToast('Checking Google Sign-In...');
   if (typeof civicSignInWithGoogle === 'function') {
-    const res = await civicSignInWithGoogle();
+    const res = await civicSignInWithGoogle(typeof currentRole !== 'undefined' ? currentRole : 'citizen');
     if (!res.success) {
       if (noticeEl) {
-        noticeEl.innerHTML = '<strong>Google OAuth is not enabled yet in Supabase.</strong><br>Enable <em>Google</em> under <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers</strong> (with a Google Cloud Client ID &amp; Secret) to show the Gmail account chooser, or sign in with your Gmail &amp; password below.';
+        const callbackUrl = res.callbackUrl || 'https://ymxirsocgltqyhllgszn.supabase.co/auth/v1/callback';
+        if (res.notEnabled) {
+          noticeEl.innerHTML = `
+            <strong>Google OAuth is not enabled yet in Supabase.</strong>
+            <ol class="list-decimal pl-4 mt-1.5 space-y-1 text-[11px]">
+              <li>In <strong>Google Cloud Console &rarr; Credentials &rarr; OAuth Client ID (Web application)</strong>:<br>
+                &bull; Origin: <code class="bg-amber-100 px-1 rounded select-all">https://gowtham18-2007.github.io</code><br>
+                &bull; Redirect URI: <code class="bg-amber-100 px-1 rounded select-all">${escapeHtml(callbackUrl)}</code></li>
+              <li>Paste the <strong>Client ID</strong> &amp; <strong>Client Secret</strong> into <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers &rarr; Google</strong> and click <strong>Save</strong>.</li>
+              <li>In <strong>Supabase &rarr; URL Configuration</strong>, add <code class="bg-amber-100 px-1 rounded select-all">https://gowtham18-2007.github.io/CivicSafe-ROAD-DNA/**</code> to Redirect URLs.</li>
+            </ol>`;
+        } else {
+          noticeEl.innerHTML = `<strong>Google Sign-In Error:</strong> ${escapeHtml(res.message || 'Unable to start Google OAuth.')}`;
+        }
         noticeEl.classList.remove('hidden');
       }
-      const pwPanel = document.getElementById('password-auth-panel');
-      if (pwPanel && pwPanel.classList.contains('hidden')) {
-        pwPanel.classList.remove('hidden');
-      }
-      const pwEmail = document.getElementById('pw-email-input');
-      if (pwEmail) pwEmail.focus();
-      showToast('Google OAuth disabled in Supabase — use Gmail & password or enable Google Provider');
+      showToast(res.notEnabled ? 'Google OAuth disabled in Supabase — save Client ID & Secret first' : 'Google Sign-In failed');
     }
     return;
   }
   showToast('Supabase Auth not loaded.');
 }
 
-    // Pre-populate input on load for convenience
+    // Pre-populate input on load and check for any OAuth callback error
     window.addEventListener('DOMContentLoaded', () => {
       identifierInput.value = '';
+      if (typeof getOAuthUrlError === 'function') {
+        const oauthErr = getOAuthUrlError();
+        if (oauthErr) {
+          const noticeEl = document.getElementById('google-oauth-notice');
+          if (noticeEl) {
+            noticeEl.innerHTML = `<strong>Google OAuth Redirect Error:</strong> ${escapeHtml(oauthErr)}`;
+            noticeEl.classList.remove('hidden');
+          }
+        }
+      }
     });
   </script>
 

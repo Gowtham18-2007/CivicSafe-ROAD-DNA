@@ -170,9 +170,28 @@ async function civicSignIn(email, password) {
 }
 
 /**
- * Sign in with Google OAuth
+ * Read any OAuth error returned in query string or URL hash after redirect
  */
-async function civicSignInWithGoogle() {
+function getOAuthUrlError() {
+  try {
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const hashStr = (window.location.hash || '').replace(/^#/, '');
+    const hashParams = new URLSearchParams(hashStr);
+    const errDesc = searchParams.get('error_description') || hashParams.get('error_description');
+    const errCode = searchParams.get('error') || hashParams.get('error');
+    if (errDesc || errCode) {
+      return decodeURIComponent((errDesc || errCode).replace(/\+/g, ' '));
+    }
+  } catch {}
+  return '';
+}
+
+/**
+ * Sign in with Google OAuth (Gmail chooser)
+ */
+async function civicSignInWithGoogle(preferredRole) {
+  const role = ['citizen', 'authority', 'admin'].includes(preferredRole) ? preferredRole : 'citizen';
+  const callbackUrl = `${SUPABASE_URL}/auth/v1/callback`;
   try {
     // Check whether Google OAuth provider is enabled on the Supabase project
     const settingsRes = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
@@ -184,15 +203,19 @@ async function civicSignInWithGoogle() {
         return {
           success: false,
           notEnabled: true,
-          message: 'Google sign-in is disabled in Supabase (Authentication → Providers → Google). Enable it with a Google OAuth Client ID & Secret, or sign in with your Gmail + password below.'
+          callbackUrl,
+          message: `Google OAuth is disabled in Supabase (Authentication → Providers → Google). Add your Google Cloud Client ID & Secret with Authorized Redirect URI ${callbackUrl} and click Save.`
         };
       }
     }
 
+    try { localStorage.setItem('civic_oauth_pending_role', role); } catch {}
+
+    const targetPage = getPortalRouteForRole(role);
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: new URL('home.html', window.location.href).href,
+        redirectTo: new URL(targetPage, window.location.href).href,
         queryParams: {
           prompt: 'select_account',
           access_type: 'offline'
@@ -203,7 +226,7 @@ async function civicSignInWithGoogle() {
     if (error) throw error;
     return { success: true, data };
   } catch (err) {
-    return { success: false, message: err.message };
+    return { success: false, callbackUrl, message: err.message };
   }
 }
 
@@ -368,6 +391,7 @@ async function getUserProfile() {
   const savedMap = readSavedProfilesMap();
   const localSaved = savedMap[user.id.toLowerCase()] || {};
   const fallbackName = meta.full_name || meta.name || deriveNameFromIdentifier(user.email || user.phone || user.id);
+  const pendingRole = localStorage.getItem('civic_oauth_pending_role');
 
   const merged = writeSavedProfile({
     id: user.id,
@@ -375,7 +399,8 @@ async function getUserProfile() {
     email: (dbProfile && dbProfile.email) || user.email || localSaved.email || '',
     phone: (dbProfile && dbProfile.phone) || user.phone || meta.phone || localSaved.phone || '',
     ward: (dbProfile && dbProfile.ward) || localSaved.ward || 'Ward 24, East Zone, Coimbatore',
-    role: (dbProfile && dbProfile.role) || localSaved.role || meta.role || 'citizen',
+    role: (dbProfile && dbProfile.role) || localSaved.role || meta.role || pendingRole || 'citizen',
+    avatar_url: meta.avatar_url || meta.picture || localSaved.avatar_url || '',
     created_at: (dbProfile && dbProfile.created_at) || user.created_at || localSaved.created_at
   });
 
@@ -435,13 +460,24 @@ supabase.auth.onAuthStateChange((event, session) => {
   if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && session.user) {
     const u = session.user;
     const meta = u.user_metadata || {};
-    setActiveLocalLoginProfile({
+    const pendingRole = localStorage.getItem('civic_oauth_pending_role');
+    const resolvedRole = meta.role || pendingRole || 'citizen';
+    const profileObj = setActiveLocalLoginProfile({
       id: u.id,
       full_name: meta.full_name || meta.name || deriveNameFromIdentifier(u.email || u.phone || u.id),
       email: u.email || '',
       phone: u.phone || meta.phone || '',
-      role: meta.role || 'citizen',
+      avatar_url: meta.avatar_url || meta.picture || '',
+      role: resolvedRole,
       created_at: u.created_at
     });
+    try {
+      localStorage.setItem('civicUser', JSON.stringify({
+        role: profileObj.role || resolvedRole,
+        id: u.email || u.phone || u.id,
+        loginTime: Date.now()
+      }));
+      if (pendingRole) localStorage.removeItem('civic_oauth_pending_role');
+    } catch {}
   }
 });
