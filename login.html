@@ -429,7 +429,12 @@
                 <li>Click <strong>Save</strong>, then enter your mobile number again to receive a real SMS OTP.</li>
               </ol>`;
           } else {
-            phoneNotice.innerHTML = `<strong>SMS Delivery Failed (${escapeHtml(activeNormalizedPhone)}):</strong> ${escapeHtml(smsRes.message || 'Could not send SMS OTP. Check your SMS provider settings and E.164 phone number (+91...).')}`;
+            const rawMsg = smsRes.message || 'Could not send SMS OTP.';
+            const isWhitelistErr = /white[\s-]?list|verified recipient|unverified|trial/i.test(rawMsg);
+            const hintHtml = isWhitelistErr
+              ? '<span class="block mt-1.5 text-[11px]">Your SMS provider is still on a <strong>Free Trial whitelist</strong>. Add this number under <strong>Vonage Dashboard &rarr; Numbers &rarr; Test numbers</strong>, or top up/upgrade your Vonage billing account to deliver SMS OTP to any public phone number.</span>'
+              : '<span class="block mt-1.5 text-[11px]">Verify the number format (10-digit Indian mobile or +&lt;countrycode&gt;) and check your Vonage/Twilio balance &amp; settings.</span>';
+            phoneNotice.innerHTML = `<strong>SMS Delivery Failed (${escapeHtml(activeNormalizedPhone)}):</strong> ${escapeHtml(rawMsg)}${hintHtml}`;
           }
           phoneNotice.classList.remove('hidden');
         }
