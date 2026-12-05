@@ -386,9 +386,14 @@
       }
     }
 
-    // STEP 1 -> STEP 2 (Real SMS OTP via Supabase Phone Provider)
+    // STEP 1 -> STEP 2 (Real SMS OTP via Supabase Phone Provider with Temp Demo OTP fallback)
     let activeOtpMode = 'supabase_phone';
     let activeNormalizedPhone = '';
+    let simulatedOTP = '';
+
+    function generateNewOTP() {
+      simulatedOTP = Math.floor(100000 + Math.random() * 900000).toString();
+    }
 
     async function handleSendOTP() {
       const val = identifierInput.value.trim();
@@ -405,11 +410,12 @@
       identifierError.classList.add('hidden');
       userIdentifier = val;
       activeNormalizedPhone = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
+      displayIdentifier.textContent = activeNormalizedPhone;
 
       const sendBtn = document.getElementById('send-otp-btn');
       const sendLabel = sendBtn ? sendBtn.querySelector('span') : null;
       if (sendBtn) { sendBtn.disabled = true; sendBtn.classList.add('opacity-70', 'cursor-wait'); }
-      if (sendLabel) sendLabel.textContent = 'Sending SMS OTP...';
+      if (sendLabel) sendLabel.textContent = 'Sending OTP...';
 
       const smsRes = typeof civicSendPhoneOtp === 'function'
         ? await civicSendPhoneOtp(val)
@@ -418,39 +424,26 @@
       if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('opacity-70', 'cursor-wait'); }
       if (sendLabel) sendLabel.textContent = 'Send OTP';
 
-      if (!smsRes.success) {
-        if (phoneNotice) {
-          if (smsRes.notEnabled) {
-            phoneNotice.innerHTML = `
-              <strong>Real SMS OTP is not enabled yet in Supabase.</strong>
-              <ol class="list-decimal pl-4 mt-1.5 space-y-1 text-[11px]">
-                <li>Open <strong>Supabase Dashboard &rarr; Authentication &rarr; Providers &rarr; Phone</strong> and turn <strong>Enable Phone provider</strong> ON.</li>
-                <li>Select an SMS provider (e.g. <strong>Twilio</strong>, <strong>MSG91</strong>, or <strong>Vonage</strong>) and enter your <strong>Account SID</strong>, <strong>Auth Token</strong>, and <strong>Messaging Service SID / Sender Phone</strong>.</li>
-                <li>Click <strong>Save</strong>, then enter your mobile number again to receive a real SMS OTP.</li>
-              </ol>`;
-          } else {
-            const rawMsg = smsRes.message || 'Could not send SMS OTP.';
-            const isWhitelistErr = /white[\s-]?list|verified recipient|unverified|trial/i.test(rawMsg);
-            const hintHtml = isWhitelistErr
-              ? '<span class="block mt-1.5 text-[11px]">Your SMS provider is still on a <strong>Free Trial whitelist</strong>. Add this number under <strong>Vonage Dashboard &rarr; Numbers &rarr; Test numbers</strong>, or top up/upgrade your Vonage billing account to deliver SMS OTP to any public phone number.</span>'
-              : '<span class="block mt-1.5 text-[11px]">Verify the number format (10-digit Indian mobile or +&lt;countrycode&gt;) and check your Vonage/Twilio balance &amp; settings.</span>';
-            phoneNotice.innerHTML = `<strong>SMS Delivery Failed (${escapeHtml(activeNormalizedPhone)}):</strong> ${escapeHtml(rawMsg)}${hintHtml}`;
-          }
-          phoneNotice.classList.remove('hidden');
-        }
-        showToast(smsRes.notEnabled ? 'Enable Phone SMS provider in Supabase Dashboard first' : 'Failed to send SMS OTP');
-        return;
+      if (smsRes.success) {
+        activeOtpMode = 'supabase_phone';
+        activeNormalizedPhone = smsRes.phone || activeNormalizedPhone;
+        displayIdentifier.textContent = activeNormalizedPhone;
+        updateOtpBanner(
+          'SMS OTP Sent!',
+          `Enter the 6-digit verification code sent via SMS to <strong>${escapeHtml(activeNormalizedPhone)}</strong>.`,
+          false
+        );
+        showToast('SMS OTP sent to ' + activeNormalizedPhone);
+      } else {
+        activeOtpMode = 'demo';
+        generateNewOTP();
+        updateOtpBanner(
+          'Temporary Demo Phone OTP',
+          `Live SMS not active for <strong>${escapeHtml(activeNormalizedPhone)}</strong> yet. Use temporary OTP: <strong class="font-semibold tracking-wider text-slate-900">${simulatedOTP}</strong>`,
+          true
+        );
+        showToast('Temporary Demo OTP generated for ' + activeNormalizedPhone);
       }
-
-      activeOtpMode = 'supabase_phone';
-      activeNormalizedPhone = smsRes.phone || activeNormalizedPhone;
-      displayIdentifier.textContent = activeNormalizedPhone;
-      updateOtpBanner(
-        'SMS OTP Sent!',
-        `Enter the 6-digit verification code sent via SMS to <strong>${escapeHtml(activeNormalizedPhone)}</strong>.`,
-        false
-      );
-      showToast('SMS OTP sent to ' + activeNormalizedPhone);
 
       // Clear previous OTP inputs
       otpBoxes.forEach(box => box.value = '');
@@ -498,7 +491,7 @@
       otpBoxes[0].focus();
       otpError.classList.add('hidden');
 
-      if (typeof civicSendPhoneOtp === 'function') {
+      if (activeOtpMode === 'supabase_phone' && typeof civicSendPhoneOtp === 'function') {
         const res = await civicSendPhoneOtp(activeNormalizedPhone || userIdentifier);
         if (res.success) {
           updateOtpBanner(
@@ -508,13 +501,23 @@
           );
           showToast('New SMS OTP sent to ' + (res.phone || activeNormalizedPhone));
         } else {
+          activeOtpMode = 'demo';
+          generateNewOTP();
           updateOtpBanner(
-            'SMS Resend Failed',
-            escapeHtml(res.message || 'Could not resend SMS OTP. Please verify your Phone SMS provider in Supabase.'),
+            'Temporary Demo Phone OTP',
+            `New temporary OTP for <strong>${escapeHtml(activeNormalizedPhone)}</strong>: <strong class="font-semibold tracking-wider text-slate-900">${simulatedOTP}</strong>`,
             true
           );
-          showToast(res.message || 'Could not resend SMS OTP');
+          showToast('New temporary Demo OTP generated');
         }
+      } else {
+        generateNewOTP();
+        updateOtpBanner(
+          'Temporary Demo Phone OTP',
+          `New temporary OTP for <strong>${escapeHtml(activeNormalizedPhone || userIdentifier)}</strong>: <strong class="font-semibold tracking-wider text-slate-900">${simulatedOTP}</strong>`,
+          true
+        );
+        showToast('New temporary Demo OTP generated');
       }
       startResendTimer();
     }
@@ -576,17 +579,17 @@
       }
     }
 
-    // STEP 2 -> STEP 3: Real SMS OTP Verification Only (No Demo Fallback)
+    // STEP 2 -> STEP 3: Real SMS OTP Verification with Temp Demo OTP fallback
     async function handleVerifyOTP() {
       const enteredCode = Array.from(otpBoxes).map(b => b.value).join('');
 
       if (enteredCode.length < 6) {
         otpError.classList.remove('hidden');
-        document.getElementById('otp-error-text').textContent = 'Please enter all 6 digits of the SMS OTP.';
+        document.getElementById('otp-error-text').textContent = 'Please enter all 6 digits of the OTP.';
         return;
       }
 
-      if (typeof civicVerifyPhoneOtp === 'function') {
+      if (activeOtpMode === 'supabase_phone' && typeof civicVerifyPhoneOtp === 'function') {
         const verifyRes = await civicVerifyPhoneOtp(activeNormalizedPhone || userIdentifier, enteredCode);
         if (verifyRes.success) {
           otpError.classList.add('hidden');
@@ -604,8 +607,19 @@
         return;
       }
 
-      otpError.classList.remove('hidden');
-      document.getElementById('otp-error-text').textContent = 'SMS verification service unavailable.';
+      if (enteredCode === simulatedOTP) {
+        otpError.classList.add('hidden');
+        step2El.classList.add('hidden');
+        step3El.classList.remove('hidden');
+        clearInterval(countdownInterval);
+      } else {
+        otpError.classList.remove('hidden');
+        document.getElementById('otp-error-text').textContent = 'Incorrect code. Please enter the temporary OTP shown above.';
+        otpBoxes.forEach(b => {
+          b.classList.add('border-rose-400');
+          setTimeout(() => b.classList.remove('border-rose-400'), 1500);
+        });
+      }
     }
 
     // STEP 3: Continue to User Home (Prototype handler)
