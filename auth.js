@@ -144,10 +144,9 @@ async function civicVerifyPhoneOtp(phone, token) {
   }
 }
 
-// Single Application Admin (App Controller & Monitoring — NOT an official/government staff employee)
+// Single Admin Gmail ID ONLY (all other email/Google logins resolve to citizen user)
 const CIVIC_ADMIN_EMAILS = [
-  'gowthambit18@gmail.com',
-  'gowthamkolandasamy.cs25@bitsathy.ac.in'
+  'gowthambit18@gmail.com'
 ];
 
 const CIVIC_ADMIN_CREDENTIALS = {
@@ -180,28 +179,18 @@ const CIVIC_ROLE_ALLOWED_PAGES = {
   ]
 };
 
-function getAuthorizedAuthorityEmails() {
-  try {
-    const raw = JSON.parse(localStorage.getItem('civic_authority_emails') || '[]');
-    return Array.isArray(raw) ? raw.map(e => String(e).trim().toLowerCase()).filter(Boolean) : [];
-  } catch {
-    return [];
-  }
-}
-
 function resolveEffectiveRole({ email, dbRole, staffVerified, staffRole, staffId } = {}) {
   const normEmail = (email || '').toString().trim().toLowerCase();
   const cleanStaffId = (staffId || '').toString().trim().toUpperCase();
 
-  // Only the single Admin holds the 'admin' role
+  // Only the single designated Admin Gmail ID or verified Admin credential holds 'admin'
   if (normEmail && CIVIC_ADMIN_EMAILS.includes(normEmail)) return 'admin';
   if (staffVerified && staffRole === 'admin' && cleanIdIn(cleanStaffId, CIVIC_ADMIN_CREDENTIALS)) return 'admin';
 
-  // Authority Officials (Government / Municipal / Police employees)
-  if (normEmail && getAuthorizedAuthorityEmails().includes(normEmail)) return 'authority';
-  if (dbRole === 'authority' && !staffVerified) return 'authority';
+  // Authority Officials ONLY via verified Official ID + PIN in CIVIC_AUTHORITY_REGISTRY
   if (staffVerified && staffRole === 'authority' && cleanIdIn(cleanStaffId, CIVIC_AUTHORITY_REGISTRY)) return 'authority';
 
+  // Remaining email / Google / phone logins all come under citizen (user)
   return 'citizen';
 }
 
