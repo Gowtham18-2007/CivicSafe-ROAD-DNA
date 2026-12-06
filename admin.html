@@ -305,6 +305,77 @@
 </div>
 </div>
 </section>
+<!-- ADMIN NOTIFICATION DISPATCH TO AUTHORITY (POLICE & GOVERNMENT) -->
+<section id="admin-notify-authority-section" class="bg-white rounded-2xl shadow-sm overflow-hidden border border-indigo-100">
+  <div class="bg-indigo-50 border-b border-indigo-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px]">campaign</span>
+      </div>
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Notify Authorities (Police &amp; Government Officials)</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Send direct action alerts, emergency barricading requests, or inspection orders to Authority portals</p>
+      </div>
+    </div>
+    <span class="text-xs font-bold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-full">Admin Control Broadcast</span>
+  </div>
+  <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <form id="admin-direct-notif-form" class="lg:col-span-6 flex flex-col gap-3" onsubmit="event.preventDefault(); handleAdminSendAuthorityNotif();">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-target-dept">Target Official / Agency</label>
+          <select id="notif-target-dept" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <option value="All Authorities (Police & Government)">All Authorities (Police + Government)</option>
+            <option value="Traffic & Road Safety Police">Traffic &amp; Road Safety Police</option>
+            <option value="Government / Municipal Road Authority">Government / Municipal Road Authority</option>
+            <option value="Tiruppur Highways Division">Tiruppur Highways Division</option>
+            <option value="Pollachi Rural Infrastructure Board">Pollachi Rural Infrastructure Board</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-priority">Alert Priority</label>
+          <select id="notif-priority" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <option value="urgent">Urgent Action Required</option>
+            <option value="high" selected>High Priority Dispatch</option>
+            <option value="normal">Standard Notice</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-report-ref">Report Ref (Optional)</label>
+          <input id="notif-report-ref" type="text" placeholder="e.g. RP-001" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"/>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-title">Notification Subject</label>
+          <input id="notif-title" type="text" required placeholder="e.g. Deploy Police Barricade & Road Inspection" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"/>
+        </div>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-message">Admin Directive / Message to Authority</label>
+        <textarea id="notif-message" rows="2" required placeholder="Instructions for Police / Government officials (location details, urgency, action needed)..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="admin-notif-sent-feedback" class="hidden text-xs font-semibold text-emerald-700 flex items-center gap-1">
+          <span class="material-symbols-outlined text-[15px]">check_circle</span>Notification delivered to Authority Portal!
+        </span>
+        <button type="submit" class="ml-auto flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[17px]">notifications_active</span>
+          <span>Send Notification to Authority</span>
+        </button>
+      </div>
+    </form>
+    <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Sent Notifications Log</h3>
+        <span class="text-[10px] font-semibold text-slate-500">Live Sync with Authority Portal</span>
+      </div>
+      <div id="admin-sent-notifications-log" class="flex flex-col gap-2 max-h-60 overflow-y-auto">
+        <div class="text-xs text-slate-400 py-4 text-center">Loading sent notifications...</div>
+      </div>
+    </div>
+  </div>
+</section>
 <!-- REPORT MODERATION SECTION -->
 <section class="bg-white rounded-2xl shadow-sm overflow-hidden">
   <!-- Header -->
@@ -489,6 +560,8 @@ async function renderAdminModerationQueue() {
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="admin-auth-${idx}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none">
+              <option value="Traffic & Road Safety Police">Traffic &amp; Road Safety Police</option>
+              <option value="Government / Municipal Road Authority">Government / Municipal Road Authority</option>
               <option value="Coimbatore Road Authority (Ward 24)">Coimbatore Road Authority (Ward 24)</option>
               <option value="Tiruppur Highways Division">Tiruppur Highways Division</option>
               <option value="Pollachi Rural Infrastructure Board">Pollachi Rural Infrastructure Board</option>
@@ -506,8 +579,78 @@ async function renderAdminModerationQueue() {
   }).join('');
 }
 
+async function handleAdminSendAuthorityNotif() {
+  const targetDepartment = document.getElementById('notif-target-dept')?.value || 'All Authorities (Police & Government)';
+  const priority = document.getElementById('notif-priority')?.value || 'high';
+  const reportRef = document.getElementById('notif-report-ref')?.value?.trim() || '';
+  const title = document.getElementById('notif-title')?.value?.trim() || '';
+  const message = document.getElementById('notif-message')?.value?.trim() || '';
+  if (!title || !message) return;
+
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  if (window.civicDb && typeof window.civicDb.sendAuthorityNotification === 'function') {
+    window.civicDb.sendAuthorityNotification({
+      targetDepartment,
+      reportRef,
+      title,
+      message,
+      priority,
+      sentBy: profile?.full_name || profile?.email || 'System Admin'
+    });
+  }
+  const fb = document.getElementById('admin-notif-sent-feedback');
+  if (fb) {
+    fb.classList.remove('hidden');
+    setTimeout(() => fb.classList.add('hidden'), 3500);
+  }
+  const titleEl = document.getElementById('notif-title');
+  const msgEl = document.getElementById('notif-message');
+  const refEl = document.getElementById('notif-report-ref');
+  if (titleEl) titleEl.value = '';
+  if (msgEl) msgEl.value = '';
+  if (refEl) refEl.value = '';
+  showModerationToast(`Alert sent to ${targetDepartment}!`, 'blue');
+  renderAdminSentNotifications();
+}
+
+function renderAdminSentNotifications() {
+  const listEl = document.getElementById('admin-sent-notifications-log');
+  if (!listEl || !window.civicDb || typeof window.civicDb.getAuthorityNotifications !== 'function') return;
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const items = window.civicDb.getAuthorityNotifications();
+  if (!items || items.length === 0) {
+    listEl.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">No alerts sent to authorities yet.</div>';
+    return;
+  }
+  listEl.innerHTML = items.map(n => {
+    const prioBadge = n.priority === 'urgent'
+      ? '<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">Urgent</span>'
+      : '<span class="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">' + esc(n.priority || 'high').toUpperCase() + '</span>';
+    const ackBadge = n.readByAuthority
+      ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Acknowledged by Authority</span>'
+      : '<span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Awaiting Authority Ack</span>';
+    return `
+      <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col gap-1">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${prioBadge}
+            <span class="text-[11px] font-bold text-slate-800">${esc(n.targetDepartment)}</span>
+            ${n.reportRef ? `<span class="text-[10px] font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">${esc(n.reportRef)}</span>` : ''}
+          </div>
+          ${ackBadge}
+        </div>
+        <p class="text-xs font-bold text-slate-900">${esc(n.title)}</p>
+        <p class="text-[11px] text-slate-600">${esc(n.message)}</p>
+      </div>
+    `;
+  }).join('');
+}
+
 window.addEventListener('DOMContentLoaded', () => {
-  setTimeout(renderAdminModerationQueue, 50);
+  setTimeout(() => {
+    renderAdminModerationQueue();
+    renderAdminSentNotifications();
+  }, 50);
 });
 
 function warnUser(userId) {
@@ -729,7 +872,8 @@ function showModerationToast(msg, color) {
                 <label class="text-xs font-semibold text-slate-600 block mb-1">Choose Authority <span class="text-red-500">*</span></label>
                 <div class="relative">
                   <select id="authority-select" class="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 appearance-none pr-8">
-                    <option value="ccmc">Coimbatore Road Authority (Ward 24)</option>
+                    <option value="police">Traffic &amp; Road Safety Police</option>
+                    <option value="ccmc">Government / Coimbatore Road Authority (Ward 24)</option>
                     <option value="thd">Tiruppur Highways Division</option>
                     <option value="prib">Pollachi Rural Infrastructure Board</option>
                   </select>

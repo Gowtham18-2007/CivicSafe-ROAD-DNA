@@ -150,9 +150,11 @@ const CIVIC_ADMIN_EMAILS = [
 ];
 
 const CIVIC_STAFF_REGISTRY = {
-  'ADM-GOWTHAM-01': { pin: '948732', role: 'admin', full_name: 'Gowtham K (Admin)', ward: 'Central Municipal Control Room' },
-  'AUTH-CBE-01': { pin: '240824', role: 'authority', full_name: 'Officer J. Miller', ward: 'Ward 24, East Zone, Coimbatore' },
-  'GOV-CBE-2024-0088': { pin: '240824', role: 'authority', full_name: 'Coimbatore Road Authority Officer', ward: 'Ward 24, East Zone, Coimbatore' }
+  'ADM-GOWTHAM-01': { pin: '948732', role: 'admin', department: 'Central App Control', full_name: 'Gowtham K (System Admin)', ward: 'Central Municipal Control Room' },
+  'POL-CBE-01': { pin: '240824', role: 'authority', department: 'Police Department', full_name: 'Inspector R. Kumar (Traffic Police)', ward: 'Coimbatore City Traffic & Road Safety Police' },
+  'GOV-AUTH-01': { pin: '240824', role: 'authority', department: 'Government Road Authority', full_name: 'Er. S. Karthik (Govt. Official)', ward: 'Municipal & Highways Dept, Coimbatore' },
+  'AUTH-CBE-01': { pin: '240824', role: 'authority', department: 'Municipal Authority', full_name: 'Officer J. Miller', ward: 'Ward 24, East Zone, Coimbatore' },
+  'GOV-CBE-2024-0088': { pin: '240824', role: 'authority', department: 'Government Road Authority', full_name: 'Coimbatore Road Authority Officer', ward: 'Ward 24, East Zone, Coimbatore' }
 };
 
 const CIVIC_ROLE_ALLOWED_PAGES = {
@@ -200,10 +202,12 @@ function getPortalRouteForRole(role) {
   return 'home.html';
 }
 
+let _civicStaffSwitchInProgress = false;
+
 /**
- * Authenticate Official Staff / Admin with verified ID & Security PIN
+ * Authenticate Official Staff (Authority: Police/Govt) or Admin with verified ID & Security PIN
  */
-async function civicStaffLogin(rawStaffId, rawPin) {
+async function civicStaffLogin(rawStaffId, rawPin, expectedRole) {
   const idClean = (rawStaffId || '').toString().trim().toUpperCase();
   const pinClean = (rawPin || '').toString().trim();
   const record = CIVIC_STAFF_REGISTRY[idClean];
@@ -211,30 +215,57 @@ async function civicStaffLogin(rawStaffId, rawPin) {
     return { success: false, message: 'Invalid Official ID or Security PIN.' };
   }
 
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (session) await supabase.auth.signOut();
-  } catch {}
+  if (expectedRole && expectedRole !== record.role) {
+    if (expectedRole === 'authority' && record.role === 'admin') {
+      return {
+        success: false,
+        message: `${idClean} is a System Admin ID. Switch to the Admin tab or use an Authority ID (e.g. POL-CBE-01, GOV-AUTH-01, AUTH-CBE-01).`
+      };
+    }
+    if (expectedRole === 'admin' && record.role === 'authority') {
+      return {
+        success: false,
+        message: `${idClean} is an Authority Official ID. Switch to the Authority (Police / Govt) tab to open the Authority Portal.`
+      };
+    }
+  }
 
-  const staffProfile = writeSavedProfile({
-    id: idClean,
-    full_name: record.full_name,
-    email: '',
-    phone: '',
-    ward: record.ward,
-    role: record.role,
-    staffVerified: true,
-    created_at: new Date().toISOString()
-  });
+  _civicStaffSwitchInProgress = true;
   try {
-    localStorage.setItem('civicUser', JSON.stringify({
-      role: record.role,
+    try { localStorage.removeItem('civic_oauth_just_signed_in'); } catch {}
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) await supabase.auth.signOut();
+    } catch {}
+    // Wait one tick so any async SIGNED_OUT event settles before writing the new staff profile
+    await new Promise(r => setTimeout(r, 30));
+
+    const staffProfile = writeSavedProfile({
       id: idClean,
+      full_name: record.full_name,
+      email: '',
+      phone: '',
+      department: record.department || '',
+      ward: record.ward,
+      role: record.role,
+      dbRole: record.role,
       staffVerified: true,
-      loginTime: Date.now()
-    }));
-  } catch {}
-  return { success: true, profile: staffProfile };
+      created_at: new Date().toISOString()
+    });
+    try {
+      localStorage.setItem('civic_staff_session_active', '1');
+      localStorage.setItem('civicUser', JSON.stringify({
+        role: record.role,
+        id: idClean,
+        department: record.department || '',
+        staffVerified: true,
+        loginTime: Date.now()
+      }));
+    } catch {}
+    return { success: true, profile: staffProfile };
+  } finally {
+    setTimeout(() => { _civicStaffSwitchInProgress = false; }, 150);
+  }
 }
 
 /**
@@ -294,7 +325,10 @@ async function civicSignInWithGoogle() {
       }
     }
 
-    try { localStorage.setItem('civic_oauth_just_signed_in', '1'); } catch {}
+    try {
+      localStorage.removeItem('civic_staff_session_active');
+      localStorage.setItem('civic_oauth_just_signed_in', '1');
+    } catch {}
 
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -383,6 +417,7 @@ function setActiveLocalLoginProfile(loginData) {
     full_name: saved.full_name || loginData.full_name || deriveNameFromIdentifier(loginData.email || loginData.phone || loginData.id),
     email: loginData.email !== undefined ? (loginData.email || saved.email || '') : (saved.email || ''),
     phone: loginData.phone !== undefined ? (loginData.phone || saved.phone || '') : (saved.phone || ''),
+    department: loginData.department || saved.department || '',
     ward: saved.ward || loginData.ward || 'Ward 24, East Zone, Coimbatore',
     role: safeRole,
     staffVerified: !!loginData.staffVerified,
@@ -432,6 +467,7 @@ async function civicSignOut() {
   try {
     await supabase.auth.signOut();
   } catch {}
+  localStorage.removeItem('civic_staff_session_active');
   localStorage.removeItem('civic_current_profile');
   localStorage.removeItem('civic_user_profile');
   localStorage.removeItem('civic_user_email');
@@ -470,6 +506,16 @@ async function requireAuth() {
  * falling back to Supabase auth user metadata or the locally logged-in user.
  */
 async function getUserProfile() {
+  // Explicit verified staff session (Police / Govt Authority / Staff Admin) takes priority over stale OAuth
+  try {
+    if (localStorage.getItem('civic_staff_session_active') === '1') {
+      const localStaff = getCachedLocalProfile();
+      if (localStaff && localStaff.staffVerified) {
+        return localStaff;
+      }
+    }
+  } catch {}
+
   const session = await getSession();
   if (!session) {
     return getCachedLocalProfile();
@@ -562,12 +608,19 @@ async function updateUserProfile(updates) {
 // Updates UI elements and cached profile when auth state changes
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'SIGNED_OUT') {
+    if (_civicStaffSwitchInProgress) return;
+    try {
+      if (localStorage.getItem('civic_staff_session_active') === '1') return;
+    } catch {}
     localStorage.removeItem('civic_current_profile');
     localStorage.removeItem('civic_user_profile');
     localStorage.removeItem('civic_user_email');
     localStorage.removeItem('civicUser');
   }
   if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && session.user) {
+    try {
+      if (localStorage.getItem('civic_staff_session_active') === '1') return;
+    } catch {}
     const u = session.user;
     const meta = u.user_metadata || {};
     const resolvedRole = resolveEffectiveRole({

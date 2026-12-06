@@ -10,6 +10,93 @@
 
 const CIVIC_REVIEWS_STORAGE_KEY = 'civic_report_reviews';
 const CIVIC_LOCAL_REPORTS_KEY = 'civic_submitted_reports';
+const CIVIC_AUTHORITY_NOTIFICATIONS_KEY = 'civic_authority_notifications';
+
+function getDefaultAuthorityNotificationsSeed() {
+  return [
+    {
+      id: 'NOTIF-INIT-1',
+      targetDepartment: 'Traffic & Road Safety Police',
+      reportRef: 'RP-001',
+      title: 'Urgent Traffic Barricade & Site Safety Requested',
+      message: 'Admin verified high-urgency pothole at Sample Road, Ward 24. Traffic Police requested to place safety cones and monitor lane diversion until repair.',
+      priority: 'urgent',
+      sentBy: 'System Admin (Central Control)',
+      createdAt: new Date(Date.now() - 18 * 60000).toISOString(),
+      readByAuthority: false,
+      acknowledgedAt: null
+    },
+    {
+      id: 'NOTIF-INIT-2',
+      targetDepartment: 'Government / Municipal Road Authority',
+      reportRef: 'RP-002',
+      title: 'Approved Complaint Forwarded for Field Inspection',
+      message: 'Admin approved Cross-Cut Road damaged edge report (RP-002). Please inspect site and assign repair crew.',
+      priority: 'high',
+      sentBy: 'System Admin (Central Control)',
+      createdAt: new Date(Date.now() - 45 * 60000).toISOString(),
+      readByAuthority: false,
+      acknowledgedAt: null
+    }
+  ];
+}
+
+function getAuthorityNotifications() {
+  try {
+    const raw = localStorage.getItem(CIVIC_AUTHORITY_NOTIFICATIONS_KEY);
+    if (!raw) {
+      const seed = getDefaultAuthorityNotificationsSeed();
+      localStorage.setItem(CIVIC_AUTHORITY_NOTIFICATIONS_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return getDefaultAuthorityNotificationsSeed();
+  }
+}
+
+function saveAuthorityNotifications(list) {
+  try {
+    localStorage.setItem(CIVIC_AUTHORITY_NOTIFICATIONS_KEY, JSON.stringify((list || []).slice(0, 60)));
+  } catch {}
+}
+
+function sendAuthorityNotification({ targetDepartment, reportRef, title, message, priority, sentBy } = {}) {
+  const notif = {
+    id: 'NOTIF-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
+    targetDepartment: (targetDepartment || 'All Authorities (Police & Government)').trim(),
+    reportRef: (reportRef || '').trim(),
+    title: (title || 'Admin Dispatch Alert').trim(),
+    message: (message || 'New directive sent from Admin Control Console.').trim(),
+    priority: ['urgent', 'high', 'normal'].includes(priority) ? priority : 'high',
+    sentBy: (sentBy || 'System Admin').trim(),
+    createdAt: new Date().toISOString(),
+    readByAuthority: false,
+    acknowledgedAt: null
+  };
+  const list = getAuthorityNotifications();
+  list.unshift(notif);
+  saveAuthorityNotifications(list);
+  document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: list }));
+  return notif;
+}
+
+function acknowledgeAuthorityNotification(notifId, acknowledgedBy) {
+  const list = getAuthorityNotifications();
+  const updated = list.map(n => {
+    if (String(n.id) !== String(notifId)) return n;
+    return {
+      ...n,
+      readByAuthority: true,
+      acknowledgedAt: new Date().toISOString(),
+      acknowledgedBy: acknowledgedBy || 'Authority Official'
+    };
+  });
+  saveAuthorityNotifications(updated);
+  document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: updated }));
+  return updated;
+}
 
 function readReviewsMap() {
   try {
@@ -512,6 +599,18 @@ async function reviewReportByAdmin(opts = {}) {
     } catch {}
   }
 
+  // Automatically notify Authority Officials when Admin approves & forwards a report
+  if (normalizedDecision === 'approved') {
+    sendAuthorityNotification({
+      targetDepartment: authorityName,
+      reportRef: reviewRecord.reportRef || reviewRecord.reportId || 'Report',
+      title: `Approved Complaint ${reviewRecord.reportRef || ''} Assigned`,
+      message: cleanThought,
+      priority: 'high',
+      sentBy: reviewerName || 'Admin'
+    });
+  }
+
   return { success: true, review: reviewRecord };
 }
 
@@ -604,6 +703,9 @@ window.civicDb = {
   getReportReviewState,
   getModerationQueueReports,
   saveLocalReportRecord,
+  sendAuthorityNotification,
+  getAuthorityNotifications,
+  acknowledgeAuthorityNotification,
   deleteReportById,
   getAllProfiles,
   setUserBlocked
@@ -901,8 +1003,23 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 5. Authority Portal: load ONLY admin-approved reports (never admin-rejected fake reports)
+    // 5. Authority Portal: load ONLY admin-approved reports & Admin Control notifications
     if (path.endsWith('authority.html')) {
+      if (activeProfile && activeProfile.role === 'authority') {
+        const subEl = document.getElementById('authority-officer-subtitle');
+        const deptEl = document.getElementById('authority-department-badge');
+        const avatarEl = document.getElementById('authority-officer-initials');
+        const offName = activeProfile.full_name || 'Authority Official';
+        const offDept = activeProfile.department || activeProfile.ward || 'Police & Government Road Authority';
+        if (subEl) subEl.textContent = `Welcome ${offName} — inspect Admin alerts & verified civic complaints`;
+        if (deptEl) deptEl.textContent = offDept;
+        if (avatarEl) {
+          const parts = offName.replace(/^(Officer|Inspector|Er\.)\s+/i, '').trim().split(/\s+/);
+          avatarEl.textContent = ((parts[0]?.[0] || 'A') + (parts[1]?.[0] || '')).toUpperCase();
+        }
+      }
+      document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: getAuthorityNotifications() }));
+
       const session = typeof getSession === 'function' ? await getSession() : null;
       const allQueue = await getModerationQueueReports();
       const approvedForAuthority = allQueue.filter(r => r.review?.adminStatus === 'approved' && r.status !== 'rejected');
