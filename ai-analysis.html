@@ -137,11 +137,9 @@
         <img id="userPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="User submitted photo"/>
         <div id="photoBadges" class="hidden">
           <div class="absolute top-3 left-3 flex items-center gap-1.5 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-lg">
-            <span class="material-symbols-outlined text-[14px]">check_circle</span>Photo Uploaded &bull; Analysed
+            <span class="material-symbols-outlined text-[14px]">check_circle</span>Photo Attached
           </div>
-          <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur text-slate-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow">
-            ðŸ“ 0.48m Ã— 0.32m
-          </div>
+          <div class="absolute bottom-3 right-3 bg-white/90 backdrop-blur text-slate-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow">Live Evidence</div>
           <button type="button" onclick="event.stopPropagation(); removeUserPhoto();" class="absolute bottom-3 left-3 bg-red-600/90 hover:bg-red-700 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-xl shadow flex items-center gap-1">
             <span class="material-symbols-outlined text-[14px]">delete</span>Replace Photo
           </button>
@@ -154,23 +152,23 @@
         <p class="text-sm font-bold text-slate-700">No Photo Uploaded</p>
         <p class="text-xs text-slate-400 max-w-xs leading-relaxed">Please upload or attach a photo on the left. The AI diagnostic metrics, priority, and road scores will appear once the image is processed.</p>
       </div>
-      <div id="has-photo-details" class="hidden flex flex-col gap-3">
+      <div id="has-photo-details" class="hidden space-y-3">
         <!-- Category -->
         <div class="flex items-center justify-between bg-orange-50 border border-orange-100 rounded-2xl px-4 py-3">
           <div>
             <p class="text-[10px] font-bold text-orange-400 uppercase tracking-wider">Problem Type</p>
-            <p class="text-base font-bold text-slate-900 mt-0.5">🕳️ Pothole</p>
+            <p id="ai-problem-type" class="text-base font-bold text-slate-900 mt-0.5">&mdash;</p>
           </div>
-          <span class="text-[10px] font-bold text-red-700 bg-red-100 px-2 py-1 rounded-full">High Priority</span>
+          <span id="ai-problem-priority" class="text-[10px] font-bold text-red-700 bg-red-100 px-2 py-1 rounded-full">Pending</span>
         </div>
 
         <!-- Voice description -->
         <div id="ai-voice-card" class="bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
           <div class="flex items-center gap-2 mb-1.5">
             <span class="material-symbols-outlined text-blue-500 text-[16px]">mic</span>
-            <p id="ai-voice-label" class="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Your Voice Note (18 sec)</p>
+            <p id="ai-voice-label" class="text-[10px] font-bold text-blue-500 uppercase tracking-wider">Reporter Description</p>
           </div>
-          <p id="ai-voice-transcript" class="text-sm text-slate-700 italic">"Deep pothole on the northbound right lane, right before the crosswalk."</p>
+          <p id="ai-voice-transcript" class="text-sm text-slate-700 italic">&mdash;</p>
           <audio id="ai-voice-player" controls class="hidden w-full h-9 mt-2 rounded-lg"></audio>
         </div>
 
@@ -195,7 +193,9 @@
     </div>
   </div>
 
-  <!-- ══ SECTION 2: What AI Found ══ -->
+  <!-- ══ SECTION 2: What AI Found (hidden until a real report exists) ══ -->
+  <div id="ai-analysis-results-sections" class="hidden">
+  <div class="flex flex-col gap-6">
   <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
     <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100" style="background:linear-gradient(135deg,#fdf4ff,#f8fafc)">
       <div class="w-8 h-8 rounded-xl bg-purple-100 flex items-center justify-center">
@@ -218,7 +218,7 @@
           <p id="ai-detected-summary" class="text-xs text-slate-500 mt-0.5">Submit a road complaint to view live AI hazard detection and confidence scores.</p>
         </div>
         <div class="text-center shrink-0">
-          <p class="text-2xl font-bold text-red-600">94%</p>
+          <p id="ai-detected-conf" class="text-2xl font-bold text-red-600">&mdash;</p>
           <p class="text-[10px] text-slate-400 font-semibold">Confidence</p>
         </div>
       </div>
@@ -227,12 +227,12 @@
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between text-xs">
           <span class="text-slate-500 font-medium">How sure is the AI?</span>
-          <span class="font-bold text-blue-600">94% — Very Confident</span>
+          <span id="ai-detected-conf-label" class="font-bold text-blue-600">&mdash;</span>
         </div>
         <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-          <div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all" style="width:94%"></div>
+          <div id="ai-detected-conf-bar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all" style="width:0%"></div>
         </div>
-        <p class="text-[10px] text-slate-400">High match with pothole patterns from 10,000+ road images in our database.</p>
+        <p class="text-[10px] text-slate-400">Confidence derived from your submitted hazard report details.</p>
       </div>
 
       <!-- Detail chips -->
@@ -240,22 +240,22 @@
         <div class="flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2.5 border border-slate-100">
           <span class="material-symbols-outlined text-blue-500 text-[18px]">texture</span>
           <div>
-            <p class="text-[10px] text-slate-400">Surface Type</p>
-            <p class="text-xs font-bold text-slate-800">Asphalt Breakage</p>
+            <p class="text-[10px] text-slate-400">Category</p>
+            <p id="ai-surface-type" class="text-xs font-bold text-slate-800">&mdash;</p>
           </div>
         </div>
         <div class="flex items-center gap-2 bg-slate-50 rounded-xl px-3 py-2.5 border border-slate-100">
           <span class="material-symbols-outlined text-orange-500 text-[18px]">alt_route</span>
           <div>
-            <p class="text-[10px] text-slate-400">Affected Lane</p>
-            <p class="text-xs font-bold text-slate-800">Right Lane</p>
+            <p class="text-[10px] text-slate-400">City / Area</p>
+            <p id="ai-affected-lane" class="text-xs font-bold text-slate-800">&mdash;</p>
           </div>
         </div>
         <div class="flex items-center gap-2 bg-red-50 rounded-xl px-3 py-2.5 border border-red-100">
           <span class="material-symbols-outlined text-red-500 text-[18px]">tire_repair</span>
           <div>
             <p class="text-[10px] text-slate-400">Risk Level</p>
-            <p class="text-xs font-bold text-red-700">High — Level 3</p>
+            <p id="ai-risk-level" class="text-xs font-bold text-red-700">&mdash;</p>
           </div>
         </div>
       </div>
@@ -266,8 +266,8 @@
           <span class="material-symbols-outlined text-green-600 text-[18px]">location_on</span>
         </span>
         <div class="flex-1">
-          <p class="text-xs font-bold text-green-700">Location Verified ✓</p>
-          <p class="text-xs text-slate-500">Matches road segment <strong>#ND-4029</strong> in North District arterial network.</p>
+          <p class="text-xs font-bold text-green-700">Location &amp; City Recorded ✓</p>
+          <p id="ai-gps-match-desc" class="text-xs text-slate-500">Waiting for real report GPS &amp; city placement.</p>
         </div>
         <span class="text-[10px] font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded-full">GPS Match</span>
       </div>
@@ -370,6 +370,8 @@
       <span>Continue to Road Record</span>
       <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
     </button>
+  </div>
+  </div>
   </div>
 
 </div>

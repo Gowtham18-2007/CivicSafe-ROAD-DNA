@@ -133,6 +133,8 @@
 </div>
 </div>
 </div>
+<div id="road-dna-record-sections" class="hidden">
+<div class="flex flex-col gap-8">
 <!-- Section 1: Road Information Card & Digital DNA Overview -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 <!-- Basic Road Info -->
@@ -240,7 +242,7 @@
 <!-- Linear Category Scale Grid -->
 <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 my-4">
 <!-- Good (80 - 100) -->
-<div class="bg-surface-container-low p-4 rounded-lg flex flex-col justify-between gap-1 opacity-70">
+<div id="score-band-good" class="bg-surface-container-low p-4 rounded-lg flex flex-col justify-between gap-1 opacity-70 transition-all">
 <div class="flex items-center justify-between">
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">80 – 100</span>
 <span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
@@ -249,7 +251,7 @@
 <span class="font-body-sm text-body-sm text-on-surface-variant">Optimal safety &amp; surface</span>
 </div>
 <!-- Needs Attention (60 - 79) -->
-<div class="bg-surface-container-low p-4 rounded-lg flex flex-col justify-between gap-1 opacity-70">
+<div id="score-band-attention" class="bg-surface-container-low p-4 rounded-lg flex flex-col justify-between gap-1 opacity-70 transition-all">
 <div class="flex items-center justify-between">
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">60 – 79</span>
 <span class="w-2.5 h-2.5 rounded-full bg-surface-tint"></span>
@@ -257,20 +259,17 @@
 <span class="font-headline-sm text-headline-sm text-on-surface">Needs Attention</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">Early signs of wear</span>
 </div>
-<!-- Poor (40 - 59) ACTIVE HIGHLIGHT -->
-<div class="bg-tertiary-fixed text-on-tertiary-fixed p-4 rounded-lg shadow-sm flex flex-col justify-between gap-1">
+<!-- Poor (40 - 59) -->
+<div id="score-band-poor" class="bg-surface-container-low p-4 rounded-lg flex flex-col justify-between gap-1 opacity-70 transition-all">
 <div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm font-semibold uppercase">40 – 59</span>
-<div class="flex items-center gap-1">
-<span class="font-label-sm text-label-sm uppercase bg-on-tertiary-fixed text-tertiary-fixed px-1.5 py-0.5 rounded">Active</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">40 – 59</span>
 <span class="w-2.5 h-2.5 rounded-full bg-tertiary"></span>
 </div>
-</div>
-<span class="font-headline-sm text-headline-sm font-bold">Poor</span>
-<span class="font-body-sm text-body-sm text-on-tertiary-fixed-variant">Immediate repair recommended</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Poor</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Immediate repair recommended</span>
 </div>
 <!-- Critical (0 - 39) -->
-<div class="bg-surface-container-low p-4 rounded-lg flex flex-col justify-between gap-1 opacity-70">
+<div id="score-band-critical" class="bg-surface-container-low p-4 rounded-lg flex flex-col justify-between gap-1 opacity-70 transition-all">
 <div class="flex items-center justify-between">
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">0 – 39</span>
 <span class="w-2.5 h-2.5 rounded-full bg-error"></span>
@@ -280,14 +279,12 @@
 </div>
 </div>
 <!-- Linear Visual Metric Bar -->
-<div class="w-full bg-surface-container-high h-2.5 rounded-full overflow-hidden mt-6 flex">
-<div class="bg-error h-full w-[39%]"></div>
-<div class="bg-tertiary h-full w-[20%] relative">
-<!-- Marker pin for 52% -->
-<div class="absolute right-1/2 -top-1 w-2 h-4 bg-on-surface rounded-full shadow-md"></div>
-</div>
+<div class="relative w-full bg-surface-container-high h-2.5 rounded-full overflow-visible mt-6 flex">
+<div class="bg-error h-full w-[39%] rounded-l-full"></div>
+<div class="bg-tertiary h-full w-[20%]"></div>
 <div class="bg-primary h-full w-[20%]"></div>
-<div class="bg-secondary h-full w-[21%]"></div>
+<div class="bg-secondary h-full w-[21%] rounded-r-full"></div>
+<div id="road-dna-score-pin" class="hidden absolute -top-1 w-2.5 h-4 bg-on-surface rounded-full shadow-md -translate-x-1/2" style="left: 50%;"></div>
 </div>
 <div class="mt-4 flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
 <span class="material-symbols-outlined text-[18px] text-outline">info</span>
@@ -368,10 +365,12 @@
 </div>
 </div>
 <div class="shrink-0">
-<button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-surface-container-lowest text-primary hover:bg-surface-container-low px-6 py-3.5 rounded-lg font-label-lg text-label-lg shadow-sm transition-all active:scale-95 cursor-pointer" type="button" onclick="window.location.href='authority.html'">
-<span>Continue to Authority</span>
+<button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-surface-container-lowest text-primary hover:bg-surface-container-low px-6 py-3.5 rounded-lg font-label-lg text-label-lg shadow-sm transition-all active:scale-95 cursor-pointer" type="button" onclick="window.location.href='my-reports.html'">
+<span>Track Report Status</span>
 <span class="material-symbols-outlined text-[20px]">arrow_forward</span>
 </button>
+</div>
+</div>
 </div>
 </div>
 </div>
