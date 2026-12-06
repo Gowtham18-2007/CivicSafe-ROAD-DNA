@@ -204,6 +204,163 @@ function enrichReviewBooleans(entry, fallbackStatus) {
   };
 }
 
+const CIVIC_CITY_AUTHORITY_CATALOG = [
+  {
+    cityKey: 'coimbatore',
+    cityName: 'Coimbatore',
+    officialId: 'POL-CBE-01',
+    authorityName: 'Coimbatore Traffic Police & Road Authority',
+    trafficAuthority: 'Coimbatore Traffic Police',
+    keywords: ['coimbatore', 'kovai', 'gandhipuram', 'rs puram', 'r.s. puram', 'peelamedu', 'race course', 'singanallur', 'ukkadam', 'saravanampatti', 'saibaba colony', 'avinashi road', 'sample road']
+  },
+  {
+    cityKey: 'sathyamangalam',
+    cityName: 'Sathyamangalam',
+    officialId: 'POL-SATHY-01',
+    authorityName: 'Sathyamangalam Traffic Police & Highways Dept',
+    trafficAuthority: 'Sathyamangalam Traffic Police',
+    keywords: ['sathyamangalam', 'sathy', 'bhavanisagar', 'bhavani sagar', 'bannari', 'athani']
+  },
+  {
+    cityKey: 'erode',
+    cityName: 'Erode',
+    officialId: 'POL-ERD-01',
+    authorityName: 'Erode Traffic Police & Roads Division',
+    trafficAuthority: 'Erode Traffic Police',
+    keywords: ['erode', 'gobichettipalayam', 'perundurai', 'chithode', 'bhavani']
+  },
+  {
+    cityKey: 'tiruppur',
+    cityName: 'Tiruppur',
+    officialId: 'POL-TPR-01',
+    authorityName: 'Tiruppur Traffic Police & Highways Division',
+    trafficAuthority: 'Tiruppur Traffic Police',
+    keywords: ['tiruppur', 'tirupur', 'palladam', 'kangeyam', 'dharapuram']
+  },
+  {
+    cityKey: 'chennai',
+    cityName: 'Chennai',
+    officialId: 'POL-CHN-01',
+    authorityName: 'Greater Chennai Traffic Police & Corp. Roads',
+    trafficAuthority: 'Greater Chennai Traffic Police',
+    keywords: ['chennai', 'madras', 'anna nagar', 't nagar', 't. nagar', 'adyar', 'velachery', 'tambaram', 'guindy', 'mylapore', 'omr']
+  },
+  {
+    cityKey: 'madurai',
+    cityName: 'Madurai',
+    officialId: 'POL-MDU-01',
+    authorityName: 'Madurai Traffic Police & Road Authority',
+    trafficAuthority: 'Madurai Traffic Police',
+    keywords: ['madurai', 'mattuthavani', 'periyar bus stand']
+  },
+  {
+    cityKey: 'salem',
+    cityName: 'Salem',
+    officialId: 'POL-SLM-01',
+    authorityName: 'Salem Traffic Police & Road Authority',
+    trafficAuthority: 'Salem Traffic Police',
+    keywords: ['salem', 'attur', 'mettur']
+  },
+  {
+    cityKey: 'trichy',
+    cityName: 'Tiruchirappalli',
+    officialId: 'POL-TRY-01',
+    authorityName: 'Trichy Traffic Police & Road Authority',
+    trafficAuthority: 'Trichy Traffic Police',
+    keywords: ['trichy', 'tiruchirappalli', 'tiruchirapalli', 'srirangam']
+  },
+  {
+    cityKey: 'pollachi',
+    cityName: 'Pollachi',
+    officialId: 'POL-CBE-01',
+    authorityName: 'Pollachi Traffic Police & Rural Infrastructure Board',
+    trafficAuthority: 'Pollachi Traffic Police',
+    keywords: ['pollachi', 'valparai']
+  },
+  {
+    cityKey: 'bengaluru',
+    cityName: 'Bengaluru',
+    officialId: 'POL-BLR-01',
+    authorityName: 'Bengaluru Traffic Police & BBMP Roads',
+    trafficAuthority: 'Bengaluru Traffic Police',
+    keywords: ['bengaluru', 'bangalore', 'whitefield', 'koramangala', 'indiranagar']
+  }
+];
+
+function toTitleCaseCity(raw) {
+  return String(raw || '').trim().replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+/**
+ * Resolve the exact city/area authority based on user's City/Place text box, report description, or address.
+ * Priority: explicit cityText > descriptionText > addressText (helps overcome poor GPS accuracy).
+ */
+function resolveAuthorityByCityOrPlace({ cityText, addressText, descriptionText, category } = {}) {
+  const matchCatalog = (text) => {
+    const low = String(text || '').toLowerCase();
+    if (!low.trim()) return null;
+    for (const entry of CIVIC_CITY_AUTHORITY_CATALOG) {
+      if (entry.keywords.some(kw => low.includes(kw))) {
+        return entry;
+      }
+    }
+    return null;
+  };
+
+  const cleanCityInput = toTitleCaseCity(cityText);
+  let matched = matchCatalog(cleanCityInput);
+  let source = 'city_input';
+
+  if (!matched && cleanCityInput) {
+    // Support ANY city or town explicitly typed by the user
+    return {
+      cityKey: cleanCityInput.toLowerCase(),
+      cityName: cleanCityInput,
+      officialId: '',
+      authorityName: `${cleanCityInput} Traffic Police & Road Authority`,
+      trafficAuthority: `${cleanCityInput} Traffic Police`,
+      matchedBy: 'city_input'
+    };
+  }
+
+  if (!matched) {
+    matched = matchCatalog(descriptionText);
+    source = 'description';
+  }
+  if (!matched) {
+    matched = matchCatalog(addressText);
+    source = 'address';
+  }
+  if (!matched) {
+    matched = CIVIC_CITY_AUTHORITY_CATALOG[0]; // Default Coimbatore
+    source = 'default';
+  }
+
+  const isTrafficPriority = /signal|traffic|blockage|accident|pothole/i.test(String(category || ''));
+  return {
+    cityKey: matched.cityKey,
+    cityName: matched.cityName,
+    officialId: matched.officialId,
+    authorityName: isTrafficPriority ? matched.trafficAuthority : matched.authorityName,
+    trafficAuthority: matched.trafficAuthority,
+    matchedBy: source
+  };
+}
+
+function doesAuthorityMatchReport(profile, report) {
+  if (!profile || profile.role !== 'authority') return true;
+  const authCityKey = String(profile.cityKey || '').trim().toLowerCase();
+  if (!authCityKey) return true;
+  const repRouting = resolveAuthorityByCityOrPlace({
+    cityText: report.city_name || report.review?.routedCity || '',
+    addressText: report.address || '',
+    descriptionText: report.description || '',
+    category: report.category || ''
+  });
+  const assignedStr = String(report.review?.assignedAuthority || '').toLowerCase();
+  return repRouting.cityKey === authCityKey || assignedStr.includes(authCityKey);
+}
+
 function getReportReviewState(reportIdOrRef, fallbackStatus) {
   const map = readReviewsMap();
   const key = (reportIdOrRef || '').toString().trim();
@@ -575,6 +732,8 @@ async function reviewReportByAdmin(opts = {}) {
     decision,
     adminThought,
     assignedAuthority,
+    routedCity,
+    routedCityKey,
     reviewerName
   } = opts || {};
 
@@ -582,10 +741,11 @@ async function reviewReportByAdmin(opts = {}) {
   const cleanThought = (adminThought || '').trim() || (
     normalizedDecision === 'rejected'
       ? 'Rejected by Admin: Flagged as fake or invalid report. Not forwarded to authorities.'
-      : 'Approved by Admin: Verified report forwarded to municipal authorities for field verification.'
+      : 'Approved by Admin: Verified report forwarded to city authority for field verification.'
   );
+  const resolvedDefault = resolveAuthorityByCityOrPlace({ cityText: routedCity || '' });
   const authorityName = normalizedDecision === 'approved'
-    ? (assignedAuthority || 'Coimbatore Road Authority (Ward 24)')
+    ? (assignedAuthority || resolvedDefault.authorityName || 'Coimbatore Traffic Police & Road Authority')
     : 'Blocked — Not sent to authorities';
 
   const reviewRecord = {
@@ -594,6 +754,8 @@ async function reviewReportByAdmin(opts = {}) {
     adminStatus: normalizedDecision,
     adminThought: cleanThought,
     assignedAuthority: authorityName,
+    routedCity: routedCity || resolvedDefault.cityName || '',
+    routedCityKey: routedCityKey || resolvedDefault.cityKey || '',
     authorityStatus: normalizedDecision === 'approved' ? 'awaiting_verification' : 'blocked_fake',
     authorityVerified: false,
     problemSolved: false,
@@ -769,8 +931,17 @@ async function getModerationQueueReports() {
     if (!key || seen.has(key)) return;
     seen.add(key);
     const review = getReportReviewState(r.report_ref || r.id, r.status);
+    const routing = resolveAuthorityByCityOrPlace({
+      cityText: r.city_name || review.routedCity || '',
+      addressText: r.address || '',
+      descriptionText: r.description || '',
+      category: r.category || ''
+    });
     merged.push({
       ...r,
+      city_name: r.city_name || routing.cityName,
+      routed_authority: r.routed_authority || routing.authorityName,
+      routed_city_key: r.routed_city_key || routing.cityKey,
       review
     });
   });
@@ -837,6 +1008,8 @@ window.civicDb = {
   submitReportFeedback,
   reviewReportByAdmin,
   updateReportAuthorityProgress,
+  resolveAuthorityByCityOrPlace,
+  doesAuthorityMatchReport,
   getUserReportStatusSummary,
   getReportReviewState,
   getModerationQueueReports,
@@ -1236,26 +1409,42 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 5. Authority Portal: load ONLY admin-approved reports & Admin Control notifications
+    // 5. Authority Portal: load ONLY admin-approved reports & notifications matched to this Official's city/place
     if (path.endsWith('authority.html')) {
+      const authCityName = (activeProfile && activeProfile.cityName) || '';
+      const authCityKey = String((activeProfile && activeProfile.cityKey) || '').toLowerCase();
       if (activeProfile && activeProfile.role === 'authority') {
         const subEl = document.getElementById('authority-officer-subtitle');
         const deptEl = document.getElementById('authority-department-badge');
         const avatarEl = document.getElementById('authority-officer-initials');
+        const jurEl = document.getElementById('authority-jurisdiction-pill');
         const offName = activeProfile.full_name || 'Authority Official';
         const offDept = activeProfile.department || activeProfile.ward || 'Police & Government Road Authority';
-        if (subEl) subEl.textContent = `Welcome ${offName} — inspect Admin alerts & verified civic complaints`;
-        if (deptEl) deptEl.textContent = offDept;
+        if (subEl) subEl.textContent = `Welcome ${offName} — inspect Admin alerts & ${authCityName || 'city'} road complaints`;
+        if (deptEl) deptEl.textContent = offDept + (authCityName ? ` • ${authCityName}` : '');
+        if (jurEl) jurEl.textContent = authCityName ? `Jurisdiction: ${authCityName}` : 'All Cities';
         if (avatarEl) {
           const parts = offName.replace(/^(Officer|Inspector|Er\.)\s+/i, '').trim().split(/\s+/);
           avatarEl.textContent = ((parts[0]?.[0] || 'A') + (parts[1]?.[0] || '')).toUpperCase();
         }
       }
-      document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: getAuthorityNotifications() }));
+
+      const allNotifs = getAuthorityNotifications();
+      const cityNotifs = authCityKey
+        ? allNotifs.filter(n => {
+            const dept = String(n.targetDepartment || '').toLowerCase();
+            return dept.includes('all authorities') || dept.includes(authCityKey) || !n.targetDepartment;
+          })
+        : allNotifs;
+      document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: cityNotifs }));
 
       const session = typeof getSession === 'function' ? await getSession() : null;
       const allQueue = await getModerationQueueReports();
-      const approvedForAuthority = allQueue.filter(r => r.review?.adminStatus === 'approved' && r.status !== 'rejected');
+      const approvedForAuthority = allQueue.filter(r =>
+        r.review?.adminStatus === 'approved' &&
+        r.status !== 'rejected' &&
+        (!activeProfile || activeProfile.role !== 'authority' || doesAuthorityMatchReport(activeProfile, r))
+      );
       document.dispatchEvent(new CustomEvent('civic:authority-queue-loaded', { detail: approvedForAuthority }));
       if (session) {
         const reports = (await getAllReports()).filter(r => {

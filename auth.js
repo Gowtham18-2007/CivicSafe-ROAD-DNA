@@ -155,10 +155,16 @@ const CIVIC_ADMIN_CREDENTIALS = {
 
 // Authority Officials ONLY (Government, Municipal, Highways & Police employees — strictly separate from Admin)
 const CIVIC_AUTHORITY_REGISTRY = {
-  'POL-CBE-01': { pin: '240824', role: 'authority', department: 'Police Department', full_name: 'Inspector R. Kumar (Traffic Police)', ward: 'Coimbatore City Traffic & Road Safety Police' },
-  'GOV-AUTH-01': { pin: '240824', role: 'authority', department: 'Government Road Authority', full_name: 'Er. S. Karthik (Govt. Official)', ward: 'Municipal & Highways Dept, Coimbatore' },
-  'AUTH-CBE-01': { pin: '240824', role: 'authority', department: 'Municipal Authority', full_name: 'Officer J. Miller', ward: 'Ward 24, East Zone, Coimbatore' },
-  'GOV-CBE-2024-0088': { pin: '240824', role: 'authority', department: 'Government Road Authority', full_name: 'Coimbatore Road Authority Officer', ward: 'Ward 24, East Zone, Coimbatore' }
+  'POL-CBE-01': { pin: '240824', role: 'authority', cityKey: 'coimbatore', cityName: 'Coimbatore', department: 'Coimbatore Traffic Police', full_name: 'Inspector R. Kumar (Coimbatore Traffic Police)', ward: 'Coimbatore City Traffic & Road Safety Police' },
+  'GOV-AUTH-01': { pin: '240824', role: 'authority', cityKey: 'coimbatore', cityName: 'Coimbatore', department: 'Coimbatore Government Road Authority', full_name: 'Er. S. Karthik (Govt. Official)', ward: 'Coimbatore Municipal & Highways Dept' },
+  'AUTH-CBE-01': { pin: '240824', role: 'authority', cityKey: 'coimbatore', cityName: 'Coimbatore', department: 'Coimbatore Traffic Police & Road Authority', full_name: 'Officer J. Miller', ward: 'Ward 24, East Zone, Coimbatore' },
+  'GOV-CBE-2024-0088': { pin: '240824', role: 'authority', cityKey: 'coimbatore', cityName: 'Coimbatore', department: 'Coimbatore Road Authority', full_name: 'Coimbatore Road Authority Officer', ward: 'Ward 24, East Zone, Coimbatore' },
+  'POL-CHN-01': { pin: '240824', role: 'authority', cityKey: 'chennai', cityName: 'Chennai', department: 'Greater Chennai Traffic Police', full_name: 'Inspector M. Sundar (Chennai Traffic Police)', ward: 'Chennai Metropolitan Traffic Zone' },
+  'POL-ERD-01': { pin: '240824', role: 'authority', cityKey: 'erode', cityName: 'Erode', department: 'Erode Traffic Police', full_name: 'Inspector K. Murugan (Erode Traffic Police)', ward: 'Erode District Traffic & Road Zone' },
+  'POL-SATHY-01': { pin: '240824', role: 'authority', cityKey: 'sathyamangalam', cityName: 'Sathyamangalam', department: 'Sathyamangalam Traffic Police', full_name: 'Inspector A. Selvam (Sathyamangalam Police)', ward: 'Sathyamangalam NH-948 Division' },
+  'POL-TPR-01': { pin: '240824', role: 'authority', cityKey: 'tiruppur', cityName: 'Tiruppur', department: 'Tiruppur Traffic Police', full_name: 'Inspector S. Nathan (Tiruppur Traffic Police)', ward: 'Tiruppur City Traffic Division' },
+  'POL-MDU-01': { pin: '240824', role: 'authority', cityKey: 'madurai', cityName: 'Madurai', department: 'Madurai Traffic Police', full_name: 'Inspector V. Rajan (Madurai Traffic Police)', ward: 'Madurai City Traffic Division' },
+  'POL-SLM-01': { pin: '240824', role: 'authority', cityKey: 'salem', cityName: 'Salem', department: 'Salem Traffic Police', full_name: 'Inspector P. Babu (Salem Traffic Police)', ward: 'Salem City Traffic Division' }
 };
 
 const CIVIC_ROLE_ALLOWED_PAGES = {
@@ -225,6 +231,8 @@ async function _finalizeVerifiedPortalLogin(idClean, record) {
       full_name: record.full_name,
       email: '',
       phone: '',
+      cityKey: record.cityKey || '',
+      cityName: record.cityName || '',
       department: record.department || '',
       ward: record.ward,
       role: record.role,
@@ -237,6 +245,8 @@ async function _finalizeVerifiedPortalLogin(idClean, record) {
       localStorage.setItem('civicUser', JSON.stringify({
         role: record.role,
         id: idClean,
+        cityKey: record.cityKey || '',
+        cityName: record.cityName || '',
         department: record.department || '',
         staffVerified: true,
         loginTime: Date.now()

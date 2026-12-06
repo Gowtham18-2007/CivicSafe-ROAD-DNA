@@ -91,6 +91,7 @@
       <p id="authority-officer-subtitle" class="text-sm text-slate-500">Inspect Admin notifications &amp; verified civic complaints</p>
     </div>
     <div class="flex items-center gap-2">
+      <span id="authority-jurisdiction-pill" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">Jurisdiction Active</span>
       <div id="authority-officer-initials" class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">AU</div>
     </div>
   </div>
@@ -589,10 +590,19 @@ async function handleClose() {
   }
 }
 
-function renderAuthorityApprovedQueue(items) {
+async function renderAuthorityApprovedQueue(items) {
   const listEl = document.getElementById('authority-admin-approved-list');
   const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  if (window.civicDb && typeof window.civicDb.getReportReviewState === 'function') {
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const authCityKey = String((profile && profile.cityKey) || '').toLowerCase();
+
+  // Hide static Coimbatore demo cards (RP-001..RP-003) when viewing another city's Authority Portal
+  if (authCityKey && authCityKey !== 'coimbatore') {
+    ['RP-001', 'RP-002', 'RP-003'].forEach(demoId => {
+      const el = document.querySelector(`[data-id="${demoId}"]`);
+      if (el) el.style.display = 'none';
+    });
+  } else if (window.civicDb && typeof window.civicDb.getReportReviewState === 'function') {
     const rp1Rev = window.civicDb.getReportReviewState('RP-001', 'assigned');
     const rp1Card = document.querySelector('[data-id="RP-001"]');
     if (rp1Card && rp1Rev.adminStatus === 'rejected') {
@@ -603,7 +613,11 @@ function renderAuthorityApprovedQueue(items) {
 
   const extraApproved = items.filter(r => !['RP-001', 'RP-002', 'RP-003'].includes(String(r.report_ref || r.id)));
   if (extraApproved.length === 0) {
-    listEl.innerHTML = '';
+    if (authCityKey && authCityKey !== 'coimbatore') {
+      listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-5 text-center text-xs text-slate-500">No citizen complaints routed to <strong>${esc(profile?.cityName || authCityKey)}</strong> yet. Complaints submitted with this city name will appear here once approved.</div>`;
+    } else {
+      listEl.innerHTML = '';
+    }
     return;
   }
 
@@ -611,23 +625,25 @@ function renderAuthorityApprovedQueue(items) {
     const repRef = r.report_ref || r.id;
     window.__authorityDynamicReportsMap[repRef] = {
       title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
-      meta: `Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}${r.profiles?.email ? ' (' + r.profiles.email + ')' : ''}`,
+      meta: `City: ${r.city_name || r.review?.routedCity || 'Verified'} • Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}`,
       urgency: (r.severity ? String(r.severity).toUpperCase() : 'HIGH') + ' Priority',
       score: r.ai_note || 'Admin Approved',
       desc: `"${r.description || 'Submitted via CivicSafe Citizen Portal'}"`,
-      loc: r.address || 'Location attached',
+      loc: r.address || r.city_name || 'Location attached',
       adminNote: r.review?.adminThought || 'Approved by Admin for authority action'
     };
     return `
       <div class="bg-white rounded-2xl shadow-sm border border-emerald-300 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
-          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Admin Approved &rarr; Verify</span>
+          <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${esc(r.city_name || r.review?.routedCity || 'City Matched')}</span>
+          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Verified &rarr; Act</span>
         </div>
         <div>
           <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')}</p>
           <p class="text-xs text-slate-500">${esc(r.address || 'Location attached')}</p>
-          <p class="text-[11px] text-slate-600 mt-0.5">Reporter: <strong>${esc(r.profiles?.full_name || r.submitted_by || 'Citizen')}</strong>${r.profiles?.email ? ' (' + esc(r.profiles.email) + ')' : ''}</p>
+          <p class="text-[11px] text-slate-600 mt-0.5">Authority: <strong>${esc(r.review?.assignedAuthority || r.routed_authority || 'City Traffic Police')}</strong></p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Reporter: <strong>${esc(r.profiles?.full_name || r.submitted_by || 'Citizen')}</strong></p>
         </div>
         <p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-2.5 py-1.5"><strong>Admin Note:</strong> "${esc(r.review?.adminThought || 'Approved for authority verification')}"</p>
       </div>
