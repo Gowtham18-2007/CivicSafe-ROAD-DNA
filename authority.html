@@ -99,20 +99,20 @@
   <!-- Summary Counters -->
   <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
     <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p class="text-2xl font-bold text-slate-900">3</p>
+      <p id="auth-count-assigned" class="text-2xl font-bold text-slate-900">0</p>
       <p class="text-xs text-slate-500 mt-1">Assigned to you</p>
     </div>
     <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p class="text-2xl font-bold text-orange-600">1</p>
+      <p id="auth-count-review" class="text-2xl font-bold text-orange-600">0</p>
       <p class="text-xs text-slate-500 mt-1">Needs your review</p>
     </div>
     <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p class="text-2xl font-bold text-blue-600">1</p>
-      <p class="text-xs text-slate-500 mt-1">Repair crew sent</p>
+      <p id="auth-count-repair" class="text-2xl font-bold text-blue-600">0</p>
+      <p class="text-xs text-slate-500 mt-1">Verified / In repair</p>
     </div>
     <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p class="text-2xl font-bold text-green-600">1</p>
-      <p class="text-xs text-slate-500 mt-1">Ready to close</p>
+      <p id="auth-count-closed" class="text-2xl font-bold text-green-600">0</p>
+      <p class="text-xs text-slate-500 mt-1">Solved &amp; closed</p>
     </div>
   </div>
 
@@ -146,64 +146,9 @@
         <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider">Admin-Approved Complaints</h2>
         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Admin Verified Only</span>
       </div>
-      <div id="authority-admin-approved-list" class="flex flex-col gap-2.5"></div>
-
-      <!-- Card 1: Selected -->
-      <div class="bg-white rounded-2xl shadow-sm border-2 border-blue-500 cursor-pointer p-4 flex flex-col gap-2" data-id="RP-001" onclick="selectReport('RP-001', this)">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">ID: RP-001</span>
-          <span class="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-            <span class="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></span>Reviewing now
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xl">🕳️</span>
-          <div>
-            <p class="text-sm font-bold text-slate-900">Pothole</p>
-            <p class="text-xs text-slate-500">Sample Road, Coimbatore</p>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2">
-          <div><p class="text-[9px] text-slate-400 uppercase">Road Score</p><p class="text-xs font-bold text-red-600">52/100 — Poor</p></div>
-          <div><p class="text-[9px] text-slate-400 uppercase">Traffic Risk</p><p class="text-xs font-bold text-red-600">High Risk</p></div>
-        </div>
-      </div>
-
-      <!-- Card 2 -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-300 transition-colors" data-id="RP-002" onclick="selectReport('RP-002', this)">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">ID: RP-002</span>
-          <span class="text-xs font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">Repair in progress</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xl">🏚️</span>
-          <div>
-            <p class="text-sm font-bold text-slate-900">Damaged Road Edge</p>
-            <p class="text-xs text-slate-500">Cross-Cut Road, Gandhipuram</p>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2">
-          <div><p class="text-[9px] text-slate-400 uppercase">Road Score</p><p class="text-xs font-bold text-orange-600">64/100</p></div>
-          <div><p class="text-[9px] text-slate-400 uppercase">Traffic Risk</p><p class="text-xs font-bold text-orange-600">Medium</p></div>
-        </div>
-      </div>
-
-      <!-- Card 3 -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-300 transition-colors" data-id="RP-003" onclick="selectReport('RP-003', this)">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">ID: RP-003</span>
-          <span class="text-xs font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Ready to close</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xl">💧</span>
-          <div>
-            <p class="text-sm font-bold text-slate-900">Waterlogging</p>
-            <p class="text-xs text-slate-500">Avinashi Road Junction</p>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 bg-slate-50 rounded-xl p-2">
-          <div><p class="text-[9px] text-slate-400 uppercase">Road Score</p><p class="text-xs font-bold text-red-600">44/100 — Poor</p></div>
-          <div><p class="text-[9px] text-slate-400 uppercase">Traffic Risk</p><p class="text-xs font-bold text-red-600">High Risk</p></div>
+      <div id="authority-admin-approved-list" class="flex flex-col gap-2.5">
+        <div class="bg-white border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
+          No complaints assigned yet. Once Admin approves a user report for your city, it will appear here.
         </div>
       </div>
     </div>
@@ -215,23 +160,23 @@
       <div class="bg-white rounded-2xl shadow-sm p-5">
         <div class="flex items-center justify-between mb-4">
           <div>
-            <span id="detail-badge-id" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">ID: RP-001</span>
-            <h2 id="detail-title" class="text-base font-bold text-slate-900 mt-1">Pothole &mdash; Sample Road, Coimbatore</h2>
-            <p id="detail-time" class="text-xs text-slate-400 mt-0.5">Reported today at 11:20 AM &bull; Reporter: Citizen #C-1042</p>
+            <span id="detail-badge-id" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Awaiting Selection</span>
+            <h2 id="detail-title" class="text-base font-bold text-slate-900 mt-1">No Active Complaint Selected</h2>
+            <p id="detail-time" class="text-xs text-slate-400 mt-0.5">Select an Admin-approved complaint on the left when available</p>
           </div>
-          <span id="detail-urgency" class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">&#128308; High Urgency</span>
+          <span id="detail-urgency" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">Pending</span>
         </div>
 
         <!-- Report Reference Summary (Always Visible for Authority Reference) -->
         <div id="auth-report-ref-box" class="mb-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-1.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Citizen Report Reference Details</span>
-            <span id="detail-ref-score" class="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Road Score: 52/100</span>
+            <span id="detail-ref-score" class="text-[11px] font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">No Report Yet</span>
           </div>
-          <p id="detail-ref-desc" class="text-xs text-slate-700 italic">"Deep pothole on the northbound right lane, right before the crosswalk."</p>
+          <p id="detail-ref-desc" class="text-xs text-slate-500 italic">No approved report selected yet.</p>
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-1">
-            <span id="detail-ref-loc"><strong>Location:</strong> Sample Road, Coimbatore (Ward 24)</span>
-            <span id="detail-ref-admin-note" class="text-emerald-700 font-semibold">Admin Verified &rarr; Dispatched for inspection</span>
+            <span id="detail-ref-loc"><strong>Location:</strong> &mdash;</span>
+            <span id="detail-ref-admin-note" class="text-slate-500 font-semibold">Awaiting real user complaints</span>
           </div>
         </div>
 
@@ -459,35 +404,7 @@
 </div>
 
 <script>
-const DEFAULT_AUTHORITY_REPORT_DETAILS = {
-  'RP-001': {
-    title: 'Pothole — Sample Road, Coimbatore',
-    meta: 'Reported today at 11:20 AM • Reporter: Citizen #C-1042',
-    urgency: 'High Urgency',
-    score: 'Road Score: 52/100',
-    desc: '"Deep pothole on the northbound right lane, right before the crosswalk."',
-    loc: 'Sample Road, Coimbatore (Ward 24)',
-    adminNote: 'Admin Verified → Dispatched for inspection'
-  },
-  'RP-002': {
-    title: 'Damaged Road Edge — Cross-Cut Road, Gandhipuram',
-    meta: 'Reported yesterday • Reporter: Citizen #C-1180',
-    urgency: 'Medium Urgency',
-    score: 'Road Score: 64/100',
-    desc: '"Broken asphalt shoulder near bus stop causing two-wheeler skids."',
-    loc: 'Cross-Cut Road, Gandhipuram',
-    adminNote: 'Admin Verified → Repair crew assigned'
-  },
-  'RP-003': {
-    title: 'Waterlogging — Avinashi Road Junction',
-    meta: 'Reported 2 days ago • Reporter: Citizen #C-0944',
-    urgency: 'High Urgency',
-    score: 'Road Score: 44/100',
-    desc: '"Blocked storm drain flooding the junction after light rain."',
-    loc: 'Avinashi Road Junction',
-    adminNote: 'Admin Verified → Drainage team & reinspection ready'
-  }
-};
+const DEFAULT_AUTHORITY_REPORT_DETAILS = {};
 
 window.__authorityDynamicReportsMap = {};
 
@@ -596,32 +513,25 @@ async function renderAuthorityApprovedQueue(items) {
   const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
   const authCityKey = String((profile && profile.cityKey) || '').toLowerCase();
 
-  // Hide static Coimbatore demo cards (RP-001..RP-003) when viewing another city's Authority Portal
-  if (authCityKey && authCityKey !== 'coimbatore') {
-    ['RP-001', 'RP-002', 'RP-003'].forEach(demoId => {
-      const el = document.querySelector(`[data-id="${demoId}"]`);
-      if (el) el.style.display = 'none';
-    });
-  } else if (window.civicDb && typeof window.civicDb.getReportReviewState === 'function') {
-    const rp1Rev = window.civicDb.getReportReviewState('RP-001', 'assigned');
-    const rp1Card = document.querySelector('[data-id="RP-001"]');
-    if (rp1Card && rp1Rev.adminStatus === 'rejected') {
-      rp1Card.style.display = 'none';
-    }
-  }
-  if (!listEl || !Array.isArray(items)) return;
+  const approvedList = Array.isArray(items) ? items : [];
+  const totalCount = approvedList.length;
+  const verifiedCount = approvedList.filter(r => r.review?.authorityVerified && !r.review?.problemSolved).length;
+  const solvedCount = approvedList.filter(r => r.review?.problemSolved).length;
+  const reviewCount = Math.max(0, totalCount - verifiedCount - solvedCount);
 
-  const extraApproved = items.filter(r => !['RP-001', 'RP-002', 'RP-003'].includes(String(r.report_ref || r.id)));
-  if (extraApproved.length === 0) {
-    if (authCityKey && authCityKey !== 'coimbatore') {
-      listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl p-5 text-center text-xs text-slate-500">No citizen complaints routed to <strong>${esc(profile?.cityName || authCityKey)}</strong> yet. Complaints submitted with this city name will appear here once approved.</div>`;
-    } else {
-      listEl.innerHTML = '';
-    }
+  const setCount = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
+  setCount('auth-count-assigned', totalCount);
+  setCount('auth-count-review', reviewCount);
+  setCount('auth-count-repair', verifiedCount);
+  setCount('auth-count-closed', solvedCount);
+
+  if (!listEl) return;
+  if (approvedList.length === 0) {
+    listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No citizen complaints routed to <strong>${esc(profile?.cityName || authCityKey || 'your city')}</strong> yet. Real complaints submitted and approved by Admin will appear here.</div>`;
     return;
   }
 
-  listEl.innerHTML = extraApproved.map(r => {
+  listEl.innerHTML = approvedList.map((r, idx) => {
     const repRef = r.report_ref || r.id;
     window.__authorityDynamicReportsMap[repRef] = {
       title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
@@ -632,12 +542,13 @@ async function renderAuthorityApprovedQueue(items) {
       loc: r.address || r.city_name || 'Location attached',
       adminNote: r.review?.adminThought || 'Approved by Admin for authority action'
     };
+    const isFirst = idx === 0;
     return `
-      <div class="bg-white rounded-2xl shadow-sm border border-emerald-300 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
+      <div class="bg-white rounded-2xl shadow-sm ${isFirst ? 'border-2 border-blue-500' : 'border border-emerald-300'} cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
           <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${esc(r.city_name || r.review?.routedCity || 'City Matched')}</span>
-          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Verified &rarr; Act</span>
+          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">${r.review?.problemSolved ? 'Solved' : (r.review?.authorityVerified ? 'Verified' : 'Awaiting Verification')}</span>
         </div>
         <div>
           <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')}</p>
@@ -649,6 +560,11 @@ async function renderAuthorityApprovedQueue(items) {
       </div>
     `;
   }).join('');
+
+  // Auto-select first real approved complaint
+  const firstRef = approvedList[0].report_ref || approvedList[0].id;
+  const firstCard = listEl.querySelector('[data-id]');
+  if (firstRef) selectReport(firstRef, firstCard);
 }
 
 function renderAuthorityAdminNotifications(items) {

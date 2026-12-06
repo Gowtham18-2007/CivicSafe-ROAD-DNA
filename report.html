@@ -1595,6 +1595,26 @@
     const session = typeof getSession === 'function' ? await getSession() : null;
     let savedReport = null;
 
+    const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    const submitterDetails = {
+      submitted_by: activeProf?.full_name || activeProf?.email || activeProf?.phone || 'Citizen Reporter',
+      submitted_email: activeProf?.email || '',
+      submitted_phone: activeProf?.phone || '',
+      submitted_ward: activeProf?.ward || routed.cityName || '',
+      submitted_user_id: activeProf?.id || activeProf?.email || activeProf?.phone || ''
+    };
+    let localPhotoPreview = null;
+    if (photoFile) {
+      try {
+        localPhotoPreview = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' && reader.result.length < 300000 ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(photoFile);
+        });
+      } catch {}
+    }
+
     if (session && window.civicDb && typeof window.civicDb.submitReport === 'function') {
       const res = await window.civicDb.submitReport({
         category,
@@ -1623,6 +1643,8 @@
           if (typeof window.civicDb.saveLocalReportRecord === 'function') {
             window.civicDb.saveLocalReportRecord({
               ...savedReport,
+              ...submitterDetails,
+              photo_url: savedReport.photo_url || localPhotoPreview,
               city_name: routed.cityName,
               routed_city_key: routed.cityKey,
               routed_authority: routed.authorityName
@@ -1635,22 +1657,21 @@
     // Also support local/phone-OTP sessions seamlessly
     if (!savedReport) {
       const localRef = 'REP-' + String(Date.now()).slice(-5) + Math.floor(10 + Math.random() * 89);
-      const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
       savedReport = {
         id: localRef,
         report_ref: localRef,
         category,
         description: description || 'Road hazard reported via CivicSafe portal',
-        photo_url: null,
+        photo_url: localPhotoPreview,
         latitude: coords.lat,
         longitude: coords.lng,
         city_name: routed.cityName,
         routed_city_key: routed.cityKey,
         routed_authority: routed.authorityName,
-        address: address || routed.cityName || 'Coimbatore, Tamil Nadu',
+        address: address || routed.cityName || 'Location attached',
         severity,
         status: 'submitted',
-        submitted_by: activeProf?.full_name || activeProf?.email || activeProf?.phone || 'Citizen Reporter',
+        ...submitterDetails,
         created_at: new Date().toISOString()
       };
       if (window.civicDb && typeof window.civicDb.saveLocalReportRecord === 'function') {
@@ -1863,7 +1884,8 @@
   async function handleReportAdminDecision(decision) {
     const thoughtInput = document.getElementById('report-admin-thought-input');
     const thought = thoughtInput ? thoughtInput.value.trim() : '';
-    const ref = localStorage.getItem('civic_latest_report_ref') || sessionStorage.getItem('latestReportRef') || sessionStorage.getItem('latestReportId') || 'RP-001';
+    const ref = localStorage.getItem('civic_latest_report_ref') || sessionStorage.getItem('latestReportRef') || sessionStorage.getItem('latestReportId') || '';
+    if (!ref) return;
     const repId = sessionStorage.getItem('latestReportId') || ref;
     const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     if (!profile || profile.role !== 'admin') return;

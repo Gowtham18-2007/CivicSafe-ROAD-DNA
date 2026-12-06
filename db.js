@@ -11,34 +11,26 @@
 const CIVIC_REVIEWS_STORAGE_KEY = 'civic_report_reviews';
 const CIVIC_LOCAL_REPORTS_KEY = 'civic_submitted_reports';
 const CIVIC_AUTHORITY_NOTIFICATIONS_KEY = 'civic_authority_notifications';
+const CIVIC_BLOCKED_USERS_KEY = 'civic_blocked_users';
+
+(function purgeLegacyDemoSeedDataOnce() {
+  try {
+    if (localStorage.getItem('civic_fresh_start_v1') === '1') return;
+    localStorage.removeItem(CIVIC_LOCAL_REPORTS_KEY);
+    localStorage.removeItem(CIVIC_REVIEWS_STORAGE_KEY);
+    localStorage.removeItem(CIVIC_AUTHORITY_NOTIFICATIONS_KEY);
+    localStorage.removeItem(CIVIC_BLOCKED_USERS_KEY);
+    localStorage.removeItem('civic_latest_report_ref');
+    localStorage.removeItem('civic_active_report_ref');
+    localStorage.removeItem('civic_last_road_dna');
+    sessionStorage.removeItem('latestReportId');
+    sessionStorage.removeItem('latestReportRef');
+    localStorage.setItem('civic_fresh_start_v1', '1');
+  } catch {}
+})();
 
 function getDefaultAuthorityNotificationsSeed() {
-  return [
-    {
-      id: 'NOTIF-INIT-1',
-      targetDepartment: 'Traffic & Road Safety Police',
-      reportRef: 'RP-001',
-      title: 'Urgent Traffic Barricade & Site Safety Requested',
-      message: 'Admin verified high-urgency pothole at Sample Road, Ward 24. Traffic Police requested to place safety cones and monitor lane diversion until repair.',
-      priority: 'urgent',
-      sentBy: 'System Admin (Central Control)',
-      createdAt: new Date(Date.now() - 18 * 60000).toISOString(),
-      readByAuthority: false,
-      acknowledgedAt: null
-    },
-    {
-      id: 'NOTIF-INIT-2',
-      targetDepartment: 'Government / Municipal Road Authority',
-      reportRef: 'RP-002',
-      title: 'Approved Complaint Forwarded for Field Inspection',
-      message: 'Admin approved Cross-Cut Road damaged edge report (RP-002). Please inspect site and assign repair crew.',
-      priority: 'high',
-      sentBy: 'System Admin (Central Control)',
-      createdAt: new Date(Date.now() - 45 * 60000).toISOString(),
-      readByAuthority: false,
-      acknowledgedAt: null
-    }
-  ];
+  return [];
 }
 
 function getAuthorityNotifications() {
@@ -128,56 +120,7 @@ function writeLocalReports(list) {
 }
 
 function getDefaultDemoSeedReports() {
-  return [
-    {
-      id: 'RP-001',
-      report_ref: 'RP-001',
-      category: 'Pothole on Road Surface',
-      description: 'Deep pothole on the northbound right lane, right before the crosswalk.',
-      address: 'Sample Road, Near Junction 4, Coimbatore',
-      severity: 'high',
-      status: 'submitted',
-      submitted_by: 'Citizen #C-1042',
-      ai_note: 'AI confidence: 94% (Verified pattern)',
-      created_at: new Date().toISOString()
-    },
-    {
-      id: 'RP-047',
-      report_ref: 'RP-047',
-      category: 'Pothole',
-      description: 'Huge pothole blocking entire road — AI confidence: 12% (very low).',
-      address: 'MG Road, Coimbatore',
-      severity: 'high',
-      status: 'submitted',
-      submitted_by: 'Citizen #C-2291',
-      ai_note: 'Flagged: AI confidence 12%, 7 reports in 2 days',
-      created_at: new Date().toISOString()
-    },
-    {
-      id: 'RP-052',
-      report_ref: 'RP-052',
-      category: 'Waterlogging',
-      description: 'Same issue already reported as RP-038 which is under repair.',
-      address: 'Avinashi Road, Coimbatore',
-      severity: 'medium',
-      status: 'submitted',
-      submitted_by: 'Citizen #C-1847',
-      ai_note: 'Flagged: Possible duplicate report',
-      created_at: new Date().toISOString()
-    },
-    {
-      id: 'RP-055',
-      report_ref: 'RP-055',
-      category: 'Road Blockage',
-      description: 'GPS coordinates do not match Race Course Rd — possible fake location.',
-      address: 'Race Course Rd, Coimbatore',
-      severity: 'high',
-      status: 'submitted',
-      submitted_by: 'Citizen #C-3310',
-      ai_note: 'Flagged: False / mismatched GPS location',
-      created_at: new Date().toISOString()
-    }
-  ];
+  return [];
 }
 
 function enrichReviewBooleans(entry, fallbackStatus) {
@@ -507,23 +450,34 @@ async function getReportById(reportId) {
  * Get all reports (for authority/admin)
  */
 async function getAllReports(filters = {}) {
-  let query = supabase
-    .from('reports')
-    .select('*, profiles(full_name, email), ai_analysis(*)')
-    .order('created_at', { ascending: false });
+  try {
+    let query = supabase
+      .from('reports')
+      .select('*, profiles(full_name, email, phone, ward), ai_analysis(*)')
+      .order('created_at', { ascending: false });
 
-  if (filters.status) query = query.eq('status', filters.status);
-  if (filters.severity) query = query.eq('severity', filters.severity);
-  if (filters.category) query = query.eq('category', filters.category);
-  if (filters.limit) query = query.limit(filters.limit);
+    if (filters.status) query = query.eq('status', filters.status);
+    if (filters.severity) query = query.eq('severity', filters.severity);
+    if (filters.category) query = query.eq('category', filters.category);
+    if (filters.limit) query = query.limit(filters.limit);
 
-  const { data, error } = await query;
+    const { data, error } = await query;
+    if (!error) return data || [];
 
-  if (error) {
-    console.error('Error fetching all reports:', error.message);
+    // Fallback select if profiles columns differ
+    const retry = await supabase
+      .from('reports')
+      .select('*, profiles(full_name, email), ai_analysis(*)')
+      .order('created_at', { ascending: false });
+    if (retry.error) {
+      console.error('Error fetching all reports:', retry.error.message);
+      return [];
+    }
+    return retry.data || [];
+  } catch (err) {
+    console.warn('getAllReports fallback:', err?.message || err);
     return [];
   }
-  return data;
 }
 
 /**
@@ -1098,36 +1052,20 @@ window.addEventListener('DOMContentLoaded', async () => {
       const session = typeof getSession === 'function' ? await getSession() : null;
       const isCitizenUser = !activeProfile || activeProfile.role === 'citizen';
 
-      if (session) {
-        const stats = await getDashboardStats();
-        if (stats && path.endsWith('home.html')) {
-          const statValues = document.querySelectorAll('p.font-headline-sm.font-bold');
-          if (statValues.length >= 2) {
-            statValues[0].textContent = `${stats.totalReports} Report${stats.totalReports === 1 ? '' : 's'}`;
-            statValues[1].textContent = `${stats.resolved} Resolved`;
-          }
-        }
-        if (stats && path.endsWith('my-reports.html')) {
-          const summaryNums = document.querySelectorAll('main .grid.grid-cols-2.sm\\:grid-cols-4 p.text-2xl.font-bold');
-          if (summaryNums.length >= 3) {
-            summaryNums[0].textContent = String(stats.totalReports);
-            summaryNums[1].textContent = String(stats.submitted + stats.inProgress);
-            summaryNums[2].textContent = String(stats.resolved);
-          }
-        }
-      }
-
-      // Load user's reports for the User-Only Report & Authority Status Space
+      // Load ONLY real submitted reports (zero hardcoded demo records)
       const userReportsList = [];
       try {
         const remoteMy = session ? ((await getMyReports()) || []) : [];
         const localReps = readLocalReports();
-        const demoSample = [
-          { id: 'RP-001', report_ref: 'RP-001', category: 'Pothole on Road Surface', address: 'Sample Road, Near Junction 4, Coimbatore', status: 'assigned' },
-          { id: 'RP-002', report_ref: 'RP-002', category: 'Damaged Drainage Cover', address: '12th Cross Street, Gandhipuram', status: 'closed' }
-        ];
+        const myIdent = String((activeProfile && (activeProfile.id || activeProfile.email || activeProfile.phone)) || '').toLowerCase();
+        const filteredLocal = isCitizenUser && myIdent
+          ? localReps.filter(lr => {
+              const ownerId = String(lr.submitted_user_id || lr.submitted_email || lr.submitted_phone || '').toLowerCase();
+              return !ownerId || ownerId === myIdent;
+            })
+          : localReps;
         const seen = new Set();
-        [...remoteMy, ...localReps, ...demoSample].forEach(item => {
+        [...remoteMy, ...filteredLocal].forEach(item => {
           if (!item) return;
           const k = String(item.report_ref || item.id || '');
           if (!k || seen.has(k)) return;
@@ -1136,7 +1074,34 @@ window.addEventListener('DOMContentLoaded', async () => {
         });
       } catch {}
 
+      const liveTotal = userReportsList.length;
+      const liveResolved = userReportsList.filter(r => {
+        const rev = getReportReviewState(r.report_ref || r.id, r.status);
+        return rev.problemSolved || ['repaired', 'reinspected', 'closed'].includes(String(r.status || '').toLowerCase());
+      }).length;
+      const liveInProgress = Math.max(0, liveTotal - liveResolved);
+
+      if (path.endsWith('home.html')) {
+        const statValues = document.querySelectorAll('p.font-headline-sm.font-bold');
+        if (statValues.length >= 2) {
+          statValues[0].textContent = `${liveTotal} Report${liveTotal === 1 ? '' : 's'}`;
+          statValues[1].textContent = `${liveResolved} Resolved`;
+        }
+      }
+      if (path.endsWith('my-reports.html')) {
+        const summaryNums = document.querySelectorAll('main .grid.grid-cols-2.sm\\:grid-cols-4 p.text-2xl.font-bold');
+        if (summaryNums.length >= 4) {
+          summaryNums[0].textContent = String(liveTotal);
+          summaryNums[1].textContent = String(liveInProgress);
+          summaryNums[2].textContent = String(liveResolved);
+          summaryNums[3].textContent = liveTotal > 0 ? '< 48h' : '—';
+        }
+      }
+
       const buildUserStatusSpaceHtml = (items) => {
+        if (!items || items.length === 0) {
+          return `<div class="col-span-full bg-slate-50 border border-dashed border-slate-200 rounded-xl p-5 text-center text-xs text-slate-500">No reports filed yet. Click <strong>Start Report</strong> / <strong>Report a Problem</strong> to submit your first real report and track Authority verification &amp; resolution here.</div>`;
+        }
         const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const toneClasses = {
           emerald: 'bg-emerald-50 border-emerald-200 text-emerald-800',
@@ -1146,7 +1111,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         };
         return items.slice(0, 6).map(rep => {
           const sum = getUserReportStatusSummary(rep);
-          const refLabel = rep.report_ref || rep.id || 'RP';
+          const refLabel = rep.report_ref || rep.id || 'REP';
           return `
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -1154,7 +1119,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                   <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-800">${esc(refLabel)}</span>
                   <span class="text-xs font-bold text-slate-900 truncate">${esc(rep.category || 'Road Hazard')}</span>
                 </div>
-                <span class="text-[11px] text-slate-500 truncate">${esc(rep.address || 'Location attached')}</span>
+                <span class="text-[11px] text-slate-500 truncate">${esc(rep.city_name || rep.address || 'Location attached')}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="border rounded-xl px-3 py-2 ${toneClasses[sum.authorityTone]}">
@@ -1220,7 +1185,19 @@ window.addEventListener('DOMContentLoaded', async () => {
           });
         }
 
-        if (reports.length > 0) {
+        if (reports.length === 0) {
+          const filterBar = document.querySelector('main .filter-btn')?.closest('div');
+          if (filterBar) {
+            let wrap = document.getElementById('supabase-live-reports');
+            if (!wrap) {
+              wrap = document.createElement('div');
+              wrap.id = 'supabase-live-reports';
+              wrap.className = 'flex flex-col gap-4';
+              filterBar.insertAdjacentElement('afterend', wrap);
+            }
+            wrap.innerHTML = `<div class="bg-white border border-dashed border-slate-200 rounded-2xl p-8 text-center flex flex-col items-center gap-2"><span class="material-symbols-outlined text-slate-300 text-[36px]">inbox</span><p class="text-sm font-bold text-slate-700">No reports submitted yet</p><p class="text-xs text-slate-400">Submitted road complaints will appear here in real time.</p><a href="report.html" class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-colors">Submit Your First Report</a></div>`;
+          }
+        } else {
           const filterBar = document.querySelector('main .filter-btn')?.closest('div');
           if (filterBar) {
             const liveWrapId = 'supabase-live-reports';
@@ -1395,16 +1372,70 @@ window.addEventListener('DOMContentLoaded', async () => {
           codeEl.textContent = `Citizen ID #CIV-${num}`;
         }
 
-        const stats = await getDashboardStats();
+        const session = typeof getSession === 'function' ? await getSession() : null;
+        const remoteMy = session ? ((await getMyReports()) || []) : [];
+        const localReps = readLocalReports();
+        const myIdent = String(profile.id || profile.email || profile.phone || '').toLowerCase();
+        const filteredLocal = profile.role === 'citizen' && myIdent
+          ? localReps.filter(lr => {
+              const ownerId = String(lr.submitted_user_id || lr.submitted_email || lr.submitted_phone || '').toLowerCase();
+              return !ownerId || ownerId === myIdent;
+            })
+          : localReps;
+        const seenProf = new Set();
+        const myAllReports = [];
+        [...remoteMy, ...filteredLocal].forEach(r => {
+          const k = String(r?.report_ref || r?.id || '');
+          if (!k || seenProf.has(k)) return;
+          seenProf.add(k);
+          myAllReports.push(r);
+        });
+        const resolvedCount = myAllReports.filter(r => {
+          const rev = getReportReviewState(r.report_ref || r.id, r.status);
+          return rev.problemSolved || ['repaired', 'reinspected', 'closed'].includes(String(r.status || '').toLowerCase());
+        }).length;
+        const pendingCount = Math.max(0, myAllReports.length - resolvedCount);
+
         const statEls = document.querySelectorAll('.stat-card p.text-3xl');
-        if (stats && statEls.length >= 3) {
-          statEls[0].textContent = String(stats.totalReports);
-          statEls[1].textContent = String(stats.resolved);
-          statEls[2].textContent = String(stats.submitted + stats.inProgress);
-        } else if (statEls.length >= 3) {
-          statEls[0].textContent = '0';
-          statEls[1].textContent = '0';
-          statEls[2].textContent = '0';
+        if (statEls.length >= 3) {
+          statEls[0].textContent = String(myAllReports.length);
+          statEls[1].textContent = String(resolvedCount);
+          statEls[2].textContent = String(pendingCount);
+        }
+
+        const recentWrap = document.getElementById('profile-recent-reports');
+        if (recentWrap) {
+          const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          if (myAllReports.length === 0) {
+            recentWrap.innerHTML = `<div class="px-5 py-8 text-center text-xs text-slate-400">No reports filed yet. Click <strong>Report a Hazard</strong> to submit your first report.</div>`;
+          } else {
+            recentWrap.innerHTML = myAllReports.slice(0, 5).map(r => {
+              const sum = getUserReportStatusSummary(r);
+              const refLabel = r.report_ref || r.id || 'REP';
+              const badgeCls = sum.problemSolved
+                ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                : (sum.authorityVerified ? 'text-blue-700 bg-blue-50 border-blue-200' : 'text-amber-700 bg-amber-50 border-amber-200');
+              const badgeTxt = sum.problemSolved ? 'Problem Solved' : (sum.authorityVerified ? 'Authority Verified' : (sum.sentToAuthority ? 'Sent to Authority' : 'Pending Admin'));
+              return `
+                <div class="report-row px-5 py-4 flex items-center gap-4 cursor-pointer" onclick="window.location.href='my-reports.html'">
+                  <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-50 flex items-center justify-center text-blue-600 shrink-0">
+                    <span class="material-symbols-outlined text-[22px]">warning</span>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full font-mono">${esc(refLabel)}</span>
+                      <span class="text-sm font-semibold text-slate-800 truncate">${esc(r.category || 'Road Issue')}</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1 truncate">
+                      <span class="material-symbols-outlined text-[12px]">location_on</span>
+                      ${esc(r.city_name || r.address || 'Reported Location')} &bull; ${new Date(r.created_at || Date.now()).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <span class="shrink-0 inline-flex items-center gap-1.5 text-[10px] font-bold border px-2.5 py-1 rounded-full ${badgeCls}">${esc(badgeTxt)}</span>
+                </div>
+              `;
+            }).join('');
+          }
         }
       }
     }

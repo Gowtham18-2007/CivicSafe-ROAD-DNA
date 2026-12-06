@@ -128,28 +128,28 @@
         <div class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center mb-1">
           <span class="material-symbols-outlined text-blue-500 text-[20px]">folder_open</span>
         </div>
-        <p class="text-2xl font-bold text-slate-900">2</p>
+        <p class="text-2xl font-bold text-slate-900">0</p>
         <p class="text-xs text-slate-400 font-medium">Total Reports Filed</p>
       </div>
       <div class="bg-white border border-slate-100 rounded-2xl p-4 flex flex-col gap-1 shadow-sm">
         <div class="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center mb-1">
           <span class="material-symbols-outlined text-amber-500 text-[20px]">hourglass_top</span>
         </div>
-        <p class="text-2xl font-bold text-slate-900">1</p>
+        <p class="text-2xl font-bold text-slate-900">0</p>
         <p class="text-xs text-slate-400 font-medium">In Progress</p>
       </div>
       <div class="bg-white border border-slate-100 rounded-2xl p-4 flex flex-col gap-1 shadow-sm">
         <div class="w-9 h-9 rounded-xl bg-green-50 flex items-center justify-center mb-1">
           <span class="material-symbols-outlined text-green-500 text-[20px]">check_circle</span>
         </div>
-        <p class="text-2xl font-bold text-green-600">1</p>
+        <p class="text-2xl font-bold text-green-600">0</p>
         <p class="text-xs text-slate-400 font-medium">Fixed &amp; Resolved</p>
       </div>
       <div class="bg-white border border-slate-100 rounded-2xl p-4 flex flex-col gap-1 shadow-sm">
         <div class="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center mb-1">
           <span class="material-symbols-outlined text-purple-500 text-[20px]">avg_time</span>
         </div>
-        <p class="text-2xl font-bold text-slate-900">48h</p>
+        <p class="text-2xl font-bold text-slate-900">&mdash;</p>
         <p class="text-xs text-slate-400 font-medium">Avg. Response Time</p>
       </div>
     </div>
@@ -181,265 +181,6 @@
       <button onclick="filterReports('resolved',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Resolved</button>
       <div class="ml-auto flex items-center gap-2 text-xs text-slate-400">
         <span class="material-symbols-outlined text-[16px]">lock</span><span>User View-Only</span>
-      </div>
-    </div>
-
-    <!-- TICKET 1: IN PROGRESS -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden report-card" data-status="approved" data-report-ref="RP-001" id="demo-ticket-rp-001">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-orange-100" style="background:linear-gradient(135deg,#fff7ed,#fffbeb)">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-orange-100 flex items-center justify-center text-2xl shadow-sm">🕳️</div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-base font-bold text-slate-900">Pothole on Road Surface</h2>
-              <span class="text-[10px] font-bold text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">Road Problem</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-              <span class="material-symbols-outlined text-[13px]">location_on</span>Sample Road, Near Junction 4, Coimbatore
-            </p>
-          </div>
-        </div>
-        <div class="text-right shrink-0">
-          <span class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-100 px-2.5 py-1.5 rounded-full">
-            <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-live"></span>In Progress
-          </span>
-          <p class="text-[11px] text-slate-400 mt-1.5 font-mono">ID: RP-001</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
-        <!-- Steps -->
-        <div class="lg:col-span-1 px-5 py-5">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-4">Report Progress</p>
-          <div class="flex flex-col gap-0">
-            <div class="flex items-start gap-3">
-              <div class="flex flex-col items-center">
-                <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">✓</div>
-                <div class="step-connector h-8 bg-green-200 mt-1"></div>
-              </div>
-              <div class="pb-4 pt-1">
-                <p class="text-sm font-bold text-green-700">Complaint Received</p>
-                <p class="text-xs text-slate-400">Your report was submitted successfully</p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <div class="flex flex-col items-center">
-                <div class="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white font-bold text-sm shadow-sm">✓</div>
-                <div class="step-connector h-8 bg-green-200 mt-1"></div>
-              </div>
-              <div class="pb-4 pt-1">
-                <p class="text-sm font-bold text-green-700">AI Verification Done</p>
-                <p class="text-xs text-slate-400">AI confirmed: Pothole, 94% confidence</p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <div class="flex flex-col items-center">
-                <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white shadow-md animate-live">
-                  <span class="material-symbols-outlined text-[16px]">person_search</span>
-                </div>
-                <div class="step-connector h-8 bg-slate-200 mt-1"></div>
-              </div>
-              <div class="pb-4 pt-1">
-                <p class="text-sm font-bold text-blue-700">Officer Reviewing <span class="text-[10px] bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded-full ml-1">NOW</span></p>
-                <p class="text-xs text-slate-400">Ward 24 officer will schedule a repair team</p>
-              </div>
-            </div>
-            <div class="flex items-start gap-3">
-              <div class="flex flex-col items-center">
-                <div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-400">
-                  <span class="material-symbols-outlined text-[16px]">construction</span>
-                </div>
-              </div>
-              <div class="pt-1">
-                <p class="text-sm font-semibold text-slate-400">Road Fixed &amp; Closed</p>
-                <p class="text-xs text-slate-400">Awaiting officer dispatch</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- Latest update + photo -->
-        <div class="lg:col-span-1 px-5 py-5 flex flex-col gap-4">
-          <div id="rp-001-admin-decision-box" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <p class="text-[11px] font-bold text-emerald-800 flex items-center gap-1" id="rp-001-admin-title">
-                <span class="material-symbols-outlined text-[15px]">verified</span>Admin Approved &rarr; Sent to Authorities
-              </p>
-              <span class="text-[10px] font-semibold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200">Read-Only</span>
-            </div>
-            <p class="text-xs text-emerald-900" id="rp-001-admin-thought"><strong>Admin's Thought:</strong> Verified genuine pothole complaint — forwarded to Coimbatore Road Authority for verification.</p>
-          </div>
-          <div>
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Latest Update from Authority</p>
-            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex gap-2.5">
-              <span class="text-xl shrink-0">📢</span>
-              <div>
-                <p class="text-xs font-bold text-amber-800">Office Update</p>
-                <p class="text-xs text-amber-700 mt-0.5 italic">"Officer J. Miller has been assigned and will visit the site soon."</p>
-                <p class="text-[10px] text-amber-500 mt-1.5">Today at 11:28 AM</p>
-              </div>
-            </div>
-          </div>
-          <div>
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Submitted Photo</p>
-            <div class="rounded-xl h-32 bg-slate-50 border border-dashed border-slate-200 flex flex-col items-center justify-center gap-1">
-              <span class="material-symbols-outlined text-slate-300 text-[28px]">hide_image</span>
-              <p class="text-xs text-slate-400">No photo was submitted</p>
-            </div>
-          </div>
-        </div>
-        <!-- Details + dept -->
-        <div class="lg:col-span-1 px-5 py-5 flex flex-col gap-4">
-          <div>
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Report Details</p>
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Urgency Level</span>
-                <span class="text-xs font-bold text-red-600">🔴 High Priority</span>
-              </div>
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Road Health Score</span>
-                <span class="text-xs font-bold text-red-600">52 / 100</span>
-              </div>
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Date Submitted</span>
-                <span class="text-xs font-bold text-slate-700">Today, 11:20 AM</span>
-              </div>
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Est. Fix Time</span>
-                <span class="text-xs font-bold text-blue-700">Within 48 hrs</span>
-              </div>
-            </div>
-          </div>
-          <div class="bg-orange-50 border border-orange-100 rounded-2xl p-3.5">
-            <p class="text-[10px] font-bold text-orange-400 uppercase tracking-wider mb-2">Assigned Department</p>
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-orange-600 text-[20px]">construction</span>
-              <div>
-                <p class="text-xs font-bold text-slate-800">Road Maintenance Dept.</p>
-                <p class="text-[10px] text-slate-500">Coimbatore Corp. — Works Division</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 mt-2 text-[10px] text-orange-600">
-              <span class="material-symbols-outlined text-[13px]">call</span>
-              <span class="font-semibold">1800-425-4242</span>
-            </div>
-          </div>
-          <a href="ai-analysis.html" class="flex items-center justify-center gap-2 w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm">
-            <span class="material-symbols-outlined text-[16px]">psychology</span>View AI Analysis Report
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- TICKET 2: RESOLVED -->
-    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden report-card" data-status="resolved">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-green-100" style="background:linear-gradient(135deg,#f0fdf4,#f8fafc)">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-blue-100 flex items-center justify-center text-2xl shadow-sm">💧</div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-base font-bold text-slate-900">Waterlogging &amp; Road Subsidence</h2>
-              <span class="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">Road Problem</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
-              <span class="material-symbols-outlined text-[13px]">location_on</span>Main Road, 7th Cross, Coimbatore
-            </p>
-          </div>
-        </div>
-        <div class="text-right shrink-0">
-          <span class="inline-flex items-center gap-1.5 text-xs font-bold text-green-700 bg-green-100 px-2.5 py-1.5 rounded-full">
-            <span class="material-symbols-outlined text-[14px]">check_circle</span>Fixed ✓
-          </span>
-          <p class="text-[11px] text-slate-400 mt-1.5 font-mono">ID: RP-002</p>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-0 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
-        <!-- Resolution -->
-        <div class="lg:col-span-1 px-5 py-5 flex flex-col gap-3">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Resolution Status</p>
-          <div class="flex items-start gap-3 bg-green-50 border border-green-200 rounded-2xl p-4">
-            <div class="w-12 h-12 rounded-2xl bg-green-100 flex items-center justify-center text-2xl shrink-0">✅</div>
-            <div>
-              <p class="text-sm font-bold text-green-700">Your road has been fixed!</p>
-              <p class="text-xs text-slate-500 mt-1">"The drain was cleared and road surface was repaired. All good now!"</p>
-              <p class="text-[10px] text-slate-400 mt-2">Confirmed by municipality on <strong>Oct 20, 2024</strong></p>
-            </div>
-          </div>
-          <div class="flex flex-col gap-1.5 pt-1">
-            <div class="flex items-center gap-2 text-xs text-green-700 font-semibold"><span class="w-5 h-5 rounded-full bg-green-500 text-white text-[11px] flex items-center justify-center font-bold">✓</span>Complaint Received</div>
-            <div class="flex items-center gap-2 text-xs text-green-700 font-semibold"><span class="w-5 h-5 rounded-full bg-green-500 text-white text-[11px] flex items-center justify-center font-bold">✓</span>AI Verified</div>
-            <div class="flex items-center gap-2 text-xs text-green-700 font-semibold"><span class="w-5 h-5 rounded-full bg-green-500 text-white text-[11px] flex items-center justify-center font-bold">✓</span>Officer Reviewed</div>
-            <div class="flex items-center gap-2 text-xs text-green-700 font-semibold"><span class="w-5 h-5 rounded-full bg-green-500 text-white text-[11px] flex items-center justify-center font-bold">✓</span>Road Fixed &amp; Closed</div>
-          </div>
-        </div>
-        <!-- Road score -->
-        <div class="lg:col-span-1 px-5 py-5 flex flex-col gap-4">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Road Health Improvement</p>
-          <div class="bg-green-50 border border-green-200 rounded-2xl p-4">
-            <div class="flex items-center gap-4">
-              <div class="text-center">
-                <p class="text-[10px] text-slate-500 uppercase">Before Fix</p>
-                <p class="text-xl font-bold text-red-500">68<span class="text-xs text-slate-400">/100</span></p>
-              </div>
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <span class="material-symbols-outlined text-green-500 text-[22px]">trending_up</span>
-                <p class="text-[10px] font-bold text-green-600">+18 pts</p>
-              </div>
-              <div class="text-center">
-                <p class="text-[10px] text-slate-500 uppercase">After Fix</p>
-                <p class="text-xl font-bold text-green-600">86<span class="text-xs text-slate-400">/100</span></p>
-              </div>
-            </div>
-            <div class="mt-3">
-              <div class="flex justify-between text-[10px] text-slate-400 mb-1"><span>Health Score</span><span class="font-bold text-green-600">86%</span></div>
-              <div class="w-full bg-slate-100 rounded-full h-2">
-                <div class="h-full rounded-full bg-green-500" style="width:86%"></div>
-              </div>
-            </div>
-          </div>
-          <div class="bg-blue-50 border border-blue-100 rounded-2xl p-3.5">
-            <p class="text-xs font-bold text-blue-700 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[15px]">thumb_up</span>Thank you for reporting!
-            </p>
-            <p class="text-[11px] text-slate-500 mt-1">Your complaint helped improve the road condition for the entire community.</p>
-          </div>
-        </div>
-        <!-- Details -->
-        <div class="lg:col-span-1 px-5 py-5 flex flex-col gap-4">
-          <div>
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Report Details</p>
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Urgency Level</span>
-                <span class="text-xs font-bold text-amber-600">🟡 Medium</span>
-              </div>
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Date Submitted</span>
-                <span class="text-xs font-bold text-slate-700">Oct 12, 2024</span>
-              </div>
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Date Resolved</span>
-                <span class="text-xs font-bold text-green-700">Oct 20, 2024</span>
-              </div>
-              <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2.5">
-                <span class="text-xs text-slate-500">Total Time Taken</span>
-                <span class="text-xs font-bold text-blue-700">8 Days</span>
-              </div>
-            </div>
-          </div>
-          <div class="bg-green-50 border border-green-100 rounded-2xl p-3.5">
-            <p class="text-[10px] font-bold text-green-400 uppercase tracking-wider mb-2">Handled By</p>
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-green-600 text-[20px]">construction</span>
-              <div>
-                <p class="text-xs font-bold text-slate-800">Road Maintenance Dept.</p>
-                <p class="text-[10px] text-slate-500">Field crew: Unit #CBE-07</p>
-              </div>
-            </div>
-          </div>
-          <button onclick="showFeedbackModal()" class="flex items-center justify-center gap-2 w-full py-2.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm">
-            <span class="material-symbols-outlined text-[16px]">rate_review</span>Give Feedback on Fix
-          </button>
-        </div>
       </div>
     </div>
 
