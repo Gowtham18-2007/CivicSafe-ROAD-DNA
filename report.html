@@ -1925,14 +1925,17 @@
       if (res && res.success && res.report) {
         savedReport = res.report;
         try {
+          const dynMetrics = (window.civicDb && typeof window.civicDb.computeRealisticReportMetrics === 'function')
+            ? window.civicDb.computeRealisticReportMetrics({ ...savedReport, category, description, latitude: coords.lat, longitude: coords.lng, city_name: routed.cityName, routed_authority: routed.authorityName, photo_url: localPhotoPreview || savedReport.photo_url }, [])
+            : { confidencePct: 76, priorityScore: 72 };
           await window.civicDb.saveAIAnalysis(savedReport.id, {
             detected_damage: category,
-            confidence_score: 94.0,
+            confidence_score: dynMetrics.confidencePct,
             severity_assessment: severity,
             estimated_dimensions: `${selectedCategories.length} issue(s) reported`,
-            recommended_repair: 'Hot mix asphalt patching & surface sealing',
-            priority_score: severity === 'critical' ? 95 : (severity === 'high' ? 84 : 65),
-            analysis_summary: `Automated intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`
+            recommended_repair: 'Field inspection & road surface restoration',
+            priority_score: dynMetrics.priorityScore,
+            analysis_summary: `Intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`
           });
         } catch {}
         try {

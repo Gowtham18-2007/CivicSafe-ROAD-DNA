@@ -248,32 +248,32 @@
 <div class="mt-2 space-y-2">
 <div class="flex items-center justify-between">
 <span class="font-body-sm text-body-sm text-on-surface-variant">Severity Level:</span>
-<span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">High</span>
+<span id="maint-active-severity" class="bg-slate-200 text-slate-700 font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">&mdash;</span>
 </div>
 <div class="flex items-center justify-between">
 <span class="font-body-sm text-body-sm text-on-surface-variant">Traffic Risk:</span>
-<span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">High Risk</span>
+<span id="maint-active-risk" class="bg-slate-200 text-slate-700 font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">&mdash;</span>
 </div>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant mt-space-sm pt-space-xs">Bus transit corridor</span>
+<span id="maint-active-corridor" class="font-body-sm text-body-sm text-on-surface-variant mt-space-sm pt-space-xs">Awaiting real incident</span>
 </div>
 <!-- Column 4: Health Score -->
 <div class="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between">
 <div class="flex items-center justify-between">
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Initial Health Score</span>
-<span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">Poor</span>
+<span id="maint-active-score-badge" class="bg-slate-200 text-slate-700 font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">No Data</span>
 </div>
 <div class="my-2">
 <div class="flex items-baseline gap-1">
-<span class="font-display-lg text-display-lg text-error leading-none">52</span>
+<span id="maint-active-score" class="font-display-lg text-display-lg text-error leading-none">&mdash;</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant font-medium">/ 100</span>
 </div>
 <!-- Progress Bar -->
 <div class="w-full bg-surface-container-highest h-2 rounded-full mt-2 overflow-hidden">
-<div class="bg-error h-full rounded-full" style="width: 52%;"></div>
+<div id="maint-active-score-bar" class="bg-error h-full rounded-full transition-all" style="width: 0%;"></div>
 </div>
 </div>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Requires immediate restoration</span>
+<span id="maint-active-score-label" class="font-body-sm text-body-sm text-on-surface-variant">No active work order</span>
 </div>
 </div>
 </div>

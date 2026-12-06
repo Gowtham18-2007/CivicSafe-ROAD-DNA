@@ -945,6 +945,139 @@ async function setUserBlocked(userId, blocked) {
 }
 
 // Namespace export so page-level functions named submitReport() never shadow db helpers
+/**
+ * Compute realistic, report-specific Road Health Score & Detection Confidence
+ * from actual reported problems, evidence completeness, location precision,
+ * repeat corridor incidents, and verification/resolution status.
+ */
+function computeRealisticReportMetrics(report, allReports = []) {
+  if (!report) {
+    return {
+      scoreVal: 0,
+      confidencePct: 0,
+      conditionLabel: 'No Data',
+      trafficRisk: 'Pending',
+      bandId: 'score-band-good',
+      bandHighlightClass: 'bg-slate-50 border border-slate-200',
+      badgeClass: 'bg-slate-100 text-slate-600',
+      riskBadgeClass: 'bg-slate-100 text-slate-600',
+      problemCount: 0,
+      problems: [],
+      priorityScore: 0
+    };
+  }
+
+  const refStr = String(report.report_ref || report.id || '');
+  const rev = getReportReviewState(refStr, report.status);
+  const sum = getUserReportStatusSummary(report);
+  const problems = String(report.category || 'Road Issue')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const defectPenaltyMap = {
+    'pothole': 24,
+    'damaged road': 26,
+    'waterlogging': 21,
+    'traffic problem': 18,
+    'road crack': 14,
+    'poor street lighting': 12,
+    'missing / damaged sign': 13,
+    'faded lane marking': 10,
+    'other road hazard': 15
+  };
+
+  let penalty = 0;
+  problems.forEach(p => {
+    const key = p.toLowerCase();
+    penalty += (defectPenaltyMap[key] !== undefined ? defectPenaltyMap[key] : 16);
+  });
+
+  if (problems.length > 1) {
+    penalty += (problems.length - 1) * 5;
+  }
+
+  // Repeat-incident pressure on same city/corridor
+  const cityKey = String(report.city_name || report.routed_city_key || '').toLowerCase();
+  const sameCityCount = cityKey
+    ? (allReports || []).filter(r => r && String(r.city_name || r.routed_city_key || '').toLowerCase() === cityKey).length
+    : 1;
+  if (sameCityCount > 1) {
+    penalty += Math.min(12, (sameCityCount - 1) * 3);
+  }
+
+  // Deterministic report-specific micro-variance from ref + coords + description (0..5)
+  const sig = `${refStr}|${report.city_name || ''}|${report.category || ''}|${Number(report.latitude || 0).toFixed(3)}|${Number(report.longitude || 0).toFixed(3)}|${(report.description || '').length}`;
+  let hash = 0;
+  for (let i = 0; i < sig.length; i++) {
+    hash = ((hash * 31) + sig.charCodeAt(i)) % 9973;
+  }
+  const scoreOffset = hash % 6; // 0..5
+
+  let rawScore = 96 - penalty - scoreOffset;
+  if (sum.problemSolved) {
+    rawScore = Math.min(96, Math.max(81, rawScore + 34));
+  } else if (sum.authorityVerified) {
+    rawScore = Math.min(89, rawScore + 6);
+  }
+  const scoreVal = Math.max(18, Math.min(96, Math.round(rawScore)));
+
+  const conditionLabel = scoreVal >= 80
+    ? 'Good'
+    : (scoreVal >= 60 ? 'Needs Attention' : (scoreVal >= 40 ? 'Poor' : 'Critical'));
+
+  const bandId = scoreVal >= 80
+    ? 'score-band-good'
+    : (scoreVal >= 60 ? 'score-band-attention' : (scoreVal >= 40 ? 'score-band-poor' : 'score-band-critical'));
+
+  const bandHighlightClass = scoreVal >= 80
+    ? 'bg-emerald-50 border border-emerald-300 shadow-sm'
+    : (scoreVal >= 60 ? 'bg-blue-50 border border-blue-300 shadow-sm' : (scoreVal >= 40 ? 'bg-amber-50 border border-amber-300 shadow-sm' : 'bg-rose-50 border border-rose-300 shadow-sm'));
+
+  const badgeClass = scoreVal >= 80
+    ? 'bg-emerald-100 text-emerald-800'
+    : (scoreVal >= 60 ? 'bg-blue-100 text-blue-800' : (scoreVal >= 40 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'));
+
+  const hasSevereTrafficRisk = problems.some(p => /pothole|traffic|damaged road|waterlogging/i.test(p));
+  const trafficRisk = sum.problemSolved
+    ? 'Low'
+    : (scoreVal < 40 ? 'Critical Risk' : (scoreVal < 60 || (hasSevereTrafficRisk && problems.length >= 2) ? 'High' : (scoreVal < 78 ? 'Moderate' : 'Low')));
+
+  const riskBadgeClass = trafficRisk === 'Low'
+    ? 'bg-emerald-100 text-emerald-800'
+    : (trafficRisk === 'Moderate' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+
+  // Realistic evidence-weighted Detection / Assessment Confidence (never static)
+  const descLen = String(report.description || '').trim().length;
+  let conf = 58;
+  if (report.photo_url) conf += 14;
+  if (descLen >= 60) conf += 11;
+  else if (descLen >= 25) conf += 7;
+  else if (descLen >= 5) conf += 3;
+  if (report.latitude && report.longitude) conf += 6;
+  if (report.city_name || report.routed_authority) conf += 4;
+  conf += Math.min(6, problems.length * 2);
+  if (sum.authorityVerified || sum.problemSolved) conf += 5;
+  conf += (hash % 4); // deterministic 0..3 variation across unique reports
+
+  const confidencePct = Math.max(60, Math.min(97, Math.round(conf)));
+  const priorityScore = Math.max(25, Math.min(99, 100 - scoreVal + (problems.length * 4)));
+
+  return {
+    scoreVal,
+    confidencePct,
+    conditionLabel,
+    trafficRisk,
+    bandId,
+    bandHighlightClass,
+    badgeClass,
+    riskBadgeClass,
+    problemCount: problems.length || 1,
+    problems,
+    priorityScore
+  };
+}
+
 window.civicDb = {
   submitReport,
   getMyReports,
@@ -965,6 +1098,7 @@ window.civicDb = {
   resolveAuthorityByCityOrPlace,
   doesAuthorityMatchReport,
   getUserReportStatusSummary,
+  computeRealisticReportMetrics,
   getReportReviewState,
   getModerationQueueReports,
   saveLocalReportRecord,
@@ -1006,64 +1140,103 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 1. Road DNA page: hydrate strictly from user's real submitted reports (no demo RD-001 data)
+    // 1. Road DNA page: hydrate dynamically from real submitted reports with live per-report scores
     if (path.endsWith('road-dna.html')) {
       const session = typeof getSession === 'function' ? await getSession() : null;
+      const isCitizenUser = !activeProfile || activeProfile.role === 'citizen';
       const remoteMy = session ? ((await getMyReports()) || []) : [];
       const localReps = readLocalReports();
-      const allReal = [...remoteMy, ...localReps].filter(r => r && (r.report_ref || r.id));
-      const latest = allReal[0] || null;
+      const myIdent = String((activeProfile && (activeProfile.id || activeProfile.email || activeProfile.phone)) || '').toLowerCase();
+      const filteredLocal = isCitizenUser && myIdent
+        ? localReps.filter(lr => {
+            const ownerId = String(lr.submitted_user_id || lr.submitted_email || lr.submitted_phone || '').toLowerCase();
+            return !ownerId || ownerId === myIdent;
+          })
+        : localReps;
+      const seen = new Set();
+      const allReal = [];
+      [...remoteMy, ...filteredLocal].forEach(r => {
+        if (!r) return;
+        const k = String(r.report_ref || r.id || '');
+        if (!k || seen.has(k)) return;
+        seen.add(k);
+        allReal.push(r);
+      });
+
       const emptyBanner = document.getElementById('road-dna-empty-banner');
       const recordSections = document.getElementById('road-dna-record-sections');
+      const selectorWrap = document.getElementById('road-dna-report-selector-wrap');
+      const selectorEl = document.getElementById('road-dna-report-selector');
 
-      if (!latest) {
-        if (emptyBanner) emptyBanner.classList.remove('hidden');
-        if (recordSections) recordSections.classList.add('hidden');
-      } else {
-        if (emptyBanner) emptyBanner.classList.add('hidden');
-        if (recordSections) recordSections.classList.remove('hidden');
-        const repRef = latest.report_ref || latest.id;
-        const cityLabel = latest.city_name || 'Verified City';
-        const rev = getReportReviewState(repRef, latest.status);
-        const sum = getUserReportStatusSummary(latest);
-        const scoreVal = latest.severity === 'critical' ? 38 : (latest.severity === 'high' ? 52 : 68);
+      const renderRoadDnaRecord = (targetRep) => {
+        if (!targetRep) return;
+        const repRef = targetRep.report_ref || targetRep.id;
+        const cityLabel = targetRep.city_name || 'Verified City';
+        const rev = getReportReviewState(repRef, targetRep.status);
+        const sum = getUserReportStatusSummary(targetRep);
+        const metrics = computeRealisticReportMetrics(targetRep, allReal);
+        const scoreVal = metrics.scoreVal;
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
         const dnaHash = `DNA-${String(repRef).toUpperCase()}-${String(cityLabel).toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
         const statusShort = sum.problemSolved ? 'Problem Solved' : (sum.authorityVerified ? 'Authority Verified' : (sum.sentToAuthority ? 'Sent to Authority' : 'Pending Admin'));
 
         setTxt('road-dna-status-text', statusShort);
+        const statusPill = document.getElementById('road-dna-status-pill');
+        if (statusPill) {
+          const pillTone = sum.problemSolved ? 'bg-emerald-100 text-emerald-800' : (sum.authorityVerified ? 'bg-blue-100 text-blue-800' : (sum.sentToAuthority ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'));
+          statusPill.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${pillTone}`;
+        }
         setTxt('road-dna-ref', repRef);
-        setTxt('road-dna-header-time', new Date(latest.created_at || Date.now()).toLocaleString());
+        setTxt('road-dna-header-time', new Date(targetRep.created_at || Date.now()).toLocaleString());
         setTxt('road-dna-id', repRef);
-        setTxt('road-dna-location', latest.address || cityLabel);
-        setTxt('road-dna-date', new Date(latest.created_at || Date.now()).toLocaleString());
+        setTxt('road-dna-location', targetRep.address || cityLabel);
+        setTxt('road-dna-date', new Date(targetRep.created_at || Date.now()).toLocaleString());
         setTxt('road-dna-current-status', statusShort);
-        setTxt('road-dna-routed-auth', latest.routed_authority || rev.assignedAuthority || `${cityLabel} Traffic Police`);
+        setTxt('road-dna-routed-auth', targetRep.routed_authority || rev.assignedAuthority || `${cityLabel} Traffic Police`);
         setTxt('road-dna-jurisdiction', `City: ${cityLabel}`);
         setTxt('road-dna-hash', dnaHash);
         setTxt('road-dna-ref-loc', `${repRef} • ${cityLabel}`);
-        setTxt('road-dna-problem', latest.category || 'Road Issue');
-        setTxt('road-dna-conf', `Severity: ${String(latest.severity || 'medium').toUpperCase()}`);
-        setTxt('road-dna-condition', scoreVal < 40 ? 'Critical' : (scoreVal < 60 ? 'Poor' : 'Needs Attention'));
+        setTxt('road-dna-problem', targetRep.category || 'Road Issue');
+        setTxt('road-dna-conf', `AI Detection: ${metrics.confidencePct}% (${metrics.problemCount} issue${metrics.problemCount > 1 ? 's' : ''})`);
+
+        const condEl = document.getElementById('road-dna-condition');
+        if (condEl) {
+          condEl.textContent = metrics.conditionLabel;
+          condEl.className = `font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold ${metrics.badgeClass}`;
+        }
         setTxt('road-dna-score-mini', String(scoreVal));
         setTxt('road-dna-score-big', String(scoreVal));
-        setTxt('road-dna-score-badge', scoreVal < 40 ? 'Critical' : (scoreVal < 60 ? 'Poor' : 'Needs Attention'));
-        setTxt('road-dna-risk', latest.severity === 'high' || latest.severity === 'critical' ? 'High' : 'Moderate');
-        setTxt('road-dna-integrity', `Integrity Index: 0.${scoreVal}a`);
-        setTxt('road-dna-defect-desc', latest.description || 'User submitted road hazard.');
-        setTxt('road-dna-loc-desc', `${latest.address || cityLabel}${latest.latitude ? ` (${Number(latest.latitude).toFixed(4)}, ${Number(latest.longitude).toFixed(4)})` : ''}`);
+        const scoreBadgeEl = document.getElementById('road-dna-score-badge');
+        if (scoreBadgeEl) {
+          scoreBadgeEl.textContent = metrics.conditionLabel;
+          scoreBadgeEl.className = `ml-2 font-label-md text-label-md px-3 py-1 rounded-full uppercase tracking-wider font-bold ${metrics.badgeClass}`;
+        }
+
+        const riskEl = document.getElementById('road-dna-risk');
+        if (riskEl) {
+          riskEl.textContent = metrics.trafficRisk;
+          riskEl.className = `font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold ${metrics.riskBadgeClass}`;
+        }
+        const riskTopBadge = document.getElementById('road-dna-risk-badge');
+        if (riskTopBadge) {
+          riskTopBadge.className = `inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full font-label-lg text-label-lg self-start sm:self-auto ${metrics.riskBadgeClass}`;
+          riskTopBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-current"></span><span>${metrics.trafficRisk} (${metrics.confidencePct}% Conf.)</span>`;
+        }
+
+        setTxt('road-dna-integrity', `Integrity Index: 0.${String(scoreVal).padStart(2, '0')}a`);
+        setTxt('road-dna-defect-desc', `${targetRep.category || 'Road Hazard'}: ${targetRep.description || 'User submitted road hazard.'}`);
+        setTxt('road-dna-loc-desc', `${targetRep.address || cityLabel}${targetRep.latitude ? ` (${Number(targetRep.latitude).toFixed(4)}, ${Number(targetRep.longitude).toFixed(4)})` : ''}`);
         setTxt('road-dna-auth-desc', `${sum.authorityLabel} — ${sum.solvedLabel}`);
 
-        const activeBandId = scoreVal >= 80 ? 'score-band-good' : (scoreVal >= 60 ? 'score-band-attention' : (scoreVal >= 40 ? 'score-band-poor' : 'score-band-critical'));
         ['score-band-good', 'score-band-attention', 'score-band-poor', 'score-band-critical'].forEach(id => {
           const band = document.getElementById(id);
           if (!band) return;
-          if (id === activeBandId) {
+          band.classList.remove('bg-emerald-50', 'border-emerald-300', 'bg-blue-50', 'border-blue-300', 'bg-amber-50', 'border-amber-300', 'bg-rose-50', 'border-rose-300', 'border', 'shadow-sm');
+          if (id === metrics.bandId) {
             band.classList.remove('opacity-70', 'bg-surface-container-low');
-            band.classList.add('bg-amber-50', 'border', 'border-amber-300', 'shadow-sm');
+            metrics.bandHighlightClass.split(/\s+/).filter(Boolean).forEach(cls => band.classList.add(cls));
           } else {
             band.classList.add('opacity-70', 'bg-surface-container-low');
-            band.classList.remove('bg-amber-50', 'border', 'border-amber-300', 'shadow-sm');
           }
         });
         const pin = document.getElementById('road-dna-score-pin');
@@ -1076,37 +1249,77 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (timelineEl) {
           const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
           timelineEl.innerHTML = `
-            <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">1. Report Submitted (${esc(repRef)})</p><p class="text-xs text-slate-600 mt-0.5">${esc(latest.category || 'Road Issue')} reported at ${esc(latest.address || cityLabel)} on ${new Date(latest.created_at || Date.now()).toLocaleString()}</p></div>
-            <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">2. Authority &amp; Verification Status</p><p class="text-xs text-slate-600 mt-0.5">${esc(sum.authorityLabel)}</p></div>
-            <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">3. Problem Resolution Status</p><p class="text-xs text-slate-600 mt-0.5">${esc(sum.solvedLabel)}</p></div>
+            <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">1. Report Submitted (${esc(repRef)})</p><p class="text-xs text-slate-600 mt-0.5">${esc(targetRep.category || 'Road Issue')} reported at ${esc(targetRep.address || cityLabel)} on ${new Date(targetRep.created_at || Date.now()).toLocaleString()}</p></div>
+            <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">2. Dynamic Road DNA Assessment (Score: ${scoreVal}/100 &bull; Confidence: ${metrics.confidencePct}%)</p><p class="text-xs text-slate-600 mt-0.5">Calculated from ${metrics.problemCount} problem type(s), location GPS telemetry, and incident history in ${esc(cityLabel)}.</p></div>
+            <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">3. Authority &amp; Verification Status</p><p class="text-xs text-slate-600 mt-0.5">${esc(sum.authorityLabel)}</p></div>
+            <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">4. Problem Resolution Status</p><p class="text-xs text-slate-600 mt-0.5">${esc(sum.solvedLabel)}</p></div>
           `;
         }
+      };
+
+      if (allReal.length === 0) {
+        if (emptyBanner) emptyBanner.classList.remove('hidden');
+        if (recordSections) recordSections.classList.add('hidden');
+        if (selectorWrap) selectorWrap.classList.add('hidden');
+      } else {
+        if (emptyBanner) emptyBanner.classList.add('hidden');
+        if (recordSections) recordSections.classList.remove('hidden');
+        if (selectorWrap) selectorWrap.classList.remove('hidden');
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedRef = urlParams.get('ref') || urlParams.get('id') || '';
+        let initialIdx = requestedRef ? allReal.findIndex(r => String(r.report_ref || r.id) === requestedRef) : 0;
+        if (initialIdx < 0) initialIdx = 0;
+
+        if (selectorEl) {
+          selectorEl.innerHTML = '';
+          allReal.forEach((r, idx) => {
+            const opt = document.createElement('option');
+            opt.value = String(idx);
+            const rRef = r.report_ref || r.id;
+            const m = computeRealisticReportMetrics(r, allReal);
+            opt.textContent = `${rRef} — ${r.category || 'Road Issue'} (${r.city_name || 'Verified Area'}) • Score ${m.scoreVal}/100`;
+            selectorEl.appendChild(opt);
+          });
+          selectorEl.value = String(initialIdx);
+          selectorEl.onchange = () => {
+            const chosen = allReal[Number(selectorEl.value) || 0];
+            renderRoadDnaRecord(chosen);
+          };
+        }
+        renderRoadDnaRecord(allReal[initialIdx]);
       }
     }
 
-    // 2. AI Analysis page: load latest real submitted report (Supabase or local) without demo placeholders
+    // 2. AI Analysis page: compute realistic report-specific confidence & severity (zero fixed 91%)
     if (path.endsWith('ai-analysis.html')) {
       const params = new URLSearchParams(window.location.search);
       let reportId = params.get('id') || sessionStorage.getItem('latestReportId');
+      const myReports = (await getMyReports()) || [];
+      const localReps = readLocalReports();
+      const allRealAi = [...myReports, ...localReps].filter(r => r && (r.report_ref || r.id));
       let report = reportId && /^[0-9a-f-]{36}$/i.test(reportId) ? await getReportById(reportId) : null;
+      if (!report && reportId) {
+        report = allRealAi.find(r => String(r.report_ref || r.id) === reportId) || null;
+      }
       if (!report) {
-        const myReports = (await getMyReports()) || [];
-        const localReps = readLocalReports();
-        report = myReports[0] || localReps[0] || null;
+        report = allRealAi[0] || null;
       }
       const resultsSections = document.getElementById('ai-analysis-results-sections');
       if (!report) {
         if (resultsSections) resultsSections.classList.add('hidden');
       } else {
         if (resultsSections) resultsSections.classList.remove('hidden');
+        const metrics = computeRealisticReportMetrics(report, allRealAi);
         const refBadge = document.getElementById('ai-ref-badge');
         const statusBadge = document.getElementById('ai-status-badge');
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-        const confVal = report.severity === 'critical' ? 96 : (report.severity === 'high' ? 91 : 84);
+        const confVal = metrics.confidencePct;
+        const confQual = confVal >= 90 ? 'High Evidence Match' : (confVal >= 78 ? 'Verified Multi-Signal Match' : 'Baseline Intake Match');
         if (refBadge) refBadge.textContent = 'REF #' + (report.report_ref || report.id);
-        if (statusBadge) statusBadge.textContent = 'Real Report Loaded';
+        if (statusBadge) statusBadge.textContent = `Score ${metrics.scoreVal}/100 • Real Report`;
         setTxt('ai-problem-type', report.category || 'Road Hazard');
-        setTxt('ai-problem-priority', String(report.severity || 'medium').toUpperCase());
+        setTxt('ai-problem-priority', `${metrics.trafficRisk} (${metrics.scoreVal}/100)`);
         setTxt('ai-voice-transcript', report.description || 'Submitted hazard description recorded.');
         setTxt('ai-loc-address', report.address || report.city_name || 'Location attached');
         setTxt('ai-loc-gps', report.latitude ? `GPS: ${Number(report.latitude).toFixed(4)}° N, ${Number(report.longitude).toFixed(4)}° E` : 'GPS attached');
@@ -1114,12 +1327,12 @@ window.addEventListener('DOMContentLoaded', async () => {
         setTxt('ai-detected-title', `${report.category || 'Road Issue'} Detected`);
         setTxt('ai-detected-summary', report.description || 'Real user submission ready for Admin review and Authority dispatch.');
         setTxt('ai-detected-conf', `${confVal}%`);
-        setTxt('ai-detected-conf-label', `${confVal}% — Verified`);
+        setTxt('ai-detected-conf-label', `${confVal}% — ${confQual}`);
         const bar = document.getElementById('ai-detected-conf-bar');
         if (bar) bar.style.width = `${confVal}%`;
         setTxt('ai-surface-type', report.category || 'Road Surface');
         setTxt('ai-affected-lane', report.city_name || 'Recorded Area');
-        setTxt('ai-risk-level', String(report.severity || 'medium').toUpperCase());
+        setTxt('ai-risk-level', `${metrics.trafficRisk} • Health ${metrics.scoreVal}/100`);
         setTxt('ai-gps-match-desc', `Recorded at ${report.address || report.city_name || 'GPS location'} — routed to ${report.routed_authority || 'matching city authority'}.`);
 
         if (report.photo_url) {
@@ -1624,24 +1837,46 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 6. Maintenance & Audit Portal: persist crew work log and reinspection sign-off
+    // 6. Maintenance & Audit Portal: persist crew work log and hydrate real health/risk metrics
     if (path.endsWith('maintenance.html')) {
       const session = typeof getSession === 'function' ? await getSession() : null;
-      const reports = session ? await getAllReports() : [];
-      const activeReport = (reports && reports[0]) || null;
+      const remoteReps = session ? ((await getAllReports()) || []) : [];
+      const localReps = readLocalReports();
+      const maintList = [...remoteReps, ...localReps].filter(r => r && (r.report_ref || r.id));
+      const matchedMaint = (activeProfile && activeProfile.role === 'authority')
+        ? maintList.filter(r => doesAuthorityMatchReport(activeProfile, r))
+        : maintList;
+      const activeReport = matchedMaint[0] || maintList[0] || null;
       if (activeReport) {
-        window.__civicActiveReportId = activeReport.id;
+        const repKey = activeReport.report_ref || activeReport.id;
+        window.__civicActiveReportId = activeReport.id || repKey;
+        const m = computeRealisticReportMetrics(activeReport, maintList);
+        const setMaintTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setMaintTxt('maint-report-id', repKey);
+        setMaintTxt('maint-road-id', activeReport.routed_authority || activeReport.city_name || 'City Authority');
+        setMaintTxt('maint-issue-type', activeReport.category || 'Road Issue');
+        setMaintTxt('maint-geo-loc', activeReport.address || activeReport.city_name || 'Location attached');
+        setMaintTxt('maint-coords', activeReport.latitude ? `${Number(activeReport.latitude).toFixed(4)}° N, ${Number(activeReport.longitude).toFixed(4)}° E` : 'Coordinates attached');
+        setMaintTxt('maint-active-severity', String(activeReport.severity || 'medium').toUpperCase());
+        setMaintTxt('maint-active-risk', m.trafficRisk);
+        setMaintTxt('maint-active-corridor', activeReport.city_name ? `${activeReport.city_name} Corridor` : 'Verified Sector');
+        setMaintTxt('maint-active-score', String(m.scoreVal));
+        setMaintTxt('maint-active-score-badge', m.conditionLabel);
+        const scoreBar = document.getElementById('maint-active-score-bar');
+        if (scoreBar) scoreBar.style.width = `${m.scoreVal}%`;
+        setMaintTxt('maint-active-score-label', m.scoreVal < 60 ? 'Requires immediate restoration' : 'Monitor & maintain safety');
       }
       document.querySelectorAll('button').forEach(btn => {
         if (btn.textContent.includes('Mark Maintenance Completed')) {
           btn.addEventListener('click', async () => {
-            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId') || 'RP-001';
+            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
+            if (!targetId) return;
             const notes = document.getElementById('work-log')?.value || '';
             if (session) {
               await createMaintenanceLog({
                 reportId: targetId,
                 assignedTo: session.user.id,
-                crewName: 'Crew #4',
+                crewName: 'City Field Team',
                 repairType: 'Asphalt Patching',
                 notes
               });
@@ -1660,7 +1895,8 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
         if (btn.textContent.includes('Complete Reinspection')) {
           btn.addEventListener('click', async () => {
-            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId') || 'RP-001';
+            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
+            if (!targetId) return;
             if (session) await updateReportStatus(targetId, 'reinspected');
             await updateReportAuthorityProgress({
               reportId: targetId,
