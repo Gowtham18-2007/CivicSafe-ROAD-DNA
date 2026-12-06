@@ -164,8 +164,7 @@ const CIVIC_ROLE_ALLOWED_PAGES = {
     'admin.html', 'login.html', 'index.html'
   ],
   authority: [
-    'authority.html', 'maintenance.html', 'my-reports.html', 'report.html',
-    'ai-analysis.html', 'road-dna.html', 'profile.html', 'login.html', 'index.html'
+    'authority.html', 'maintenance.html', 'my-reports.html', 'login.html'
   ],
   citizen: [
     'home.html', 'report.html', 'ai-analysis.html', 'road-dna.html',
@@ -182,14 +181,16 @@ function getAuthorizedAuthorityEmails() {
   }
 }
 
-function resolveEffectiveRole({ email, dbRole, staffVerified, staffRole } = {}) {
+function resolveEffectiveRole({ email, dbRole, staffVerified, staffRole, staffId } = {}) {
   const normEmail = (email || '').toString().trim().toLowerCase();
   if (normEmail && CIVIC_ADMIN_EMAILS.includes(normEmail)) return 'admin';
-  if (dbRole === 'admin') return 'admin';
-  if (staffVerified && staffRole === 'admin') return 'admin';
+  if (dbRole === 'admin' && !staffVerified) return 'admin';
+  const cleanStaffId = (staffId || '').toString().trim().toUpperCase();
+  const registryRecord = cleanStaffId ? CIVIC_STAFF_REGISTRY[cleanStaffId] : null;
+  if (staffVerified && registryRecord && registryRecord.role === 'admin' && staffRole === 'admin') return 'admin';
   if (normEmail && getAuthorizedAuthorityEmails().includes(normEmail)) return 'authority';
-  if (dbRole === 'authority') return 'authority';
-  if (staffVerified && staffRole === 'authority') return 'authority';
+  if (dbRole === 'authority' && !staffVerified) return 'authority';
+  if (staffVerified && registryRecord && registryRecord.role === 'authority' && staffRole === 'authority') return 'authority';
   return 'citizen';
 }
 
@@ -410,7 +411,8 @@ function setActiveLocalLoginProfile(loginData) {
     email: loginData.email !== undefined ? loginData.email : saved.email,
     dbRole: saved.dbRole,
     staffVerified: !!loginData.staffVerified,
-    staffRole: loginData.staffVerified ? loginData.role : null
+    staffRole: loginData.staffVerified ? loginData.role : null,
+    staffId: loginData.id || saved.id
   });
   const merged = {
     id: loginData.id || saved.id || key,
@@ -436,7 +438,8 @@ function getCachedLocalProfile() {
           email: parsed.email,
           dbRole: parsed.dbRole,
           staffVerified: !!parsed.staffVerified,
-          staffRole: parsed.role
+          staffRole: parsed.role,
+          staffId: parsed.id
         });
         return parsed;
       }
@@ -746,6 +749,17 @@ function applyCivicRoleNavigation(role, profile) {
   // 2. Top Header (#civic-topbar) links
   const topbar = document.getElementById('civic-topbar');
   if (topbar) {
+    if (role === 'authority') {
+      const brandLink = topbar.querySelector('a[href="home.html"]');
+      if (brandLink) brandLink.setAttribute('href', 'authority.html');
+      const profBtn = topbar.querySelector('button[onclick*="profile.html"]');
+      if (profBtn) {
+        profBtn.setAttribute('title', 'Sign Out (Authority)');
+        profBtn.onclick = () => {
+          if (confirm('Sign out of Authority Portal?')) civicSignOut();
+        };
+      }
+    }
     topbar.querySelectorAll('nav a').forEach(a => {
       const href = a.getAttribute('href') || '';
       if (isHrefAllowed(href)) {
@@ -782,12 +796,30 @@ function applyCivicRoleNavigation(role, profile) {
 
 async function enforceCivicPageAccess() {
   const page = getCurrentPageFileName();
-  if (page === 'login.html' || page === 'index.html') {
+  if (page === 'login.html') {
     revealCloakedPage();
     return;
   }
 
   const profile = await getUserProfile();
+  if (page === 'index.html') {
+    if (profile) {
+      const preRole = resolveEffectiveRole({
+        email: profile.email,
+        dbRole: profile.dbRole || profile.role,
+        staffVerified: !!profile.staffVerified,
+        staffRole: profile.role,
+        staffId: profile.id
+      });
+      if (preRole === 'authority') {
+        window.location.replace('authority.html');
+        return;
+      }
+    }
+    revealCloakedPage();
+    return;
+  }
+
   if (!profile) {
     window.location.replace('login.html');
     return;
@@ -797,7 +829,8 @@ async function enforceCivicPageAccess() {
     email: profile.email,
     dbRole: profile.dbRole || profile.role,
     staffVerified: !!profile.staffVerified,
-    staffRole: profile.role
+    staffRole: profile.role,
+    staffId: profile.id
   });
   profile.role = role;
 
