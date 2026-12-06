@@ -125,7 +125,7 @@
 <span class="font-label-sm text-label-sm text-secondary font-semibold">Done</span>
 </div>
 <p class="font-label-md text-label-md text-on-surface font-semibold">1. Problem Verified</p>
-<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Oct 22, 09:15</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Pending real report</span>
 </div>
 <!-- Stage 2 -->
 <div class="flex flex-col p-space-sm rounded-lg bg-surface-container-low">
@@ -147,7 +147,7 @@
 <span class="font-label-sm text-label-sm text-secondary font-semibold">Done</span>
 </div>
 <p class="font-label-md text-label-md text-on-surface font-semibold">3. In Progress</p>
-<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Crew #4 Dispatched</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Field Repair Stage</span>
 </div>
 <!-- Stage 4: Focus Highlighted -->
 <div class="flex flex-col p-space-sm rounded-lg bg-primary-fixed shadow-sm">
@@ -193,17 +193,17 @@
 </div>
 <div>
 <div class="flex items-center gap-space-sm">
-<h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">Incident Record RP-001</h2>
-<span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-semibold">
-                High Priority
+<h2 id="maint-record-title" class="font-headline-md text-headline-md text-on-surface tracking-tight">No Active Work Order</h2>
+<span id="maint-priority-pill" class="bg-slate-100 text-slate-600 font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-semibold">
+                Pending
               </span>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">CCMC Field Maintenance / Ward 24</p>
+<p id="maint-ward-subtitle" class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Authority Maintenance Queue</p>
 </div>
 </div>
 <div class="flex items-center gap-space-xs text-on-surface-variant font-label-md text-label-md bg-surface-container-low px-space-md py-1.5 rounded-lg">
 <span class="material-symbols-outlined text-[16px] text-primary">calendar_today</span>
-<span>Logged: Oct 21, 2024</span>
+<span id="maint-logged-date">No Logs Yet</span>
 </div>
 </div>
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md pt-space-xs">
@@ -214,11 +214,11 @@
 <div class="mt-2 space-y-1">
 <div class="flex justify-between font-body-sm text-body-sm">
 <span class="text-on-surface-variant">Report ID:</span>
-<span class="font-label-md text-label-md text-on-surface font-semibold">RP-001</span>
+<span id="maint-report-id" class="font-label-md text-label-md text-on-surface font-semibold">&mdash;</span>
 </div>
 <div class="flex justify-between font-body-sm text-body-sm">
-<span class="text-on-surface-variant">Road ID:</span>
-<span class="font-label-md text-label-md text-on-surface font-semibold">RD-001</span>
+<span class="text-on-surface-variant">City / Authority:</span>
+<span id="maint-road-id" class="font-label-md text-label-md text-on-surface font-semibold">&mdash;</span>
 </div>
 </div>
 </div>
@@ -226,7 +226,7 @@
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Issue Type</span>
 <div class="flex items-center gap-1.5 mt-1">
 <span class="material-symbols-outlined text-[18px] text-tertiary">warning</span>
-<span class="font-label-md text-label-md text-on-surface font-semibold">Pothole (Depression)</span>
+<span id="maint-issue-type" class="font-label-md text-label-md text-on-surface font-semibold">&mdash;</span>
 </div>
 </div>
 </div>
@@ -234,12 +234,12 @@
 <div class="bg-surface-container-low p-space-md rounded-lg flex flex-col justify-between">
 <div>
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Geo Location</span>
-<p class="font-body-md text-body-md text-on-surface font-semibold mt-2">Sample Road, Coimbatore</p>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Intersection Sector 4B, Ward 24</p>
+<p id="maint-geo-loc" class="font-body-md text-body-md text-on-surface font-semibold mt-2">No active incident location</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Awaiting Authority Dispatch</p>
 </div>
 <div class="mt-space-sm pt-space-xs flex items-center gap-1 text-primary font-label-sm text-label-sm">
 <span class="material-symbols-outlined text-[16px]">pin_drop</span>
-<span>11.0168° N, 76.9558° E</span>
+<span id="maint-coords">&mdash;</span>
 </div>
 </div>
 <!-- Column 3 -->
@@ -312,8 +312,8 @@
 <label class="font-label-md text-label-md text-on-surface font-semibold" for="work-log">
               Maintenance Description / Work Log
             </label>
-<textarea class="w-full p-3 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary resize-y" id="work-log" rows="4">Hot mix asphalt patching applied across 1.2m section. Base compaction and surface leveling completed by Road Maintenance Crew #4.</textarea>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Log recorded under Crew Lead: R. Selvam (Crew #4)</span>
+<textarea class="w-full p-3 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary resize-y" id="work-log" placeholder="Enter real repair notes, materials used, and field crew observations..." rows="4"></textarea>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Recorded by signed-in Authority Official</span>
 </div>
 <!-- Completion Date & Time -->
 <div class="flex flex-col gap-1.5">

@@ -757,147 +757,18 @@ function toggleFaq(item) {
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
 <h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">My Recent Reports</h2>
-<span class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant">3 Active</span>
+<span id="home-recent-active-pill" class="px-2 py-0.5 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface-variant">0 Active</span>
 </div>
-<a class="font-label-md text-label-md text-primary hover:text-primary-container flex items-center gap-1 transition-colors" href="#">
+<a class="font-label-md text-label-md text-primary hover:text-primary-container flex items-center gap-1 transition-colors" href="my-reports.html">
 <span>View all</span>
 <span class="material-symbols-outlined text-[16px]">chevron_right</span>
 </a>
 </div>
-<!-- REPORT CARDS LIST -->
-<div class="grid grid-cols-1 gap-3.5 sm:gap-4">
-<!-- Report 1: Pothole (Under Verification) -->
-<div class="group bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer" onclick="openReportModal('R-8291', 'Pothole', 'Sample Road', 'Under Verification', 'Today, 10:45 AM', 'Severe depression on right lane impacting two-wheelers and transit flow. Multiple vehicles slowing down abruptly.', 'pothole', 'pending')">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-<div class="flex items-start sm:items-center gap-3.5 min-w-0">
-<div class="w-12 h-12 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-<span class="material-symbols-outlined text-[24px]">report_problem</span>
-</div>
-<div class="min-w-0 space-y-1">
-<div class="flex items-center gap-2 flex-wrap">
-<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold group-hover:text-primary transition-colors">Pothole</h3>
-<span class="font-label-sm text-label-sm text-outline px-1.5 py-0.5 rounded bg-surface-container">#R-8291</span>
-</div>
-<div class="flex items-center gap-3 text-on-surface-variant font-body-sm text-body-sm flex-wrap">
-<span class="inline-flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px] text-primary">location_on</span>
-                    Sample Road
-                  </span>
-<span class="inline-flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px]">schedule</span>
-                    Today, 10:45 AM
-                  </span>
-<span class="inline-flex items-center gap-1 text-on-surface-variant">
-<span class="material-symbols-outlined text-[16px]">photo_camera</span>
-                    1 Photo
-                  </span>
-</div>
-</div>
-</div>
-<div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm font-semibold">
-<span class="w-2 h-2 rounded-full bg-tertiary-container animate-ping"></span>
-<span>Under Verification</span>
-</span>
-<span class="material-symbols-outlined text-outline group-hover:text-on-surface group-hover:translate-x-0.5 transition-all text-[20px]">arrow_forward_ios</span>
-</div>
-</div>
-<!-- Progress Mini Bar -->
-<div class="mt-4 pt-3.5 flex items-center gap-2">
-<div class="h-1.5 flex-1 rounded-full bg-primary-container"></div>
-<div class="h-1.5 flex-1 rounded-full bg-surface-container-highest"></div>
-<div class="h-1.5 flex-1 rounded-full bg-surface-container-highest"></div>
-<span class="font-label-sm text-label-sm text-on-surface-variant ml-1">Step 1 of 3</span>
-</div>
-</div>
-<!-- Report 2: Waterlogging (Resolved) -->
-<div class="group bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer" onclick="openReportModal('R-8104', 'Waterlogging', 'Main Road', 'Resolved', 'Yesterday, 04:15 PM', 'Water accumulation clearing drainage inlet resolved after municipal sewer clearance operations.', 'water', 'resolved')">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-<div class="flex items-start sm:items-center gap-3.5 min-w-0">
-<div class="w-12 h-12 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-<span class="material-symbols-outlined text-[24px]">water_drop</span>
-</div>
-<div class="min-w-0 space-y-1">
-<div class="flex items-center gap-2 flex-wrap">
-<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold group-hover:text-primary transition-colors">Waterlogging</h3>
-<span class="font-label-sm text-label-sm text-outline px-1.5 py-0.5 rounded bg-surface-container">#R-8104</span>
-</div>
-<div class="flex items-center gap-3 text-on-surface-variant font-body-sm text-body-sm flex-wrap">
-<span class="inline-flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px] text-primary">location_on</span>
-                    Main Road
-                  </span>
-<span class="inline-flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px]">schedule</span>
-                    Yesterday
-                  </span>
-<span class="inline-flex items-center gap-1 text-secondary">
-<span class="material-symbols-outlined text-[16px]">verified</span>
-                    Inspected &amp; Cleared
-                  </span>
-</div>
-</div>
-</div>
-<div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span>Resolved</span>
-</span>
-<span class="material-symbols-outlined text-outline group-hover:text-on-surface group-hover:translate-x-0.5 transition-all text-[20px]">arrow_forward_ios</span>
-</div>
-</div>
-<!-- Progress Completed Bar -->
-<div class="mt-4 pt-3.5 flex items-center gap-2">
-<div class="h-1.5 flex-1 rounded-full bg-secondary"></div>
-<div class="h-1.5 flex-1 rounded-full bg-secondary"></div>
-<div class="h-1.5 flex-1 rounded-full bg-secondary"></div>
-<span class="font-label-sm text-label-sm text-secondary font-semibold ml-1">Complete</span>
-</div>
-</div>
-<!-- Report 3: Damaged Guardrail / Broken Streetlight (In Progress) -->
-<div class="group bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer" onclick="openReportModal('R-7952', 'Damaged Guardrail', '5th Avenue Junction', 'In Progress', '3 days ago', 'Guardrail compromised near turning corner following utility truck incident. Field crew scheduled for replacement.', 'construction', 'progress')">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-<div class="flex items-start sm:items-center gap-3.5 min-w-0">
-<div class="w-12 h-12 rounded-xl bg-surface-container-high text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-<span class="material-symbols-outlined text-[24px]">traffic</span>
-</div>
-<div class="min-w-0 space-y-1">
-<div class="flex items-center gap-2 flex-wrap">
-<h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold group-hover:text-primary transition-colors">Damaged Guardrail</h3>
-<span class="font-label-sm text-label-sm text-outline px-1.5 py-0.5 rounded bg-surface-container">#R-7952</span>
-</div>
-<div class="flex items-center gap-3 text-on-surface-variant font-body-sm text-body-sm flex-wrap">
-<span class="inline-flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px] text-primary">location_on</span>
-                    5th Avenue Junction
-                  </span>
-<span class="inline-flex items-center gap-1">
-<span class="material-symbols-outlined text-[16px]">schedule</span>
-                    3 days ago
-                  </span>
-<span class="inline-flex items-center gap-1 text-primary">
-<span class="material-symbols-outlined text-[16px]">engineering</span>
-                    Crew Dispatched
-                  </span>
-</div>
-</div>
-</div>
-<div class="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto pt-2 sm:pt-0">
-<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm font-semibold">
-<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-<span>In Progress</span>
-</span>
-<span class="material-symbols-outlined text-outline group-hover:text-on-surface group-hover:translate-x-0.5 transition-all text-[20px]">arrow_forward_ios</span>
-</div>
-</div>
-<!-- Progress In Progress Bar -->
-<div class="mt-4 pt-3.5 flex items-center gap-2">
-<div class="h-1.5 flex-1 rounded-full bg-primary"></div>
-<div class="h-1.5 flex-1 rounded-full bg-primary"></div>
-<div class="h-1.5 flex-1 rounded-full bg-surface-container-highest"></div>
-<span class="font-label-sm text-label-sm text-on-surface-variant ml-1">Step 2 of 3</span>
-</div>
-</div>
+<!-- REPORT CARDS LIST (Hydrated from real submissions only) -->
+<div id="home-recent-reports-list" class="grid grid-cols-1 gap-3.5 sm:gap-4">
+  <div class="bg-surface-container-lowest rounded-xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-200">
+    No reports submitted yet. Click <strong>Start Report</strong> above to file your first real complaint.
+  </div>
 </div>
 </div>
 <!-- SAFETY TIP NOTIFICATION BANNER -->

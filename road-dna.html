@@ -92,6 +92,19 @@
 <span>Back to AI Analysis</span>
 </a>
 </div>
+<div id="road-dna-empty-banner" class="bg-blue-50 border border-blue-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+  <div class="flex items-start gap-3">
+    <span class="material-symbols-outlined text-blue-600 text-[24px] shrink-0 mt-0.5">fingerprint</span>
+    <div>
+      <h2 class="text-sm font-bold text-slate-900">Fresh Start &mdash; No Road DNA Record Yet</h2>
+      <p class="text-xs text-slate-600 mt-0.5">All sample/previous records have been cleared. Submit a road complaint to generate a real Road DNA digital signature.</p>
+    </div>
+  </div>
+  <a href="report.html" class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors">
+    <span>Report a Hazard</span>
+    <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+  </a>
+</div>
 <div class="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
 <div class="flex flex-col gap-1.5 max-w-xl">
 <div class="flex items-center gap-2.5">
@@ -99,23 +112,23 @@
 <span class="bg-surface-container text-primary font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider">Road DNA</span>
 </div>
 <p class="text-on-surface-variant font-body-md text-body-md">
-            Digital road profile and structural assessment generated from incident reports and multi-modal analysis.
+            Digital road profile and structural assessment generated from real incident reports.
           </p>
 </div>
 <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 bg-surface-container-low p-3 rounded-lg">
-<div class="flex items-center gap-1.5 bg-tertiary-fixed text-on-tertiary-fixed px-2.5 py-1 rounded-full font-label-sm text-label-sm">
-<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
-<span>Under Verification</span>
+<div id="road-dna-status-pill" class="flex items-center gap-1.5 bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+<span id="road-dna-status-text">No Active Record</span>
 </div>
 <div class="h-4 w-px bg-outline-variant"></div>
 <div class="flex items-center gap-1 text-on-surface-variant font-label-md text-label-md">
 <span class="text-outline">Ref:</span>
-<span class="font-semibold text-on-surface">RD-001</span>
+<span id="road-dna-ref" class="font-semibold text-on-surface">&mdash;</span>
 </div>
 <div class="h-4 w-px bg-outline-variant"></div>
 <div class="flex items-center gap-1 text-on-surface-variant font-label-sm text-label-sm">
 <span class="material-symbols-outlined text-[16px] text-outline">schedule</span>
-<span>Today, 11:22 AM</span>
+<span id="road-dna-header-time">No Submissions Yet</span>
 </div>
 </div>
 </div>
@@ -134,32 +147,31 @@
 </div>
 <div class="space-y-4">
 <div class="flex items-start justify-between py-1">
-<span class="font-body-md text-body-md text-on-surface-variant">Road ID</span>
-<span class="font-label-lg text-label-lg text-on-surface">RD-001</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Road / Report ID</span>
+<span id="road-dna-id" class="font-label-lg text-label-lg text-on-surface">&mdash;</span>
 </div>
 <div class="flex items-start justify-between py-1">
 <span class="font-body-md text-body-md text-on-surface-variant">Location</span>
-<span class="font-label-lg text-label-lg text-on-surface text-right">Sample Road, Coimbatore</span>
+<span id="road-dna-location" class="font-label-lg text-label-lg text-on-surface text-right">No location reported yet</span>
 </div>
 <div class="flex items-start justify-between py-1">
 <span class="font-body-md text-body-md text-on-surface-variant">Report Date</span>
-<span class="font-body-md text-body-md text-on-surface">Today, 11:20 AM</span>
+<span id="road-dna-date" class="font-body-md text-body-md text-on-surface">&mdash;</span>
 </div>
 <div class="flex items-start justify-between py-1">
 <span class="font-body-md text-body-md text-on-surface-variant">Current Status</span>
-<span class="inline-flex items-center gap-1.5 bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm px-2.5 py-0.5 rounded-full">
-<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
-                Under Verification
+<span id="road-dna-current-status" class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-600 font-label-sm text-label-sm px-2.5 py-0.5 rounded-full">
+                No Active Report
               </span>
 </div>
 <div class="flex items-start justify-between py-1">
-<span class="font-body-md text-body-md text-on-surface-variant">Road Type</span>
-<span class="font-body-md text-body-md text-on-surface text-right">Urban Arterial Road<br/><span class="text-on-surface-variant font-body-sm text-body-sm">(2-lane dual carriageway)</span></span>
+<span class="font-body-md text-body-md text-on-surface-variant">City / Authority Match</span>
+<span id="road-dna-routed-auth" class="font-body-md text-body-md text-on-surface text-right">&mdash;</span>
 </div>
 </div>
 </div>
 <div class="mt-6 pt-4 bg-surface-container-low -mx-6 -mb-6 p-4 rounded-b-xl flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
-<span>Jurisdiction: Ward 24, Zone East</span>
+<span id="road-dna-jurisdiction">Jurisdiction: Pending real report</span>
 <span class="material-symbols-outlined text-[18px]">verified</span>
 </div>
 </div>
@@ -171,44 +183,44 @@
 <span class="material-symbols-outlined text-primary text-[22px]">fingerprint</span>
 <h2 class="font-headline-sm text-headline-sm">Road DNA Signature</h2>
 </div>
-<span class="font-label-sm text-label-sm text-primary font-semibold">Active Snapshot</span>
+<span class="font-label-sm text-label-sm text-primary font-semibold">Live Snapshot</span>
 </div>
 <div class="bg-surface-container-low p-3 rounded-lg mb-4 flex items-center justify-between">
 <div class="flex flex-col">
 <span class="font-label-sm text-label-sm text-outline">DNA Hash Identifier</span>
-<span class="font-label-md text-label-md text-on-surface font-mono tracking-wide">DNA-RD001-COIMBATORE</span>
+<span id="road-dna-hash" class="font-label-md text-label-md text-on-surface font-mono tracking-wide">&mdash;</span>
 </div>
 <span class="material-symbols-outlined text-primary text-[20px]">qr_code_2</span>
 </div>
 <div class="space-y-3.5">
 <div class="flex items-start justify-between py-0.5">
-<span class="font-body-md text-body-md text-on-surface-variant">Road ID / Location</span>
-<span class="font-label-md text-label-md text-on-surface text-right">RD-001 • Sample Road</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Report Ref / Location</span>
+<span id="road-dna-ref-loc" class="font-label-md text-label-md text-on-surface text-right">&mdash;</span>
 </div>
 <div class="flex items-start justify-between py-0.5">
 <span class="font-body-md text-body-md text-on-surface-variant">Detected Problems</span>
 <div class="text-right">
-<span class="font-label-md text-label-md text-on-surface">Pothole (0.48m × 0.32m)</span>
-<span class="block text-primary font-label-sm text-label-sm">AI Conf: 94%</span>
+<span id="road-dna-problem" class="font-label-md text-label-md text-on-surface">&mdash;</span>
+<span id="road-dna-conf" class="block text-primary font-label-sm text-label-sm"></span>
 </div>
 </div>
 <div class="flex items-start justify-between py-0.5">
 <span class="font-body-md text-body-md text-on-surface-variant">Road Condition</span>
-<span class="bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">Poor</span>
+<span id="road-dna-condition" class="bg-slate-100 text-slate-600 font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">&mdash;</span>
 </div>
 <div class="flex items-start justify-between py-0.5">
 <span class="font-body-md text-body-md text-on-surface-variant">Road Health Score</span>
-<span class="font-headline-sm text-headline-sm text-on-surface">52 <span class="text-on-surface-variant font-body-sm text-body-sm">/ 100</span></span>
+<span class="font-headline-sm text-headline-sm text-on-surface"><span id="road-dna-score-mini">&mdash;</span> <span class="text-on-surface-variant font-body-sm text-body-sm">/ 100</span></span>
 </div>
 <div class="flex items-start justify-between py-0.5">
 <span class="font-body-md text-body-md text-on-surface-variant">Traffic Risk</span>
-<span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">High</span>
+<span id="road-dna-risk" class="bg-slate-100 text-slate-600 font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">&mdash;</span>
 </div>
 </div>
 </div>
 <div class="mt-6 pt-4 bg-surface-container-low -mx-6 -mb-6 p-4 rounded-b-xl flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
-<span>Integrity Index: 0.52α</span>
-<span>Validated by Neural Sensor</span>
+<span id="road-dna-integrity">Integrity Index: &mdash;</span>
+<span>Live Sync</span>
 </div>
 </div>
 </div>
@@ -220,9 +232,9 @@
 <p class="text-on-surface-variant font-body-md text-body-md">Computed composite score indicating real-time pavement condition</p>
 </div>
 <div class="flex items-baseline gap-2">
-<span class="text-primary font-display-lg text-display-lg font-bold tracking-tight">52</span>
+<span id="road-dna-score-big" class="text-primary font-display-lg text-display-lg font-bold tracking-tight">&mdash;</span>
 <span class="text-outline font-headline-md text-headline-md">/ 100</span>
-<span class="ml-2 bg-tertiary-fixed text-on-tertiary-fixed font-label-md text-label-md px-3 py-1 rounded-full uppercase tracking-wider">Poor</span>
+<span id="road-dna-score-badge" class="ml-2 bg-slate-100 text-slate-600 font-label-md text-label-md px-3 py-1 rounded-full uppercase tracking-wider">No Data</span>
 </div>
 </div>
 <!-- Linear Category Scale Grid -->
@@ -294,9 +306,9 @@
 <p class="text-on-surface-variant font-body-md text-body-md">Potential risk profile for commuting public &amp; vehicles</p>
 </div>
 </div>
-<div class="inline-flex items-center gap-2 bg-error-container text-on-error-container px-3.5 py-1.5 rounded-full font-label-lg text-label-lg self-start sm:self-auto">
-<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
-<span>High Risk (Level 3 Warning)</span>
+<div id="road-dna-risk-badge" class="inline-flex items-center gap-2 bg-slate-100 text-slate-600 px-3.5 py-1.5 rounded-full font-label-lg text-label-lg self-start sm:self-auto">
+<span class="w-2 h-2 rounded-full bg-slate-400"></span>
+<span>Awaiting Real Report</span>
 </div>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -306,8 +318,8 @@
 <span class="material-symbols-outlined text-error text-[20px]">tire_repair</span>
 <h3>Road Defect</h3>
 </div>
-<p class="text-on-surface-variant font-body-md text-body-md leading-relaxed">
-            Deep asphalt pothole in active right driving lane posing wheel damage and abrupt suspension hazard.
+<p id="road-dna-defect-desc" class="text-on-surface-variant font-body-md text-body-md leading-relaxed">
+            No road defect logged yet. Submit a report to populate real defect details.
           </p>
 </div>
 <!-- Risk Factor 2 -->
@@ -316,18 +328,18 @@
 <span class="material-symbols-outlined text-primary text-[20px]">pin_drop</span>
 <h3>Location Profile</h3>
 </div>
-<p class="text-on-surface-variant font-body-md text-body-md leading-relaxed">
-            Critical section near pedestrian crosswalk on arterial corridor (Sample Road, Coimbatore).
+<p id="road-dna-loc-desc" class="text-on-surface-variant font-body-md text-body-md leading-relaxed">
+            City and road location details will appear once a report is filed.
           </p>
 </div>
 <!-- Risk Factor 3 -->
 <div class="bg-surface-container-low p-5 rounded-lg flex flex-col gap-2">
 <div class="flex items-center gap-2 text-on-surface font-headline-sm text-headline-sm">
 <span class="material-symbols-outlined text-tertiary text-[20px]">traffic</span>
-<h3>Traffic Condition</h3>
+<h3>Authority Dispatch</h3>
 </div>
-<p class="text-on-surface-variant font-body-md text-body-md leading-relaxed">
-            Moderate-to-heavy urban daytime traffic flow with frequent two-wheeler and public bus transit.
+<p id="road-dna-auth-desc" class="text-on-surface-variant font-body-md text-body-md leading-relaxed">
+            Matched city authority and verification status will update automatically.
           </p>
 </div>
 </div>
@@ -336,73 +348,10 @@
 <div class="bg-surface-container-lowest rounded-xl p-6 sm:p-8 shadow-sm">
 <div class="pb-6">
 <h2 class="text-on-surface font-headline-md text-headline-md">Road History Timeline</h2>
-<p class="text-on-surface-variant font-body-md text-body-md">Lifecycle verification tracking from incident intake to field resolution</p>
+<p class="text-on-surface-variant font-body-md text-body-md">Lifecycle verification tracking from real incident intake to resolution</p>
 </div>
-<div class="relative pl-6 sm:pl-8 space-y-8 before:absolute before:left-[11px] sm:before:left-[15px] before:top-3 before:bottom-3 before:w-0.5 before:bg-surface-container-high">
-<!-- Step 1: Completed -->
-<div class="relative flex items-start gap-4">
-<div class="absolute -left-[29px] sm:-left-[33px] top-1 w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-on-secondary shadow-sm">
-<span class="material-symbols-outlined text-[16px]">check</span>
-</div>
-<div class="flex flex-col gap-1 w-full bg-surface-container-low p-4 rounded-lg">
-<div class="flex flex-wrap items-center justify-between gap-2">
-<span class="text-on-surface font-headline-sm text-headline-sm">Problem Reported</span>
-<span class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full">Completed</span>
-</div>
-<p class="text-on-surface-variant font-body-md text-body-md">
-              User submitted photo, voice note recording, and precise GPS coordinates.
-            </p>
-<span class="text-outline font-label-sm text-label-sm mt-1">Today, 11:20 AM • Mobile Reporting Intake</span>
-</div>
-</div>
-<!-- Step 2: Completed -->
-<div class="relative flex items-start gap-4">
-<div class="absolute -left-[29px] sm:-left-[33px] top-1 w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-on-secondary shadow-sm">
-<span class="material-symbols-outlined text-[16px]">check</span>
-</div>
-<div class="flex flex-col gap-1 w-full bg-surface-container-low p-4 rounded-lg">
-<div class="flex flex-wrap items-center justify-between gap-2">
-<span class="text-on-surface font-headline-sm text-headline-sm">AI Analysis Completed</span>
-<span class="bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full">Completed</span>
-</div>
-<p class="text-on-surface-variant font-body-md text-body-md">
-              94% detection confidence achieved; hazard severity classified as Grade II Pothole.
-            </p>
-<span class="text-outline font-label-sm text-label-sm mt-1">Today, 11:21 AM • Neural Vision Engine v3.2</span>
-</div>
-</div>
-<!-- Step 3: Active / Completed -->
-<div class="relative flex items-start gap-4">
-<div class="absolute -left-[29px] sm:-left-[33px] top-1 w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-sm">
-<span class="material-symbols-outlined text-[16px]">done_all</span>
-</div>
-<div class="flex flex-col gap-1 w-full bg-primary-fixed/30 p-4 rounded-lg">
-<div class="flex flex-wrap items-center justify-between gap-2">
-<span class="text-on-surface font-headline-sm text-headline-sm">Road DNA Created</span>
-<span class="bg-primary text-on-primary font-label-sm text-label-sm px-2 py-0.5 rounded-full">Active Record</span>
-</div>
-<p class="text-on-surface font-body-md text-body-md">
-              Digital road record generated and health score computed at 52/100. Record signed cryptographically.
-            </p>
-<span class="text-primary font-label-sm text-label-sm mt-1 font-mono">Today, 11:22 AM • DNA-RD001-COIMBATORE</span>
-</div>
-</div>
-<!-- Step 4: Dispatched / In Progress -->
-<div class="relative flex items-start gap-4">
-<div class="absolute -left-[29px] sm:-left-[33px] top-1 w-6 h-6 rounded-full bg-tertiary-container flex items-center justify-center text-on-tertiary shadow-sm">
-<span class="material-symbols-outlined text-[14px]">sync</span>
-</div>
-<div class="flex flex-col gap-1 w-full bg-surface-container-low p-4 rounded-lg">
-<div class="flex flex-wrap items-center justify-between gap-2">
-<span class="text-on-surface font-headline-sm text-headline-sm">Sent for Authority Verification</span>
-<span class="bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded-full">Dispatched</span>
-</div>
-<p class="text-on-surface-variant font-body-md text-body-md">
-              Transmitted to Coimbatore City Municipal Corporation (CCMC) / Road Maintenance Division for on-site dispatch.
-            </p>
-<span class="text-outline font-label-sm text-label-sm mt-1">Pending Field Officer Assignment</span>
-</div>
-</div>
+<div id="road-dna-timeline-list" class="relative pl-6 sm:pl-8 space-y-6">
+  <div class="bg-surface-container-low rounded-xl p-5 text-center text-xs text-slate-500">No history events yet. Submit a road report to create a live Road DNA timeline.</div>
 </div>
 </div>
 <!-- Section 5: Next Step & Authority Dispatch CTA -->
