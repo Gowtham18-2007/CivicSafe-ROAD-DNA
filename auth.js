@@ -144,13 +144,19 @@ async function civicVerifyPhoneOtp(phone, token) {
   }
 }
 
-const CIVIC_ADMIN_EMAILS = [
+// Single Application Owner (App Controller & Monitoring — NOT an official/government staff employee)
+const CIVIC_OWNER_EMAILS = [
   'gowthambit18@gmail.com',
   'gowthamkolandasamy.cs25@bitsathy.ac.in'
 ];
 
-const CIVIC_STAFF_REGISTRY = {
-  'ADM-GOWTHAM-01': { pin: '948732', role: 'admin', department: 'Central App Control', full_name: 'Gowtham K (System Admin)', ward: 'Central Municipal Control Room' },
+const CIVIC_OWNER_CREDENTIALS = {
+  'OWNER-GOWTHAM': { pin: '948732', role: 'admin', full_name: 'Gowtham K (App Owner & Admin)', ward: 'Application Owner Control' },
+  'ADM-GOWTHAM-01': { pin: '948732', role: 'admin', full_name: 'Gowtham K (App Owner & Admin)', ward: 'Application Owner Control' }
+};
+
+// Authority Officials ONLY (Government, Municipal, Highways & Police employees — strictly separate from Admin)
+const CIVIC_AUTHORITY_REGISTRY = {
   'POL-CBE-01': { pin: '240824', role: 'authority', department: 'Police Department', full_name: 'Inspector R. Kumar (Traffic Police)', ward: 'Coimbatore City Traffic & Road Safety Police' },
   'GOV-AUTH-01': { pin: '240824', role: 'authority', department: 'Government Road Authority', full_name: 'Er. S. Karthik (Govt. Official)', ward: 'Municipal & Highways Dept, Coimbatore' },
   'AUTH-CBE-01': { pin: '240824', role: 'authority', department: 'Municipal Authority', full_name: 'Officer J. Miller', ward: 'Ward 24, East Zone, Coimbatore' },
@@ -158,14 +164,17 @@ const CIVIC_STAFF_REGISTRY = {
 };
 
 const CIVIC_ROLE_ALLOWED_PAGES = {
+  // Application Owner: access to all screens to inspect and operate the entire application
   admin: [
     'home.html', 'report.html', 'ai-analysis.html', 'road-dna.html',
     'authority.html', 'maintenance.html', 'my-reports.html', 'profile.html',
     'admin.html', 'login.html', 'index.html'
   ],
+  // Authority Officials: strictly limited to authority-related pages ONLY
   authority: [
-    'authority.html', 'maintenance.html', 'my-reports.html', 'login.html'
+    'authority.html', 'maintenance.html', 'login.html'
   ],
+  // Citizen / Users: unchanged
   citizen: [
     'home.html', 'report.html', 'ai-analysis.html', 'road-dna.html',
     'my-reports.html', 'profile.html', 'login.html', 'index.html'
@@ -183,15 +192,22 @@ function getAuthorizedAuthorityEmails() {
 
 function resolveEffectiveRole({ email, dbRole, staffVerified, staffRole, staffId } = {}) {
   const normEmail = (email || '').toString().trim().toLowerCase();
-  if (normEmail && CIVIC_ADMIN_EMAILS.includes(normEmail)) return 'admin';
-  if (dbRole === 'admin' && !staffVerified) return 'admin';
   const cleanStaffId = (staffId || '').toString().trim().toUpperCase();
-  const registryRecord = cleanStaffId ? CIVIC_STAFF_REGISTRY[cleanStaffId] : null;
-  if (staffVerified && registryRecord && registryRecord.role === 'admin' && staffRole === 'admin') return 'admin';
+
+  // Only the single Application Owner holds the 'admin' role
+  if (normEmail && CIVIC_OWNER_EMAILS.includes(normEmail)) return 'admin';
+  if (staffVerified && staffRole === 'admin' && cleanIdIn(cleanStaffId, CIVIC_OWNER_CREDENTIALS)) return 'admin';
+
+  // Authority Officials (Government / Municipal / Police employees)
   if (normEmail && getAuthorizedAuthorityEmails().includes(normEmail)) return 'authority';
   if (dbRole === 'authority' && !staffVerified) return 'authority';
-  if (staffVerified && registryRecord && registryRecord.role === 'authority' && staffRole === 'authority') return 'authority';
+  if (staffVerified && staffRole === 'authority' && cleanIdIn(cleanStaffId, CIVIC_AUTHORITY_REGISTRY)) return 'authority';
+
   return 'citizen';
+}
+
+function cleanIdIn(id, registry) {
+  return Boolean(id && Object.prototype.hasOwnProperty.call(registry, id));
 }
 
 /**
@@ -205,32 +221,7 @@ function getPortalRouteForRole(role) {
 
 let _civicStaffSwitchInProgress = false;
 
-/**
- * Authenticate Official Staff (Authority: Police/Govt) or Admin with verified ID & Security PIN
- */
-async function civicStaffLogin(rawStaffId, rawPin, expectedRole) {
-  const idClean = (rawStaffId || '').toString().trim().toUpperCase();
-  const pinClean = (rawPin || '').toString().trim();
-  const record = CIVIC_STAFF_REGISTRY[idClean];
-  if (!record || record.pin !== pinClean) {
-    return { success: false, message: 'Invalid Official ID or Security PIN.' };
-  }
-
-  if (expectedRole && expectedRole !== record.role) {
-    if (expectedRole === 'authority' && record.role === 'admin') {
-      return {
-        success: false,
-        message: `${idClean} is a System Admin ID. Switch to the Admin tab or use an Authority ID (e.g. POL-CBE-01, GOV-AUTH-01, AUTH-CBE-01).`
-      };
-    }
-    if (expectedRole === 'admin' && record.role === 'authority') {
-      return {
-        success: false,
-        message: `${idClean} is an Authority Official ID. Switch to the Authority (Police / Govt) tab to open the Authority Portal.`
-      };
-    }
-  }
-
+async function _finalizeVerifiedPortalLogin(idClean, record) {
   _civicStaffSwitchInProgress = true;
   try {
     try { localStorage.removeItem('civic_oauth_just_signed_in'); } catch {}
@@ -238,7 +229,7 @@ async function civicStaffLogin(rawStaffId, rawPin, expectedRole) {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) await supabase.auth.signOut();
     } catch {}
-    // Wait one tick so any async SIGNED_OUT event settles before writing the new staff profile
+    // Wait one tick so any async SIGNED_OUT event settles before writing the verified session
     await new Promise(r => setTimeout(r, 30));
 
     const staffProfile = writeSavedProfile({
@@ -267,6 +258,54 @@ async function civicStaffLogin(rawStaffId, rawPin, expectedRole) {
   } finally {
     setTimeout(() => { _civicStaffSwitchInProgress = false; }, 150);
   }
+}
+
+/**
+ * Authenticate Authority Official ONLY (Police / Government / Municipal employees)
+ */
+async function civicAuthorityLogin(rawAuthorityId, rawPin) {
+  const idClean = (rawAuthorityId || '').toString().trim().toUpperCase();
+  const pinClean = (rawPin || '').toString().trim();
+  if (!idClean || !pinClean) {
+    return { success: false, message: 'Access denied: please enter a valid Authority Official ID and PIN.' };
+  }
+  if (cleanIdIn(idClean, CIVIC_OWNER_CREDENTIALS)) {
+    return { success: false, message: 'Access denied: Owner/Admin credentials are not valid in the Authority Portal.' };
+  }
+  const record = CIVIC_AUTHORITY_REGISTRY[idClean];
+  if (!record || record.pin !== pinClean) {
+    return { success: false, message: 'Access denied: Invalid Authority Official ID or Security PIN.' };
+  }
+  return _finalizeVerifiedPortalLogin(idClean, record);
+}
+
+/**
+ * Authenticate Single Application Owner / Admin ONLY (Not a Government/Authority official)
+ */
+async function civicAdminOwnerLogin(rawOwnerId, rawPin) {
+  const idClean = (rawOwnerId || '').toString().trim().toUpperCase();
+  const pinClean = (rawPin || '').toString().trim();
+  if (!idClean || !pinClean) {
+    return { success: false, message: 'Access denied: please enter the Application Owner ID and Security PIN.' };
+  }
+  if (cleanIdIn(idClean, CIVIC_AUTHORITY_REGISTRY)) {
+    return { success: false, message: 'Access denied: Authority IDs cannot log into the Application Owner console.' };
+  }
+  const record = CIVIC_OWNER_CREDENTIALS[idClean];
+  if (!record || record.pin !== pinClean) {
+    return { success: false, message: 'Access denied: Invalid Application Owner ID or Security PIN.' };
+  }
+  return _finalizeVerifiedPortalLogin(idClean, record);
+}
+
+/**
+ * Strictly route legacy/unified calls to separate Authority vs Owner logins
+ */
+async function civicStaffLogin(rawId, rawPin, expectedRole) {
+  if (expectedRole === 'admin') {
+    return civicAdminOwnerLogin(rawId, rawPin);
+  }
+  return civicAuthorityLogin(rawId, rawPin);
 }
 
 /**
@@ -677,7 +716,7 @@ function applyCivicRoleNavigation(role, profile) {
   // 1. Sidebar (#civic-nav-panel)
   const navPanel = document.getElementById('civic-nav-panel');
   if (navPanel) {
-    // Persona switcher 3-button grid: ONLY visible to Admin
+    // Persona switcher 3-button grid: ONLY visible to App Owner (Admin)
     const personaLinks = navPanel.querySelectorAll('div.grid.grid-cols-3 a');
     if (personaLinks.length === 3) {
       const personaBox = personaLinks[0].closest('div.grid.grid-cols-3');
@@ -685,6 +724,8 @@ function applyCivicRoleNavigation(role, profile) {
         if (role === 'admin') {
           personaBox.classList.remove('hidden');
           personaLinks.forEach(a => a.classList.remove('hidden'));
+        } else if (role === 'authority') {
+          personaBox.remove();
         } else {
           personaBox.classList.add('hidden');
           personaLinks.forEach(a => a.classList.add('hidden'));
@@ -695,24 +736,28 @@ function applyCivicRoleNavigation(role, profile) {
     // Update Active Persona label
     const displayName = (profile && (profile.full_name || profile.email || profile.phone)) || 'Member';
     const firstName = String(displayName).split(/\s+/)[0] || displayName;
-    const roleLabel = role === 'admin' ? 'Admin' : (role === 'authority' ? 'Authority' : 'Citizen');
+    const roleLabel = role === 'admin' ? 'App Owner' : (role === 'authority' ? 'Authority' : 'Citizen');
     navPanel.querySelectorAll('span.text-blue-600.font-bold').forEach(sp => {
       sp.textContent = `${roleLabel} (${firstName})`;
     });
 
-    // Filter sidebar screen links and renumber cleanly
+    // Filter sidebar screen links and renumber cleanly (remove unauthorized links for Authority)
     let visibleNum = 1;
     navPanel.querySelectorAll('a[href$=".html"]').forEach(a => {
       if (a.closest('div.grid.grid-cols-3')) return;
       const href = a.getAttribute('href') || '';
-      if (isHrefAllowed(href)) {
+      const cleanHref = href.split('#')[0].split('?')[0].trim().toLowerCase();
+      const showForRole = role === 'authority'
+        ? (cleanHref === 'authority.html' || cleanHref === 'maintenance.html')
+        : isHrefAllowed(href);
+
+      if (showForRole) {
         a.classList.remove('hidden');
-        if (role === 'authority' && href.toLowerCase() === 'my-reports.html') {
-          const labelSpan = a.querySelector('span.flex-1');
-          if (labelSpan) labelSpan.textContent = 'All User Reports';
-        }
+        a.style.display = '';
         const badge = a.querySelector('span.w-6.h-6');
         if (badge) badge.textContent = String(visibleNum++);
+      } else if (role === 'authority') {
+        a.remove();
       } else {
         a.classList.add('hidden');
       }
@@ -720,15 +765,21 @@ function applyCivicRoleNavigation(role, profile) {
 
     // Update "All 10 Screens" heading for non-admins
     navPanel.querySelectorAll('span').forEach(sp => {
-      if (sp.textContent.trim() === 'All 10 Screens' && role !== 'admin') {
-        sp.textContent = role === 'authority' ? 'Authority Screens' : 'Citizen Menu';
+      const txt = sp.textContent.trim();
+      if (txt === 'All 10 Screens' && role !== 'admin') {
+        sp.textContent = role === 'authority' ? 'Authority Portal' : 'Citizen Menu';
+      }
+      if (txt === '1-Click Jump' && role === 'authority') {
+        sp.textContent = 'Official Only';
       }
     });
 
-    // Hide Master SPA index.html footer row for non-admins & inject Sign Out button
+    // Hide/remove Master SPA index.html footer row for non-admins & inject Sign Out button
     const masterLink = navPanel.querySelector('a[href="index.html"]');
     if (masterLink && masterLink.parentElement) {
-      if (role !== 'admin') {
+      if (role === 'authority') {
+        masterLink.parentElement.remove();
+      } else if (role !== 'admin') {
         masterLink.parentElement.classList.add('hidden');
       } else {
         masterLink.parentElement.classList.remove('hidden');
@@ -762,33 +813,44 @@ function applyCivicRoleNavigation(role, profile) {
     }
     topbar.querySelectorAll('nav a').forEach(a => {
       const href = a.getAttribute('href') || '';
-      if (isHrefAllowed(href)) {
+      const cleanHref = href.split('#')[0].split('?')[0].trim().toLowerCase();
+      const showInTopbar = role === 'authority'
+        ? (cleanHref === 'authority.html' || cleanHref === 'maintenance.html')
+        : isHrefAllowed(href);
+      if (showInTopbar) {
         a.classList.remove('hidden');
-        if (role === 'authority' && href.toLowerCase() === 'my-reports.html') {
-          const sp = a.querySelector('span:last-child');
-          if (sp) sp.textContent = 'User Reports';
-        }
+        a.style.display = '';
+      } else if (role === 'authority') {
+        a.remove();
       } else {
         a.classList.add('hidden');
       }
     });
   }
 
-  // 3. Footer links & Portals column
+  // 3. Footer links & columns
   document.querySelectorAll('footer a').forEach(a => {
     const href = a.getAttribute('href') || '';
+    const cleanHref = href.split('#')[0].split('?')[0].trim().toLowerCase();
     const li = a.closest('li') || a;
-    if (isHrefAllowed(href)) {
+    const showInFooter = role === 'authority'
+      ? (cleanHref === 'authority.html' || cleanHref === 'maintenance.html')
+      : isHrefAllowed(href);
+    if (showInFooter) {
       li.classList.remove('hidden');
+      li.style.display = '';
+    } else if (role === 'authority') {
+      li.remove();
     } else {
       li.classList.add('hidden');
     }
   });
   document.querySelectorAll('footer > div:first-child > div').forEach(col => {
     const heading = col.querySelector('p.font-semibold');
-    if (heading && heading.textContent.trim() === 'Portals') {
-      const visibleItems = col.querySelectorAll('li:not(.hidden)');
-      if (visibleItems.length === 0) col.classList.add('hidden');
+    const ul = col.querySelector('ul');
+    if (heading && ul) {
+      const remaining = ul.querySelectorAll('li:not(.hidden)');
+      if (remaining.length === 0) col.classList.add('hidden');
       else col.classList.remove('hidden');
     }
   });

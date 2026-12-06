@@ -214,11 +214,24 @@
       <div class="bg-white rounded-2xl shadow-sm p-5">
         <div class="flex items-center justify-between mb-4">
           <div>
-            <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">ID: RP-001</span>
-            <h2 class="text-base font-bold text-slate-900 mt-1">Pothole — Sample Road, Coimbatore</h2>
-            <p class="text-xs text-slate-400 mt-0.5">Reported today at 11:20 AM</p>
+            <span id="detail-badge-id" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">ID: RP-001</span>
+            <h2 id="detail-title" class="text-base font-bold text-slate-900 mt-1">Pothole &mdash; Sample Road, Coimbatore</h2>
+            <p id="detail-time" class="text-xs text-slate-400 mt-0.5">Reported today at 11:20 AM &bull; Reporter: Citizen #C-1042</p>
           </div>
-          <span class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">🔴 High Urgency</span>
+          <span id="detail-urgency" class="bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">&#128308; High Urgency</span>
+        </div>
+
+        <!-- Report Reference Summary (Always Visible for Authority Reference) -->
+        <div id="auth-report-ref-box" class="mb-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Citizen Report Reference Details</span>
+            <span id="detail-ref-score" class="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Road Score: 52/100</span>
+          </div>
+          <p id="detail-ref-desc" class="text-xs text-slate-700 italic">"Deep pothole on the northbound right lane, right before the crosswalk."</p>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-1">
+            <span id="detail-ref-loc"><strong>Location:</strong> Sample Road, Coimbatore (Ward 24)</span>
+            <span id="detail-ref-admin-note" class="text-emerald-700 font-semibold">Admin Verified &rarr; Dispatched for inspection</span>
+          </div>
         </div>
 
         <!-- Photo + Description -->
@@ -445,13 +458,67 @@
 </div>
 
 <script>
+const DEFAULT_AUTHORITY_REPORT_DETAILS = {
+  'RP-001': {
+    title: 'Pothole — Sample Road, Coimbatore',
+    meta: 'Reported today at 11:20 AM • Reporter: Citizen #C-1042',
+    urgency: 'High Urgency',
+    score: 'Road Score: 52/100',
+    desc: '"Deep pothole on the northbound right lane, right before the crosswalk."',
+    loc: 'Sample Road, Coimbatore (Ward 24)',
+    adminNote: 'Admin Verified → Dispatched for inspection'
+  },
+  'RP-002': {
+    title: 'Damaged Road Edge — Cross-Cut Road, Gandhipuram',
+    meta: 'Reported yesterday • Reporter: Citizen #C-1180',
+    urgency: 'Medium Urgency',
+    score: 'Road Score: 64/100',
+    desc: '"Broken asphalt shoulder near bus stop causing two-wheeler skids."',
+    loc: 'Cross-Cut Road, Gandhipuram',
+    adminNote: 'Admin Verified → Repair crew assigned'
+  },
+  'RP-003': {
+    title: 'Waterlogging — Avinashi Road Junction',
+    meta: 'Reported 2 days ago • Reporter: Citizen #C-0944',
+    urgency: 'High Urgency',
+    score: 'Road Score: 44/100',
+    desc: '"Blocked storm drain flooding the junction after light rain."',
+    loc: 'Avinashi Road Junction',
+    adminNote: 'Admin Verified → Drainage team & reinspection ready'
+  }
+};
+
+window.__authorityDynamicReportsMap = {};
+
 function selectReport(id, el) {
   document.querySelectorAll('[data-id]').forEach(c => {
     c.classList.remove('border-blue-500', 'border-2');
     c.classList.add('border', 'border-slate-200');
   });
-  el.classList.remove('border', 'border-slate-200');
-  el.classList.add('border-2', 'border-blue-500');
+  if (el) {
+    el.classList.remove('border', 'border-slate-200');
+    el.classList.add('border-2', 'border-blue-500');
+  }
+  const d = window.__authorityDynamicReportsMap[id] || DEFAULT_AUTHORITY_REPORT_DETAILS[id];
+  if (d) {
+    const idEl = document.getElementById('detail-badge-id');
+    const tEl = document.getElementById('detail-title');
+    const timeEl = document.getElementById('detail-time');
+    const urgEl = document.getElementById('detail-urgency');
+    const scoreEl = document.getElementById('detail-ref-score');
+    const descEl = document.getElementById('detail-ref-desc');
+    const locEl = document.getElementById('detail-ref-loc');
+    const noteEl = document.getElementById('detail-ref-admin-note');
+    if (idEl) idEl.textContent = 'ID: ' + id;
+    if (tEl) tEl.textContent = d.title;
+    if (timeEl) timeEl.textContent = d.meta;
+    if (urgEl) urgEl.textContent = d.urgency;
+    if (scoreEl) scoreEl.textContent = d.score;
+    if (descEl) descEl.textContent = d.desc;
+    if (locEl) locEl.innerHTML = '<strong>Location:</strong> ' + d.loc;
+    if (noteEl) noteEl.textContent = d.adminNote;
+  }
+  window.__civicActiveReportId = id;
 }
 
 function handleVerify() {
@@ -503,6 +570,15 @@ function renderAuthorityApprovedQueue(items) {
 
   listEl.innerHTML = extraApproved.map(r => {
     const repRef = r.report_ref || r.id;
+    window.__authorityDynamicReportsMap[repRef] = {
+      title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
+      meta: `Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}${r.profiles?.email ? ' (' + r.profiles.email + ')' : ''}`,
+      urgency: (r.severity ? String(r.severity).toUpperCase() : 'HIGH') + ' Priority',
+      score: r.ai_note || 'Admin Approved',
+      desc: `"${r.description || 'Submitted via CivicSafe Citizen Portal'}"`,
+      loc: r.address || 'Location attached',
+      adminNote: r.review?.adminThought || 'Approved by Admin for authority action'
+    };
     return `
       <div class="bg-white rounded-2xl shadow-sm border border-emerald-300 cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
         <div class="flex items-center justify-between">
