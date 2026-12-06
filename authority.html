@@ -521,24 +521,50 @@ function selectReport(id, el) {
   window.__civicActiveReportId = id;
 }
 
-function handleVerify() {
+async function handleVerify() {
   document.getElementById('verified-msg').classList.remove('hidden');
   const btn = document.getElementById('btn-verify');
   btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Confirmed!';
   btn.classList.replace('bg-blue-600', 'bg-green-600');
   btn.disabled = true;
+  const targetId = window.__civicActiveReportId || 'RP-001';
+  if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
+    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    await window.civicDb.updateReportAuthorityProgress({
+      reportId: targetId,
+      reportRef: targetId,
+      authorityVerified: true,
+      authorityStatus: 'verified',
+      problemSolved: false,
+      authorityNote: 'Verified on site by Authority Official — repair crew scheduled.',
+      actorName: (profile && profile.full_name) || 'Authority Official'
+    });
+  }
 }
 
-function handleReject() {
+async function handleReject() {
   if (confirm('Are you sure you want to reject this complaint?')) {
     const btn = document.getElementById('btn-reject');
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">cancel</span> Rejected';
     btn.classList.add('bg-red-100', 'text-red-700');
     btn.disabled = true;
+    const targetId = window.__civicActiveReportId || 'RP-001';
+    if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
+      const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+      await window.civicDb.updateReportAuthorityProgress({
+        reportId: targetId,
+        reportRef: targetId,
+        authorityVerified: false,
+        authorityStatus: 'rejected_by_authority',
+        problemSolved: false,
+        authorityNote: 'Reviewed by Authority Official — rejected after inspection.',
+        actorName: (profile && profile.full_name) || 'Authority Official'
+      });
+    }
   }
 }
 
-function handleClose() {
+async function handleClose() {
   const btn = document.getElementById('btn-close');
   btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">done_all</span> Complaint Closed Successfully!';
   btn.classList.replace('bg-green-600', 'bg-slate-400');
@@ -547,6 +573,19 @@ function handleClose() {
   if (nextBtn) {
     nextBtn.classList.remove('hidden');
     nextBtn.classList.add('flex');
+  }
+  const targetId = window.__civicActiveReportId || 'RP-001';
+  if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
+    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    await window.civicDb.updateReportAuthorityProgress({
+      reportId: targetId,
+      reportRef: targetId,
+      authorityVerified: true,
+      authorityStatus: 'closed',
+      problemSolved: true,
+      authorityNote: 'Road hazard repaired and problem solved — verified & closed by Authority.',
+      actorName: (profile && profile.full_name) || 'Authority Official'
+    });
   }
 }
 

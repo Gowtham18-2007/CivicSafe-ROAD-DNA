@@ -154,6 +154,23 @@
       </div>
     </div>
 
+    <!-- User-Only Authority Verification & Problem Solved Status Space -->
+    <section id="user-only-authority-status-space" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-blue-50/70 to-emerald-50/40">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span class="material-symbols-outlined text-blue-600 text-[18px]">fact_check</span>
+            <span>Report Authority Verification &amp; Problem Solved Status</span>
+          </h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Live communication: (1) Sent to Authority &amp; Verified or Not, and (2) Problem Solved or Not</p>
+        </div>
+        <span class="text-[10px] font-bold text-blue-700 bg-white border border-blue-200 px-2.5 py-1 rounded-full">User Tracking Space</span>
+      </div>
+      <div id="user-only-status-cards" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="text-xs text-slate-400 py-2">Loading status...</div>
+      </div>
+    </section>
+
     <!-- Filter Bar -->
     <div class="bg-white border border-slate-100 rounded-2xl px-4 py-3 flex flex-wrap items-center gap-2.5 shadow-sm">
       <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Filter:</span>
@@ -510,16 +527,22 @@ function syncDemoTicketReviewState() {
     rpCard.dataset.status = 'rejected';
     box.className = 'bg-red-50 border border-red-200 rounded-2xl p-3.5';
     titleEl.className = 'text-[11px] font-bold text-red-700 flex items-center gap-1';
-    titleEl.innerHTML = '<span class="material-symbols-outlined text-[15px]">gpp_bad</span>Rejected by Admin (Fake)';
+    titleEl.innerHTML = '<span class="material-symbols-outlined text-[15px]">gpp_bad</span>Not Sent to Authority (Rejected by Admin)';
     thoughtEl.className = 'text-xs text-red-800';
-    thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"`;
+    thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"<br/><span class="text-[11px] font-bold text-red-700">Problem Status: Not Applicable (Rejected)</span>`;
   } else if (rev.adminStatus === 'approved') {
-    rpCard.dataset.status = 'approved';
+    rpCard.dataset.status = rev.problemSolved ? 'resolved' : 'approved';
     box.className = 'bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5';
     titleEl.className = 'text-[11px] font-bold text-emerald-800 flex items-center gap-1';
-    titleEl.innerHTML = '<span class="material-symbols-outlined text-[15px]">verified</span>Admin Approved &rarr; Sent to Authorities';
+    const authVerifiedMsg = rev.authorityVerified
+      ? 'Sent to Authority &amp; Verified by Authority'
+      : 'Sent to Authority &mdash; Awaiting Authority Verification';
+    const solvedMsg = rev.problemSolved
+      ? 'Problem Solved (Issue Fixed &amp; Resolved)'
+      : 'Not Solved Yet (Repair Pending / In Progress)';
+    titleEl.innerHTML = `<span class="material-symbols-outlined text-[15px]">verified</span>${authVerifiedMsg}`;
     thoughtEl.className = 'text-xs text-emerald-900';
-    thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"`;
+    thoughtEl.innerHTML = `<strong>Problem Solved Status:</strong> ${solvedMsg}<br/><strong>Note:</strong> "${esc(rev.authorityNote || rev.adminThought)}"`;
   }
 }
 

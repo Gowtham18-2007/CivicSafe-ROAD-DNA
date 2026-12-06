@@ -180,41 +180,71 @@ function getDefaultDemoSeedReports() {
   ];
 }
 
+function enrichReviewBooleans(entry, fallbackStatus) {
+  const st = String(fallbackStatus || '').toLowerCase();
+  const aSt = String((entry && entry.authorityStatus) || '').toLowerCase();
+  const sentToAuthority = !!(entry && entry.adminStatus === 'approved');
+  const authorityVerified = Boolean(
+    sentToAuthority && (
+      (entry && entry.authorityVerified === true) ||
+      ['verified', 'in_progress', 'repaired', 'reinspected', 'closed'].includes(aSt) ||
+      ['in_progress', 'repaired', 'reinspected', 'closed'].includes(st)
+    )
+  );
+  const problemSolved = Boolean(
+    (entry && entry.problemSolved === true) ||
+    ['repaired', 'reinspected', 'closed'].includes(aSt) ||
+    ['repaired', 'reinspected', 'closed'].includes(st)
+  );
+  return {
+    ...entry,
+    sentToAuthority,
+    authorityVerified,
+    problemSolved
+  };
+}
+
 function getReportReviewState(reportIdOrRef, fallbackStatus) {
   const map = readReviewsMap();
   const key = (reportIdOrRef || '').toString().trim();
   const entry = map[key] || map[key.toUpperCase()] || null;
-  if (entry) return entry;
+  if (entry) return enrichReviewBooleans(entry, fallbackStatus);
 
   const st = (fallbackStatus || 'submitted').toLowerCase();
   if (st === 'rejected') {
-    return {
+    return enrichReviewBooleans({
       adminStatus: 'rejected',
       adminThought: 'Marked as fake or invalid by Admin moderation.',
       authorityStatus: 'blocked_fake',
       assignedAuthority: 'Not forwarded (Rejected)',
+      authorityVerified: false,
+      problemSolved: false,
       reviewedBy: 'Admin',
       reviewedAt: null
-    };
+    }, st);
   }
   if (['ai_reviewed', 'assigned', 'in_progress', 'repaired', 'reinspected', 'closed'].includes(st)) {
-    return {
+    return enrichReviewBooleans({
       adminStatus: 'approved',
       adminThought: 'Approved by Admin and forwarded to Municipal Authority for field verification.',
       authorityStatus: st === 'assigned' || st === 'ai_reviewed' ? 'awaiting_verification' : st,
       assignedAuthority: 'Coimbatore Road Authority (Ward 24)',
+      authorityVerified: ['in_progress', 'repaired', 'reinspected', 'closed'].includes(st),
+      problemSolved: ['repaired', 'reinspected', 'closed'].includes(st),
       reviewedBy: 'Admin',
       reviewedAt: null
-    };
+    }, st);
   }
-  return {
+  return enrichReviewBooleans({
     adminStatus: 'pending',
     adminThought: 'Awaiting Admin review to confirm authenticity before sending to Authorities for verification.',
     authorityStatus: 'not_sent',
     assignedAuthority: 'Pending Admin Screening',
+    authorityVerified: false,
+    problemSolved: false,
     reviewedBy: null,
     reviewedAt: null
-  };
+  }, st);
 }
 
 function saveLocalReportRecord(report) {
@@ -565,6 +595,8 @@ async function reviewReportByAdmin(opts = {}) {
     adminThought: cleanThought,
     assignedAuthority: authorityName,
     authorityStatus: normalizedDecision === 'approved' ? 'awaiting_verification' : 'blocked_fake',
+    authorityVerified: false,
+    problemSolved: false,
     reviewedBy: reviewerName || 'Admin',
     reviewedAt: new Date().toISOString()
   };
@@ -612,6 +644,110 @@ async function reviewReportByAdmin(opts = {}) {
   }
 
   return { success: true, review: reviewRecord };
+}
+
+/**
+ * Persist Authority verification & problem resolution status so User pages reflect live progress
+ */
+async function updateReportAuthorityProgress(opts = {}) {
+  const {
+    reportId,
+    reportRef,
+    authorityVerified,
+    authorityStatus,
+    problemSolved,
+    authorityNote,
+    actorName
+  } = opts || {};
+
+  const targetRef = String(reportRef || reportId || '').trim();
+  if (!targetRef) return { success: false, message: 'Missing report identifier.' };
+
+  const prev = getReportReviewState(targetRef, 'assigned');
+  const updated = {
+    ...prev,
+    reportId: prev.reportId || reportId || targetRef,
+    reportRef: prev.reportRef || reportRef || targetRef,
+    adminStatus: prev.adminStatus === 'rejected' ? 'rejected' : 'approved',
+    authorityStatus: authorityStatus || (problemSolved ? 'closed' : (authorityVerified ? 'verified' : prev.authorityStatus)),
+    authorityVerified: typeof authorityVerified === 'boolean' ? authorityVerified : !!prev.authorityVerified,
+    problemSolved: typeof problemSolved === 'boolean' ? problemSolved : !!prev.problemSolved,
+    authorityNote: (authorityNote || '').trim() || prev.authorityNote || '',
+    authorityUpdatedBy: actorName || 'Authority Official',
+    authorityUpdatedAt: new Date().toISOString()
+  };
+
+  const map = readReviewsMap();
+  if (updated.reportId) map[String(updated.reportId)] = updated;
+  if (updated.reportRef) {
+    map[String(updated.reportRef)] = updated;
+    map[String(updated.reportRef).toUpperCase()] = updated;
+  }
+  writeReviewsMap(map);
+
+  const nextDbStatus = updated.problemSolved
+    ? (updated.authorityStatus === 'repaired' || updated.authorityStatus === 'reinspected' ? updated.authorityStatus : 'closed')
+    : (updated.authorityVerified ? 'in_progress' : (updated.authorityStatus === 'rejected_by_authority' ? 'rejected' : 'assigned'));
+
+  const localList = readLocalReports();
+  let changed = false;
+  localList.forEach(item => {
+    if (
+      (updated.reportId && String(item.id) === String(updated.reportId)) ||
+      (updated.reportRef && String(item.report_ref) === String(updated.reportRef))
+    ) {
+      item.status = nextDbStatus;
+      changed = true;
+    }
+  });
+  if (changed) writeLocalReports(localList);
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(updated.reportId || ''));
+  if (isUuid && typeof supabase !== 'undefined') {
+    try {
+      await updateReportStatus(updated.reportId, nextDbStatus);
+    } catch {}
+  }
+
+  document.dispatchEvent(new CustomEvent('civic:my-reports-updated', { detail: updated }));
+  return { success: true, review: updated };
+}
+
+function getUserReportStatusSummary(report) {
+  const rev = getReportReviewState(report.report_ref || report.id, report.status);
+  const isRejectedByAdmin = rev.adminStatus === 'rejected' || String(report.status || '').toLowerCase() === 'rejected';
+  const sentToAuthority = !isRejectedByAdmin && rev.sentToAuthority;
+  const authorityVerified = !isRejectedByAdmin && rev.authorityVerified;
+  const problemSolved = !isRejectedByAdmin && rev.problemSolved;
+
+  let authorityLabel = 'Not Sent to Authority (Pending Admin Review)';
+  let authorityTone = 'amber';
+  if (isRejectedByAdmin) {
+    authorityLabel = 'Not Sent to Authority (Rejected by Admin)';
+    authorityTone = 'red';
+  } else if (sentToAuthority && authorityVerified) {
+    authorityLabel = `Sent to Authority & Verified (${rev.assignedAuthority || 'Authority Official'})`;
+    authorityTone = 'emerald';
+  } else if (sentToAuthority) {
+    authorityLabel = `Sent to Authority (${rev.assignedAuthority || 'Authority Official'}) — Pending Verification`;
+    authorityTone = 'blue';
+  }
+
+  let solvedLabel = problemSolved
+    ? 'Problem Solved (Issue Fixed & Resolved)'
+    : (isRejectedByAdmin ? 'Not Applicable (Rejected)' : 'Not Solved Yet (Pending / Under Repair)');
+  let solvedTone = problemSolved ? 'emerald' : (isRejectedByAdmin ? 'red' : 'amber');
+
+  return {
+    sentToAuthority,
+    authorityVerified,
+    problemSolved,
+    authorityLabel,
+    authorityTone,
+    solvedLabel,
+    solvedTone,
+    review: rev
+  };
 }
 
 async function getModerationQueueReports() {
@@ -700,6 +836,8 @@ window.civicDb = {
   getDashboardStats,
   submitReportFeedback,
   reviewReportByAdmin,
+  updateReportAuthorityProgress,
+  getUserReportStatusSummary,
   getReportReviewState,
   getModerationQueueReports,
   saveLocalReportRecord,
@@ -782,9 +920,11 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 3. Home & My Reports pages: sync live dashboard stats & Admin review status
+    // 3. Home & My Reports pages: sync live dashboard stats, Admin review & User-only Status Space
     if (path.endsWith('home.html') || path.endsWith('my-reports.html')) {
       const session = typeof getSession === 'function' ? await getSession() : null;
+      const isCitizenUser = !activeProfile || activeProfile.role === 'citizen';
+
       if (session) {
         const stats = await getDashboardStats();
         if (stats && path.endsWith('home.html')) {
@@ -804,7 +944,85 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
+      // Load user's reports for the User-Only Report & Authority Status Space
+      const userReportsList = [];
+      try {
+        const remoteMy = session ? ((await getMyReports()) || []) : [];
+        const localReps = readLocalReports();
+        const demoSample = [
+          { id: 'RP-001', report_ref: 'RP-001', category: 'Pothole on Road Surface', address: 'Sample Road, Near Junction 4, Coimbatore', status: 'assigned' },
+          { id: 'RP-002', report_ref: 'RP-002', category: 'Damaged Drainage Cover', address: '12th Cross Street, Gandhipuram', status: 'closed' }
+        ];
+        const seen = new Set();
+        [...remoteMy, ...localReps, ...demoSample].forEach(item => {
+          if (!item) return;
+          const k = String(item.report_ref || item.id || '');
+          if (!k || seen.has(k)) return;
+          seen.add(k);
+          userReportsList.push(item);
+        });
+      } catch {}
+
+      const buildUserStatusSpaceHtml = (items) => {
+        const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const toneClasses = {
+          emerald: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+          blue: 'bg-blue-50 border-blue-200 text-blue-800',
+          amber: 'bg-amber-50 border-amber-200 text-amber-800',
+          red: 'bg-rose-50 border-rose-200 text-rose-800'
+        };
+        return items.slice(0, 6).map(rep => {
+          const sum = getUserReportStatusSummary(rep);
+          const refLabel = rep.report_ref || rep.id || 'RP';
+          return `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-800">${esc(refLabel)}</span>
+                  <span class="text-xs font-bold text-slate-900 truncate">${esc(rep.category || 'Road Hazard')}</span>
+                </div>
+                <span class="text-[11px] text-slate-500 truncate">${esc(rep.address || 'Location attached')}</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="border rounded-xl px-3 py-2 ${toneClasses[sum.authorityTone]}">
+                  <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Sent to Authority &amp; Verified</p>
+                  <p class="text-xs font-bold mt-0.5">${esc(sum.authorityLabel)}</p>
+                </div>
+                <div class="border rounded-xl px-3 py-2 ${toneClasses[sum.solvedTone]}">
+                  <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Problem Solved Status</p>
+                  <p class="text-xs font-bold mt-0.5">${esc(sum.solvedLabel)}</p>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      if (path.endsWith('home.html')) {
+        const homeSection = document.getElementById('user-report-status-space');
+        const homeList = document.getElementById('home-user-status-list');
+        if (homeSection) {
+          if (isCitizenUser) {
+            homeSection.classList.remove('hidden');
+            if (homeList) homeList.innerHTML = buildUserStatusSpaceHtml(userReportsList);
+          } else {
+            homeSection.classList.add('hidden');
+          }
+        }
+      }
+
       if (path.endsWith('my-reports.html')) {
+        const mySection = document.getElementById('user-only-authority-status-space');
+        const myList = document.getElementById('user-only-status-cards');
+        if (mySection) {
+          if (isCitizenUser) {
+            mySection.classList.remove('hidden');
+            if (myList) myList.innerHTML = buildUserStatusSpaceHtml(userReportsList);
+          } else {
+            mySection.classList.add('hidden');
+          }
+        }
+
         const isStaffRole = activeProfile && (activeProfile.role === 'authority' || activeProfile.role === 'admin');
         if (isStaffRole) {
           const h1 = document.querySelector('main h1');
@@ -892,6 +1110,21 @@ window.addEventListener('DOMContentLoaded', async () => {
                     </div>
                     <p class="text-xs text-amber-900"><strong>Admin's Thought:</strong> ${esc(rev.adminThought)}</p>
                     <p class="text-[10px] text-amber-700 mt-1">Once approved by Admin, this report will be forwarded to Authorities for field verification.</p>
+                  </div>`;
+              }
+
+              if (!isStaffRole) {
+                const summary = getUserReportStatusSummary(r);
+                adminCardHtml += `
+                  <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="rounded-xl p-2.5 border ${summary.authorityVerified ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (summary.sentToAuthority ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-amber-50 border-amber-200 text-amber-800')}">
+                      <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Sent to Authority &amp; Verified</p>
+                      <p class="text-xs font-bold mt-0.5">${esc(summary.authorityLabel)}</p>
+                    </div>
+                    <div class="rounded-xl p-2.5 border ${summary.problemSolved ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+                      <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Problem Solved Status</p>
+                      <p class="text-xs font-bold mt-0.5">${esc(summary.solvedLabel)}</p>
+                    </div>
                   </div>`;
               }
 
@@ -1052,18 +1285,17 @@ window.addEventListener('DOMContentLoaded', async () => {
     // 6. Maintenance & Audit Portal: persist crew work log and reinspection sign-off
     if (path.endsWith('maintenance.html')) {
       const session = typeof getSession === 'function' ? await getSession() : null;
-      if (session) {
-        const reports = await getAllReports();
-        const activeReport = (reports && reports[0]) || null;
-        if (activeReport) {
-          window.__civicActiveReportId = activeReport.id;
-        }
-        document.querySelectorAll('button').forEach(btn => {
-          if (btn.textContent.includes('Mark Maintenance Completed')) {
-            btn.addEventListener('click', async () => {
-              const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
-              if (!targetId) return;
-              const notes = document.getElementById('work-log')?.value || '';
+      const reports = session ? await getAllReports() : [];
+      const activeReport = (reports && reports[0]) || null;
+      if (activeReport) {
+        window.__civicActiveReportId = activeReport.id;
+      }
+      document.querySelectorAll('button').forEach(btn => {
+        if (btn.textContent.includes('Mark Maintenance Completed')) {
+          btn.addEventListener('click', async () => {
+            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId') || 'RP-001';
+            const notes = document.getElementById('work-log')?.value || '';
+            if (session) {
               await createMaintenanceLog({
                 reportId: targetId,
                 assignedTo: session.user.id,
@@ -1072,17 +1304,34 @@ window.addEventListener('DOMContentLoaded', async () => {
                 notes
               });
               await updateReportStatus(targetId, 'repaired');
+            }
+            await updateReportAuthorityProgress({
+              reportId: targetId,
+              reportRef: targetId,
+              authorityVerified: true,
+              authorityStatus: 'repaired',
+              problemSolved: true,
+              authorityNote: notes || 'Maintenance completed by Authority crew — problem solved.',
+              actorName: (activeProfile && activeProfile.full_name) || 'Authority Official'
             });
-          }
-          if (btn.textContent.includes('Complete Reinspection')) {
-            btn.addEventListener('click', async () => {
-              const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
-              if (!targetId) return;
-              await updateReportStatus(targetId, 'reinspected');
+          });
+        }
+        if (btn.textContent.includes('Complete Reinspection')) {
+          btn.addEventListener('click', async () => {
+            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId') || 'RP-001';
+            if (session) await updateReportStatus(targetId, 'reinspected');
+            await updateReportAuthorityProgress({
+              reportId: targetId,
+              reportRef: targetId,
+              authorityVerified: true,
+              authorityStatus: 'reinspected',
+              problemSolved: true,
+              authorityNote: 'Post-repair reinspection passed — problem solved.',
+              actorName: (activeProfile && activeProfile.full_name) || 'Authority Official'
             });
-          }
-        });
-      }
+          });
+        }
+      });
     }
 
     // 7. Admin Console: load queue & profiles and persist team assignment
