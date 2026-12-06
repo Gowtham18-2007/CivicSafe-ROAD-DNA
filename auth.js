@@ -144,15 +144,14 @@ async function civicVerifyPhoneOtp(phone, token) {
   }
 }
 
-// Single Application Owner (App Controller & Monitoring — NOT an official/government staff employee)
-const CIVIC_OWNER_EMAILS = [
+// Single Application Admin (App Controller & Monitoring — NOT an official/government staff employee)
+const CIVIC_ADMIN_EMAILS = [
   'gowthambit18@gmail.com',
   'gowthamkolandasamy.cs25@bitsathy.ac.in'
 ];
 
-const CIVIC_OWNER_CREDENTIALS = {
-  'OWNER-GOWTHAM': { pin: '948732', role: 'admin', full_name: 'Gowtham K (App Owner & Admin)', ward: 'Application Owner Control' },
-  'ADM-GOWTHAM-01': { pin: '948732', role: 'admin', full_name: 'Gowtham K (App Owner & Admin)', ward: 'Application Owner Control' }
+const CIVIC_ADMIN_CREDENTIALS = {
+  'ADM-GOWTHAM-01': { pin: '948732', role: 'admin', full_name: 'Gowtham K (Admin)', ward: 'Admin Control Center' }
 };
 
 // Authority Officials ONLY (Government, Municipal, Highways & Police employees — strictly separate from Admin)
@@ -164,7 +163,7 @@ const CIVIC_AUTHORITY_REGISTRY = {
 };
 
 const CIVIC_ROLE_ALLOWED_PAGES = {
-  // Application Owner: access to all screens to inspect and operate the entire application
+  // Admin: access to all screens to inspect and manage the entire application
   admin: [
     'home.html', 'report.html', 'ai-analysis.html', 'road-dna.html',
     'authority.html', 'maintenance.html', 'my-reports.html', 'profile.html',
@@ -194,9 +193,9 @@ function resolveEffectiveRole({ email, dbRole, staffVerified, staffRole, staffId
   const normEmail = (email || '').toString().trim().toLowerCase();
   const cleanStaffId = (staffId || '').toString().trim().toUpperCase();
 
-  // Only the single Application Owner holds the 'admin' role
-  if (normEmail && CIVIC_OWNER_EMAILS.includes(normEmail)) return 'admin';
-  if (staffVerified && staffRole === 'admin' && cleanIdIn(cleanStaffId, CIVIC_OWNER_CREDENTIALS)) return 'admin';
+  // Only the single Admin holds the 'admin' role
+  if (normEmail && CIVIC_ADMIN_EMAILS.includes(normEmail)) return 'admin';
+  if (staffVerified && staffRole === 'admin' && cleanIdIn(cleanStaffId, CIVIC_ADMIN_CREDENTIALS)) return 'admin';
 
   // Authority Officials (Government / Municipal / Police employees)
   if (normEmail && getAuthorizedAuthorityEmails().includes(normEmail)) return 'authority';
@@ -269,8 +268,8 @@ async function civicAuthorityLogin(rawAuthorityId, rawPin) {
   if (!idClean || !pinClean) {
     return { success: false, message: 'Access denied: please enter a valid Authority Official ID and PIN.' };
   }
-  if (cleanIdIn(idClean, CIVIC_OWNER_CREDENTIALS)) {
-    return { success: false, message: 'Access denied: Owner/Admin credentials are not valid in the Authority Portal.' };
+  if (cleanIdIn(idClean, CIVIC_ADMIN_CREDENTIALS)) {
+    return { success: false, message: 'Access denied: Admin credentials are not valid in the Authority Portal.' };
   }
   const record = CIVIC_AUTHORITY_REGISTRY[idClean];
   if (!record || record.pin !== pinClean) {
@@ -280,30 +279,30 @@ async function civicAuthorityLogin(rawAuthorityId, rawPin) {
 }
 
 /**
- * Authenticate Single Application Owner / Admin ONLY (Not a Government/Authority official)
+ * Authenticate Single Admin ONLY (Not a Government/Authority official)
  */
-async function civicAdminOwnerLogin(rawOwnerId, rawPin) {
-  const idClean = (rawOwnerId || '').toString().trim().toUpperCase();
+async function civicAdminLogin(rawAdminId, rawPin) {
+  const idClean = (rawAdminId || '').toString().trim().toUpperCase();
   const pinClean = (rawPin || '').toString().trim();
   if (!idClean || !pinClean) {
-    return { success: false, message: 'Access denied: please enter the Application Owner ID and Security PIN.' };
+    return { success: false, message: 'Access denied: please enter the Admin ID and Security PIN.' };
   }
   if (cleanIdIn(idClean, CIVIC_AUTHORITY_REGISTRY)) {
-    return { success: false, message: 'Access denied: Authority IDs cannot log into the Application Owner console.' };
+    return { success: false, message: 'Access denied: Authority IDs cannot log into the Admin Console.' };
   }
-  const record = CIVIC_OWNER_CREDENTIALS[idClean];
+  const record = CIVIC_ADMIN_CREDENTIALS[idClean];
   if (!record || record.pin !== pinClean) {
-    return { success: false, message: 'Access denied: Invalid Application Owner ID or Security PIN.' };
+    return { success: false, message: 'Access denied: Invalid Admin ID or Security PIN.' };
   }
   return _finalizeVerifiedPortalLogin(idClean, record);
 }
 
 /**
- * Strictly route legacy/unified calls to separate Authority vs Owner logins
+ * Strictly route legacy/unified calls to separate Authority vs Admin logins
  */
 async function civicStaffLogin(rawId, rawPin, expectedRole) {
   if (expectedRole === 'admin') {
-    return civicAdminOwnerLogin(rawId, rawPin);
+    return civicAdminLogin(rawId, rawPin);
   }
   return civicAuthorityLogin(rawId, rawPin);
 }
@@ -716,7 +715,7 @@ function applyCivicRoleNavigation(role, profile) {
   // 1. Sidebar (#civic-nav-panel)
   const navPanel = document.getElementById('civic-nav-panel');
   if (navPanel) {
-    // Persona switcher 3-button grid: ONLY visible to App Owner (Admin)
+    // Persona switcher 3-button grid: ONLY visible to Admin
     const personaLinks = navPanel.querySelectorAll('div.grid.grid-cols-3 a');
     if (personaLinks.length === 3) {
       const personaBox = personaLinks[0].closest('div.grid.grid-cols-3');
@@ -736,7 +735,7 @@ function applyCivicRoleNavigation(role, profile) {
     // Update Active Persona label
     const displayName = (profile && (profile.full_name || profile.email || profile.phone)) || 'Member';
     const firstName = String(displayName).split(/\s+/)[0] || displayName;
-    const roleLabel = role === 'admin' ? 'App Owner' : (role === 'authority' ? 'Authority' : 'Citizen');
+    const roleLabel = role === 'admin' ? 'Admin' : (role === 'authority' ? 'Authority' : 'Citizen');
     navPanel.querySelectorAll('span.text-blue-600.font-bold').forEach(sp => {
       sp.textContent = `${roleLabel} (${firstName})`;
     });
