@@ -118,29 +118,30 @@
 </div>
 <form class="space-y-10" id="road-report-form" onsubmit="event.preventDefault(); handleReportSubmit();">
 <!-- STEP 1: SELECT PROBLEM TYPE -->
-<section class="rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-100 bg-white">
+<section class="rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-100 bg-white" id="step-1-section">
 <div class="flex items-start justify-between gap-4 mb-5">
   <div>
     <div class="flex items-center gap-2.5">
       <span class="flex items-center justify-center w-7 h-7 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-md shadow-blue-500/25">1</span>
-      <h2 class="text-lg font-bold text-slate-900 tracking-tight">Select Problem Type</h2>
+      <h2 class="text-lg font-bold text-slate-900 tracking-tight">Select Problem Type(s)</h2>
     </div>
-    <p class="text-sm text-slate-600 mt-1.5 pl-9">Choose the issue that best describes the road condition</p>
+    <p class="text-sm text-slate-600 mt-1.5 pl-9">Choose <strong>1 to 3</strong> problems that describe the road condition</p>
   </div>
-  <span class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full uppercase tracking-widest shrink-0">Required</span>
+  <span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-widest shrink-0">* Compulsory (1–3)</span>
 </div>
 
 <!-- Selected preview bar -->
-<div id="problem-preview" class="mb-4 pl-0 sm:pl-9 flex items-center gap-2.5 text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 transition-all">
-  <span class="material-symbols-outlined text-[18px] text-blue-600">warning</span>
-  <span id="problem-preview-text">Pothole selected</span>
-  <span class="ml-auto text-[10px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full border border-red-200" id="problem-severity">HIGH PRIORITY</span>
+<div id="problem-preview" class="mb-2 pl-0 sm:pl-9 flex items-center gap-2.5 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 transition-all">
+  <span class="material-symbols-outlined text-[18px] text-amber-600">checklist</span>
+  <span id="problem-preview-text">Selected (0/3) &mdash; Tap 1 to 3 problems below</span>
+  <span class="ml-auto text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full border border-slate-200" id="problem-severity">NOT SELECTED</span>
 </div>
+<p id="problem-limit-msg" class="hidden mb-3 pl-0 sm:pl-9 text-xs font-semibold text-rose-600">Maximum 3 problems can be selected at once. Tap a selected option to remove it first.</p>
 
 <div class="grid grid-cols-3 gap-2.5 sm:gap-3 pl-0 sm:pl-9" id="problem-grid">
 
   <!-- 1: Pothole -->
-  <button class="problem-card selected-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border-2 border-blue-600 bg-orange-50/50 hover:bg-orange-50 shadow-sm relative group active:scale-[0.98]" data-val="Pothole" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="warning" type="button" style="box-shadow: 0 0 0 3px rgba(37,99,235,0.18), 0 2px 8px rgba(37,99,235,0.1);">
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-orange-50/50 hover:bg-orange-50 hover:border-orange-400 hover:-translate-y-0.5 shadow-xs relative group active:scale-[0.98]" data-val="Pothole" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="warning" type="button">
     <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
       <div class="flex items-center justify-between">
         <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-orange-500 text-white shadow-xs">
@@ -303,7 +304,7 @@
 
 </div>
 
-<input type="hidden" id="problem-type-value" name="problemType" value="Pothole">
+<input type="hidden" id="problem-type-value" name="problemType" value="">
 
 <style>
   .problem-card { cursor: pointer; }
@@ -313,57 +314,116 @@
 
 <script>
 (function() {
+  const MAX_PROBLEMS = 3;
   const cards = document.querySelectorAll('#problem-grid .problem-card');
+  const previewBox = document.getElementById('problem-preview');
   const preview = document.getElementById('problem-preview-text');
   const sevBadge = document.getElementById('problem-severity');
   const hiddenInput = document.getElementById('problem-type-value');
   const previewIcon = document.querySelector('#problem-preview .material-symbols-outlined');
+  const limitMsg = document.getElementById('problem-limit-msg');
   const summaryProblemType = document.getElementById('summary-problem-type');
   const pinHazardTitle = document.getElementById('pin-hazard-title');
+  const selectedList = [];
+  const sevRank = { 'CRITICAL PRIORITY': 3, 'HIGH PRIORITY': 2, 'MEDIUM PRIORITY': 1 };
+
+  function syncProblemUI() {
+    const count = selectedList.length;
+    const joined = selectedList.map(x => x.val).join(', ');
+    if (hiddenInput) hiddenInput.value = joined;
+
+    if (count === 0) {
+      if (previewBox) previewBox.className = 'mb-2 pl-0 sm:pl-9 flex items-center gap-2.5 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 transition-all';
+      if (preview) preview.textContent = 'Selected (0/3) — Tap 1 to 3 problems below';
+      if (previewIcon) { previewIcon.textContent = 'checklist'; previewIcon.className = 'material-symbols-outlined text-[18px] text-amber-600'; }
+      if (sevBadge) {
+        sevBadge.textContent = 'NOT SELECTED';
+        sevBadge.className = 'ml-auto text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full border border-slate-200';
+      }
+      if (summaryProblemType) summaryProblemType.textContent = 'Not selected yet';
+      if (pinHazardTitle) pinHazardTitle.textContent = 'Road Hazard';
+      const leafletTitle = document.getElementById('pin-hazard-title-leaflet');
+      if (leafletTitle) leafletTitle.textContent = 'Road Hazard';
+    } else {
+      let top = selectedList[0];
+      selectedList.forEach(item => {
+        if ((sevRank[item.sev] || 1) > (sevRank[top.sev] || 1)) top = item;
+      });
+      if (previewBox) previewBox.className = 'mb-2 pl-0 sm:pl-9 flex items-center gap-2.5 text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 transition-all';
+      if (preview) preview.textContent = `Selected (${count}/${MAX_PROBLEMS}): ${joined}`;
+      if (previewIcon) { previewIcon.textContent = top.icon || 'warning'; previewIcon.className = 'material-symbols-outlined text-[18px] text-blue-600'; }
+      if (sevBadge) {
+        sevBadge.textContent = top.sev;
+        sevBadge.className = 'ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full border ' + top.sevClass;
+      }
+      if (summaryProblemType) summaryProblemType.textContent = joined;
+      if (pinHazardTitle) pinHazardTitle.textContent = selectedList[0].val + (count > 1 ? ` +${count - 1}` : ' Hazard');
+      const leafletTitle = document.getElementById('pin-hazard-title-leaflet');
+      if (leafletTitle) leafletTitle.textContent = selectedList[0].val + (count > 1 ? ` +${count - 1}` : ' Hazard');
+    }
+
+    if (typeof updateCityAuthorityMatch === 'function') updateCityAuthorityMatch();
+    if (typeof updateReportStepChecklist === 'function') updateReportStepChecklist();
+  }
 
   cards.forEach(card => {
     card.addEventListener('click', function() {
-      cards.forEach(c => {
-        c.classList.remove('selected-card', 'border-blue-600', 'shadow-sm');
-        c.classList.add('border-slate-200/90');
-        c.style.boxShadow = '';
-      });
-
-      this.classList.add('selected-card', 'border-blue-600', 'shadow-sm');
-      this.classList.remove('border-slate-200/90');
-      this.style.boxShadow = '0 0 0 3px rgba(37,99,235,0.18), 0 2px 8px rgba(37,99,235,0.1)';
-
       const val = this.dataset.val;
-      const sev = this.dataset.severity || 'MEDIUM PRIORITY';
-      const sevClass = this.dataset.sevClass || 'bg-yellow-100 text-yellow-700 border-yellow-200';
-      const icon = this.dataset.icon || 'warning';
+      const idx = selectedList.findIndex(x => x.val === val);
+      if (limitMsg) limitMsg.classList.add('hidden');
 
-      if (preview) preview.textContent = val + ' selected';
-      if (hiddenInput) hiddenInput.value = val;
-      if (previewIcon) previewIcon.textContent = icon;
-      if (sevBadge) {
-        sevBadge.textContent = sev;
-        sevBadge.className = 'ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full border ' + sevClass;
+      if (idx >= 0) {
+        selectedList.splice(idx, 1);
+        this.classList.remove('selected-card', 'border-2', 'border-blue-600', 'shadow-sm');
+        this.classList.add('border', 'border-slate-200/90');
+        this.style.boxShadow = '';
+      } else {
+        if (selectedList.length >= MAX_PROBLEMS) {
+          if (limitMsg) limitMsg.classList.remove('hidden');
+          if (previewBox) {
+            previewBox.classList.add('ring-2', 'ring-rose-400');
+            setTimeout(() => previewBox.classList.remove('ring-2', 'ring-rose-400'), 900);
+          }
+          return;
+        }
+        selectedList.push({
+          val,
+          sev: this.dataset.severity || 'MEDIUM PRIORITY',
+          sevClass: this.dataset.sevClass || 'bg-yellow-100 text-yellow-700 border-yellow-200',
+          icon: this.dataset.icon || 'warning'
+        });
+        this.classList.add('selected-card', 'border-2', 'border-blue-600', 'shadow-sm');
+        this.classList.remove('border', 'border-slate-200/90');
+        this.style.boxShadow = '0 0 0 3px rgba(37,99,235,0.18), 0 2px 8px rgba(37,99,235,0.1)';
       }
-      if (summaryProblemType) summaryProblemType.textContent = val;
-      if (pinHazardTitle) pinHazardTitle.textContent = val + ' Hazard';
-      const leafletTitle = document.getElementById('pin-hazard-title-leaflet');
-      if (leafletTitle) leafletTitle.textContent = val + ' Hazard';
+
+      syncProblemUI();
     });
   });
+
+  window.__resetProblemSelection = function() {
+    selectedList.length = 0;
+    cards.forEach(c => {
+      c.classList.remove('selected-card', 'border-2', 'border-blue-600', 'shadow-sm');
+      c.classList.add('border', 'border-slate-200/90');
+      c.style.boxShadow = '';
+    });
+    if (limitMsg) limitMsg.classList.add('hidden');
+    syncProblemUI();
+  };
 })();
 </script>
 </section><!-- STEP 2: EVIDENCE & DESCRIPTION -->
-<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm">
+<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="step-2-section">
 <div class="flex items-start justify-between gap-4 mb-6">
 <div>
 <div class="flex items-center gap-2">
 <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">2</span>
 <h2 class="font-headline-sm text-headline-sm text-on-surface">Add Evidence &amp; Description</h2>
 </div>
-<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Provide image, voice note, or written description (use one or more):</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8"><strong>Description is compulsory.</strong> Road photo and voice note are optional.</p>
 </div>
-<span class="font-label-sm text-label-sm text-secondary bg-secondary-container/30 px-2.5 py-1 rounded-full uppercase tracking-wider">Multi-Modal</span>
+<span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-widest shrink-0">* Description Compulsory</span>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pl-0 sm:pl-8">
 <!-- Evidence A: Image Upload -->
@@ -464,40 +524,59 @@
 <div class="flex items-center justify-between mb-3">
 <span class="font-label-lg text-label-lg text-on-surface flex items-center gap-1.5">
 <span class="material-symbols-outlined text-[18px] text-primary">edit_note</span>
-                  C) Description
+                  C) Description <span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">* Compulsory</span>
                 </span>
 <span class="font-label-sm text-label-sm text-on-surface-variant font-mono" id="char-counter">0/500</span>
 </div>
 <div class="h-44 flex flex-col">
-<textarea class="w-full flex-1 p-3 bg-gradient-to-b from-white to-teal-50/40 ring-1 ring-inset ring-teal-200/80 hover:ring-teal-300 focus:bg-none focus:bg-white rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none focus:ring-2 focus:ring-primary resize-none shadow-[inset_0_1px_2px_rgba(13,148,136,0.05),0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-200" id="problem-desc" oninput="updateCharCount(this); updateCityAuthorityMatch();" placeholder="Describe landmark, severity, lane direction, or specific hazards (e.g., Deep pothole on northbound lane near bus stop)..." rows="5"></textarea>
+<textarea class="w-full flex-1 p-3 bg-gradient-to-b from-white to-teal-50/40 ring-1 ring-inset ring-teal-200/80 hover:ring-teal-300 focus:bg-none focus:bg-white rounded-lg font-body-md text-body-md text-on-surface placeholder:text-outline/70 focus:outline-none focus:ring-2 focus:ring-primary resize-none shadow-[inset_0_1px_2px_rgba(13,148,136,0.05),0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-200" id="problem-desc" oninput="updateCharCount(this); updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" placeholder="Compulsory: describe the road hazard, nearby landmark, or traffic impact (minimum 5 characters)..." required rows="5"></textarea>
 </div>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-3 text-center">Include nearby mile marker or landmark</p>
+<p id="desc-validation-hint" class="font-body-sm text-body-sm text-on-surface-variant mt-3 text-center">Compulsory: minimum 5 characters + nearby landmark</p>
 </div>
 </div>
 </section>
 <!-- STEP 3: LOCATION -->
-<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100">
+<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="step-3-section">
 <div class="flex items-start justify-between gap-4 mb-5">
 <div>
 <div class="flex items-center gap-2">
 <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">3</span>
-<h2 class="font-headline-sm text-headline-sm text-on-surface">Confirm Location</h2>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Search &amp; Verify Area / Location</h2>
 </div>
-<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Accurate GPS coordinates help crews reach the spot without delays</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Search your area/road below and select a matching option to verify the exact location (Compulsory)</p>
 </div>
-<span class="font-label-sm text-label-sm text-primary bg-primary-fixed px-2.5 py-1 rounded-full uppercase tracking-wider">GPS Verified</span>
+<span id="location-verify-badge" class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">* Compulsory</span>
 </div>
 <div class="space-y-4 pl-0 sm:pl-8">
+<div class="flex flex-col sm:flex-row gap-3">
+<div class="relative flex-1">
+<span class="material-symbols-outlined absolute left-3.5 top-3 text-primary text-[20px]">search</span>
+<input class="w-full pl-10 pr-24 py-2.5 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" id="location-input" autocomplete="off" placeholder="Search area, street, or city (e.g., Gandhipuram, RS Puram, Anna Nagar, Erode)..." type="text" value="" oninput="queueAreaSearch(this.value)" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchAreaOptions(this.value, true); }"/>
+<!-- Search Action Button inside Input -->
+<div class="absolute right-2 top-1.5 flex items-center gap-1">
+  <button type="button" onclick="searchAreaOptions(document.getElementById('location-input').value, true)" class="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer" title="Search matching area options">
+    <span class="material-symbols-outlined text-[15px]">search</span>
+    <span class="hidden sm:inline">Search</span>
+  </button>
+</div>
+<!-- Live Area Verification Options Dropdown -->
+<div id="area-search-results" class="hidden mt-1.5 bg-white border border-blue-200 rounded-xl shadow-lg max-h-64 overflow-y-auto divide-y divide-slate-100 z-[1200] relative"></div>
+</div>
+<button class="px-4 py-2.5 rounded-lg bg-surface-container text-primary hover:bg-surface-container-high transition-colors font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm shrink-0 active:scale-95 cursor-pointer h-[44px]" onclick="simulateGPSLookup()" type="button">
+<span class="material-symbols-outlined text-[18px]">my_location</span>
+<span>Use Current Location</span>
+</button>
+</div>
 <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 flex flex-col gap-2">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <label for="city-place-input" class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
       <span class="material-symbols-outlined text-[16px] text-blue-600">location_city</span>
-      <span>City / Place Name (For Accurate Authority Routing)</span>
+      <span>Verified City / Place Name <span class="text-rose-600">*</span> (For Authority Routing)</span>
     </label>
-    <span id="detected-authority-pill" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">Matched Authority: Sathyamangalam Traffic Police</span>
+    <span id="detected-authority-pill" class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Authority: Verify area or city first</span>
   </div>
-  <input id="city-place-input" type="text" list="city-place-suggestions" placeholder="Type city or place name (e.g., Coimbatore, Chennai, Erode, Sathyamangalam, Madurai, Tiruppur)..." oninput="updateCityAuthorityMatch()" onchange="updateCityAuthorityMatch(); if(this.value.trim()) handleLocationSearch(this.value.trim());" class="w-full px-3.5 py-2.5 rounded-lg border border-blue-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+  <input id="city-place-input" type="text" list="city-place-suggestions" placeholder="Auto-fills when you pick an area, or type city/place (e.g., Coimbatore, Chennai, Erode, Madurai)..." oninput="updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onchange="updateCityAuthorityMatch(); if(this.value.trim()) searchAreaOptions(this.value.trim(), false); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" class="w-full px-3.5 py-2.5 rounded-lg border border-blue-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
   <datalist id="city-place-suggestions">
     <option value="Coimbatore">
     <option value="Sathyamangalam">
@@ -510,48 +589,16 @@
     <option value="Pollachi">
     <option value="Bengaluru">
   </datalist>
-  <p class="text-[11px] text-blue-700">If GPS or map location is inaccurate, mentioning your city/place name here ensures your problem reaches that city's official (e.g., Coimbatore &rarr; Coimbatore Traffic Police).</p>
-</div>
-<div class="flex flex-col sm:flex-row gap-3">
-<div class="relative flex-1">
-<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-primary text-[20px]">location_on</span>
-<input class="w-full pl-10 pr-24 py-2.5 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" id="location-input" list="location-suggestions" placeholder="Type city, street, or landmark (e.g., Sathyamangalam, Bhavanisagar, Erode)..." type="text" value="Bhavani Sagar Main Road, Sathyamangalam, Erode District, Tamil Nadu 638401" onchange="handleLocationSearch(this.value)" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); handleLocationSearch(this.value); }"/>
-<!-- Search Action Button inside Input -->
-<div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-  <button type="button" onclick="handleLocationSearch(document.getElementById('location-input').value)" class="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-1 shadow-2xs active:scale-95" title="Search this location on map">
-    <span class="material-symbols-outlined text-[15px]">search</span>
-    <span class="hidden sm:inline">Go</span>
-  </button>
-</div>
-<!-- Auto-suggestions datalist -->
-<datalist id="location-suggestions">
-  <option value="Bhavani Sagar Main Road, Sathyamangalam">
-  <option value="Sathyamangalam Bus Stand, NH-948">
-  <option value="Bannari Amman Institute of Technology (BIT), Sathyamangalam">
-  <option value="Bannari Amman Temple, Sathyamangalam">
-  <option value="Bhavanisagar Dam, Erode District">
-  <option value="Athani Road, Sathyamangalam">
-  <option value="Gobichettipalayam, Erode District">
-  <option value="Erode Junction, Tamil Nadu">
-  <option value="Coimbatore, Tamil Nadu">
-  <option value="Tiruppur, Tamil Nadu">
-</datalist>
-</div>
-<button class="px-4 py-2.5 rounded-lg bg-surface-container text-primary hover:bg-surface-container-high transition-colors font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm shrink-0 active:scale-95" onclick="simulateGPSLookup()" type="button">
-<span class="material-symbols-outlined text-[18px]">my_location</span>
-<span>Use Current Location</span>
-</button>
+  <p id="location-verify-status" class="text-[11px] text-blue-700 font-medium">Search above and click one of the matching area options (or click/drag the map pin) to verify your exact spot.</p>
 </div>
 <!-- GPS Metadata Bar -->
 <div class="flex flex-wrap items-center gap-4 bg-surface-container-low px-4 py-2 rounded-lg text-on-surface-variant font-label-sm text-label-sm" id="gps-status-pill">
 <div class="flex items-center gap-1.5">
-<span class="w-2 h-2 rounded-full bg-secondary"></span>
-<span class="font-mono text-on-surface font-semibold" id="coordinates-label">Lat: 11.5034° N, Long: 77.2441° E</span>
+<span id="gps-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+<span class="font-mono text-on-surface font-semibold" id="coordinates-label">Awaiting verified area or map pin</span>
 </div>
 <span class="text-outline-variant">•</span>
-<span>Accuracy: ± 1.8 meters</span>
-<span class="text-outline-variant">•</span>
-<span class="text-secondary font-medium">Sathyamangalam GPS Telemetry Active</span>
+<span id="gps-accuracy-label">Tap search result, map pin, or GPS</span>
 </div>
 
 <!-- Interactive Google Maps View centered at Sathyamangalam -->
@@ -592,7 +639,7 @@
   <!-- Map Footer Legend -->
   <div class="absolute bottom-2 left-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-800 flex items-center gap-2 shadow-sm border border-slate-200/80 z-[1000]">
     <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
-    <span id="map-sector-badge">Road Sector: NH-948 Bhavani Corridor (Sathyamangalam)</span>
+    <span id="map-sector-badge">Search an area or click map to pin spot</span>
   </div>
 </div>
 </div>
@@ -617,7 +664,7 @@
 <span class="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Problem Classification</span>
 <div class="inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed rounded-lg text-on-primary-fixed font-label-md text-label-md">
 <span class="material-symbols-outlined text-[16px]">warning</span>
-<span id="summary-problem-type">Pothole</span>
+<span id="summary-problem-type">Not selected yet</span>
 </div>
 </div>
 <!-- Summary Item 2 -->
@@ -625,7 +672,7 @@
 <span class="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Timestamp</span>
 <div class="font-body-md text-body-md text-on-surface flex items-center gap-1.5">
 <span class="material-symbols-outlined text-[16px] text-on-surface-variant">schedule</span>
-<span id="summary-timestamp">Today, 11:20 AM</span>
+<span id="summary-timestamp">Generated on submit</span>
 </div>
 </div>
 </div>
@@ -661,8 +708,8 @@
 <span class="material-symbols-outlined text-[18px] text-secondary mt-0.5">place</span>
 <div>
 <span class="font-label-sm text-label-sm text-on-surface-variant block">Assigned Geographic Dispatch</span>
-<span class="font-body-md text-body-md text-on-surface font-medium block" id="summary-location">Bhavani Sagar Main Road, Sathyamangalam, Erode District</span>
-<span class="text-xs font-bold text-emerald-700 mt-0.5 inline-block" id="summary-routed-authority">City Authority Match: Sathyamangalam Traffic Police</span>
+<span class="font-body-md text-body-md text-on-surface font-medium block" id="summary-location">No area verified yet &mdash; complete Step 3 above</span>
+<span class="text-xs font-bold text-amber-700 mt-0.5 inline-block" id="summary-routed-authority">City Authority Match: Waiting for verified area</span>
 </div>
 </div>
 <!-- Summary Item 5: Role-Separated Admin Verification & User View -->
@@ -726,7 +773,32 @@
 </section>
 <!-- STEP 5: SUBMIT REPORT ACTION -->
 <section class="pl-0 sm:pl-8 pt-2">
-<div class="flex flex-col items-center sm:items-start gap-4">
+<div class="flex flex-col items-stretch sm:items-start gap-4">
+<!-- Live One-by-One Compulsory Step Checklist -->
+<div id="compulsory-checklist" class="w-full bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+  <p class="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+    <span class="material-symbols-outlined text-[16px] text-primary">fact_check</span>
+    <span>Compulsory Checklist Before Submitting</span>
+  </p>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+    <div id="chk-step-1" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+      <span class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
+      <span>1. Problem(s) (1–3)</span>
+    </div>
+    <div id="chk-step-2" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+      <span class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
+      <span>2. Description</span>
+    </div>
+    <div id="chk-step-3" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+      <span class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
+      <span>3. Verified Area &amp; City</span>
+    </div>
+  </div>
+</div>
+<div id="submit-validation-error" class="hidden w-full bg-rose-50 border border-rose-300 text-rose-800 rounded-xl px-4 py-3 text-xs font-semibold flex items-center gap-2">
+  <span class="material-symbols-outlined text-[18px] text-rose-600 shrink-0">error</span>
+  <span id="submit-validation-text">Please complete all compulsory fields before submitting.</span>
+</div>
 <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
 <button class="w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 group" id="submit-cta" type="submit">
 <span id="submit-cta-text">Submit Report</span>
@@ -1228,7 +1300,7 @@
         </div>
       `;
 
-      const currentTitle = document.getElementById('summary-problem-type') ? document.getElementById('summary-problem-type').textContent + ' Hazard' : 'Pothole Hazard';
+      const currentTitle = document.getElementById('summary-problem-type') ? document.getElementById('summary-problem-type').textContent : 'Road Hazard';
 
       const googleIcon = L.divIcon({
         className: 'google-hazard-marker',
@@ -1243,18 +1315,9 @@
       }).addTo(sathyMap);
 
       function updateLocationDetails(lat, lng) {
-        const latStr = lat.toFixed(4);
-        const lngStr = lng.toFixed(4);
-        const coordsLabel = document.getElementById('coordinates-label');
-        const locInput = document.getElementById('location-input');
-        const summaryLoc = document.getElementById('summary-location');
-
-        if (coordsLabel) {
-          coordsLabel.textContent = `Lat: ${latStr}° N, Long: ${lngStr}° E`;
+        if (typeof reverseGeocodeAndApply === 'function') {
+          reverseGeocodeAndApply(lat, lng, 'Pinned Map Location');
         }
-        const text = `Bhavani Sagar Main Road, Sathyamangalam (GPS: ${latStr}, ${lngStr})`;
-        if (locInput) locInput.value = text;
-        if (summaryLoc) summaryLoc.textContent = text;
       }
 
       sathyMarker.on('dragend', function(e) {
@@ -1356,117 +1419,266 @@
     }
   }
 
-  // --- Location Search & Geocoding Handler ---
-  // Pre-calibrated local coordinates dictionary for instant zero-latency lookup
-  const KNOWN_LOCATIONS = {
-    'sathyamangalam': { lat: 11.5034, lng: 77.2441, title: 'Bhavani Sagar Main Road, Sathyamangalam, Erode District', sector: 'NH-948 Bhavani Corridor (Sathyamangalam)' },
-    'sathy': { lat: 11.5034, lng: 77.2441, title: 'Sathyamangalam Center, Erode District', sector: 'NH-948 Bhavani Corridor' },
-    'bhavanisagar': { lat: 11.4728, lng: 77.1147, title: 'Bhavanisagar Dam Road, Erode District', sector: 'SH-82 Bhavanisagar Sector' },
-    'bhavani sagar': { lat: 11.4728, lng: 77.1147, title: 'Bhavanisagar Dam Road, Erode District', sector: 'SH-82 Bhavanisagar Sector' },
-    'bannari': { lat: 11.5471, lng: 77.1645, title: 'Bannari Amman Temple, NH-948, Sathyamangalam', sector: 'NH-948 Bannari Ghat Road Sector' },
-    'bannari amman': { lat: 11.5471, lng: 77.1645, title: 'Bannari Amman Temple, NH-948, Sathyamangalam', sector: 'NH-948 Bannari Ghat Road Sector' },
-    'bit': { lat: 11.4965, lng: 77.2764, title: 'Bannari Amman Institute of Technology (BIT), Alathukombai', sector: 'Sathy-Athani Highway Sector' },
-    'athani': { lat: 11.5303, lng: 77.3878, title: 'Athani Main Road, Erode District', sector: 'SH-82 Athani Corridor' },
-    'gobichettipalayam': { lat: 11.4552, lng: 77.4426, title: 'Gobichettipalayam, Erode District, Tamil Nadu', sector: 'Gobi-Sathy Road Sector' },
-    'gobi': { lat: 11.4552, lng: 77.4426, title: 'Gobichettipalayam, Erode District, Tamil Nadu', sector: 'Gobi-Sathy Road Sector' },
-    'erode': { lat: 11.3410, lng: 77.7172, title: 'Erode City Center, Tamil Nadu', sector: 'Erode Metropolitan Sector' },
-    'coimbatore': { lat: 11.0168, lng: 76.9558, title: 'Coimbatore, Tamil Nadu', sector: 'NH-544 Western Hub' },
-    'kovai': { lat: 11.0168, lng: 76.9558, title: 'Coimbatore, Tamil Nadu', sector: 'NH-544 Western Hub' },
-    'tiruppur': { lat: 11.1085, lng: 77.3411, title: 'Tiruppur, Tamil Nadu', sector: 'Tiruppur Industrial Sector' },
-    'salem': { lat: 11.6643, lng: 78.1460, title: 'Salem, Tamil Nadu', sector: 'NH-44 Central Corridor' },
-    'chennai': { lat: 13.0827, lng: 80.2707, title: 'Chennai Capital Region, Tamil Nadu', sector: 'Chennai Metropolitan Corridor' },
-    'bengaluru': { lat: 12.9716, lng: 77.5946, title: 'Bengaluru, Karnataka', sector: 'NH-948 / NH-44 South Corridor' },
-    'bangalore': { lat: 12.9716, lng: 77.5946, title: 'Bengaluru, Karnataka', sector: 'NH-948 / NH-44 South Corridor' },
-    'mysuru': { lat: 12.2958, lng: 76.6394, title: 'Mysuru (via Sathyamangalam Ghats)', sector: 'NH-948 Mysore Corridor' },
-    'mysore': { lat: 12.2958, lng: 76.6394, title: 'Mysuru (via Sathyamangalam Ghats)', sector: 'NH-948 Mysore Corridor' }
-  };
+  // --- Area Search Options, Verification & Geocoding Handler ---
+  window.__locationVerified = false;
+  let areaSearchTimer = null;
 
-  async function handleLocationSearch(rawQuery) {
+  const KNOWN_LOCATIONS = [
+    { key: 'gandhipuram coimbatore', lat: 11.0183, lng: 76.9688, city: 'Coimbatore', title: 'Gandhipuram, Coimbatore, Tamil Nadu', sector: 'Coimbatore Central Corridor' },
+    { key: 'rs puram coimbatore', lat: 11.0086, lng: 76.9502, city: 'Coimbatore', title: 'R.S. Puram, Coimbatore, Tamil Nadu', sector: 'Coimbatore West Corridor' },
+    { key: 'peelamedu coimbatore', lat: 11.0283, lng: 77.0028, city: 'Coimbatore', title: 'Peelamedu (Avinashi Road), Coimbatore, Tamil Nadu', sector: 'Avinashi Highway Sector' },
+    { key: 'singanallur coimbatore', lat: 10.9990, lng: 77.0282, city: 'Coimbatore', title: 'Singanallur, Coimbatore, Tamil Nadu', sector: 'Trichy Road Sector' },
+    { key: 'ukkadam coimbatore', lat: 10.9901, lng: 76.9616, city: 'Coimbatore', title: 'Ukkadam, Coimbatore, Tamil Nadu', sector: 'Pollachi-Coimbatore Junction' },
+    { key: 'saravanampatti coimbatore', lat: 11.0772, lng: 77.0031, city: 'Coimbatore', title: 'Saravanampatti, Coimbatore, Tamil Nadu', sector: 'Sathy Road IT Corridor' },
+    { key: 'coimbatore kovai', lat: 11.0168, lng: 76.9558, city: 'Coimbatore', title: 'Coimbatore City Center, Tamil Nadu', sector: 'NH-544 Coimbatore Metropolitan Hub' },
+    { key: 'sathyamangalam sathy', lat: 11.5034, lng: 77.2441, city: 'Sathyamangalam', title: 'Bhavani Sagar Main Road, Sathyamangalam, Erode District', sector: 'NH-948 Sathyamangalam Corridor' },
+    { key: 'bhavanisagar bhavani sagar', lat: 11.4728, lng: 77.1147, city: 'Sathyamangalam', title: 'Bhavanisagar Dam Road, Sathyamangalam, Erode District', sector: 'SH-82 Bhavanisagar Sector' },
+    { key: 'bannari amman temple bit', lat: 11.4965, lng: 77.2764, city: 'Sathyamangalam', title: 'Bannari Amman Institute / NH-948, Sathyamangalam', sector: 'Sathy-Athani Highway Sector' },
+    { key: 'gobichettipalayam gobi', lat: 11.4552, lng: 77.4426, city: 'Erode', title: 'Gobichettipalayam, Erode District, Tamil Nadu', sector: 'Gobi-Sathy Road Sector' },
+    { key: 'erode', lat: 11.3410, lng: 77.7172, city: 'Erode', title: 'Erode City Center, Tamil Nadu', sector: 'Erode Metropolitan Sector' },
+    { key: 'tiruppur tirupur avinashi', lat: 11.1085, lng: 77.3411, city: 'Tiruppur', title: 'Tiruppur City Center, Tamil Nadu', sector: 'Tiruppur Industrial Corridor' },
+    { key: 'pollachi', lat: 10.6583, lng: 77.0082, city: 'Pollachi', title: 'Pollachi, Coimbatore District, Tamil Nadu', sector: 'Pollachi Main Highway Sector' },
+    { key: 'anna nagar chennai', lat: 13.0850, lng: 80.2101, city: 'Chennai', title: 'Anna Nagar, Chennai, Tamil Nadu', sector: 'Chennai West Arterial Sector' },
+    { key: 't nagar chennai', lat: 13.0418, lng: 80.2341, city: 'Chennai', title: 'T. Nagar, Chennai, Tamil Nadu', sector: 'Chennai Central Sector' },
+    { key: 'adyar chennai', lat: 13.0012, lng: 80.2565, city: 'Chennai', title: 'Adyar, Chennai, Tamil Nadu', sector: 'Chennai South Corridor' },
+    { key: 'chennai', lat: 13.0827, lng: 80.2707, city: 'Chennai', title: 'Chennai Metropolitan Area, Tamil Nadu', sector: 'Chennai Metropolitan Corridor' },
+    { key: 'madurai', lat: 9.9252, lng: 78.1198, city: 'Madurai', title: 'Madurai City Center, Tamil Nadu', sector: 'Madurai Corporation Corridor' },
+    { key: 'salem', lat: 11.6643, lng: 78.1460, city: 'Salem', title: 'Salem City Center, Tamil Nadu', sector: 'NH-44 Salem Corridor' },
+    { key: 'tiruchirappalli trichy', lat: 10.7905, lng: 78.7047, city: 'Tiruchirappalli', title: 'Tiruchirappalli (Trichy), Tamil Nadu', sector: 'Trichy Central Sector' },
+    { key: 'bengaluru bangalore', lat: 12.9716, lng: 77.5946, city: 'Bengaluru', title: 'Bengaluru, Karnataka', sector: 'Bengaluru Metropolitan Corridor' }
+  ];
+
+  function extractCityFromDisplay(displayName, addrObj) {
+    if (addrObj) {
+      const candidate = addrObj.city || addrObj.town || addrObj.village || addrObj.suburb || addrObj.county || addrObj.state_district || '';
+      if (candidate) return candidate.replace(/\s*District$/i, '').trim();
+    }
+    const lower = String(displayName || '').toLowerCase();
+    for (const item of KNOWN_LOCATIONS) {
+      if (lower.includes(item.city.toLowerCase())) return item.city;
+    }
+    const parts = String(displayName || '').split(',').map(s => s.trim()).filter(Boolean);
+    return parts[1] || parts[0] || '';
+  }
+
+  function queueAreaSearch(rawQuery) {
+    window.__locationVerified = false;
+    setLocationVerificationUI(false, rawQuery);
+    clearTimeout(areaSearchTimer);
+    if (!rawQuery || rawQuery.trim().length < 2) {
+      const box = document.getElementById('area-search-results');
+      if (box) box.classList.add('hidden');
+      return;
+    }
+    areaSearchTimer = setTimeout(() => {
+      searchAreaOptions(rawQuery, false);
+    }, 260);
+  }
+
+  function renderAreaSearchOptions(options, queryLabel) {
+    const box = document.getElementById('area-search-results');
+    if (!box) return;
+    const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (!options || options.length === 0) {
+      box.innerHTML = `<div class="px-4 py-3 text-xs text-slate-600">No matching areas found for "<strong>${esc(queryLabel)}</strong>". Try adding city name (e.g. Gandhipuram, Coimbatore) or click directly on the map pin.</div>`;
+      box.classList.remove('hidden');
+      return;
+    }
+    window.__areaSearchOptionCache = options;
+    box.innerHTML = `<div class="px-3.5 py-2 bg-blue-50/80 text-[11px] font-bold text-blue-900 flex items-center justify-between"><span>Select correct area to verify location:</span><button type="button" onclick="document.getElementById('area-search-results').classList.add('hidden')" class="text-slate-500 hover:text-slate-800 cursor-pointer">Close</button></div>` +
+      options.map((opt, idx) => `
+        <button type="button" onclick="selectVerifiedAreaOption(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-blue-50 transition-colors flex items-center justify-between gap-3 cursor-pointer">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate">${esc(opt.title)}</p>
+            <p class="text-[11px] text-slate-500 truncate">City/District: ${esc(opt.city || 'Detected Area')} &bull; GPS ${Number(opt.lat).toFixed(4)}, ${Number(opt.lng).toFixed(4)}</p>
+          </div>
+          <span class="shrink-0 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-full">Verify &amp; Select</span>
+        </button>
+      `).join('');
+    box.classList.remove('hidden');
+  }
+
+  function selectVerifiedAreaOption(idx) {
+    const list = window.__areaSearchOptionCache || [];
+    const opt = list[idx];
+    if (!opt) return;
+    const box = document.getElementById('area-search-results');
+    if (box) box.classList.add('hidden');
+    const cityInput = document.getElementById('city-place-input');
+    if (cityInput && opt.city) {
+      cityInput.value = opt.city;
+    }
+    applyNewLocation(opt.lat, opt.lng, opt.title, opt.sector || `Verified Area: ${opt.city || opt.title}`, true);
+  }
+
+  async function searchAreaOptions(rawQuery, autoPickSingle) {
     if (!rawQuery || !rawQuery.trim()) return;
-    const query = rawQuery.trim().toLowerCase();
+    const trimmed = rawQuery.trim();
+    const query = trimmed.toLowerCase();
+    const results = [];
+    const seenTitle = new Set();
 
-    // 1. Check local instant dictionary
-    for (const key in KNOWN_LOCATIONS) {
-      if (query.includes(key)) {
-        const item = KNOWN_LOCATIONS[key];
-        applyNewLocation(item.lat, item.lng, rawQuery, item.sector);
-        return;
+    // 1. Instant local calibrated area matches
+    for (const item of KNOWN_LOCATIONS) {
+      const tokens = query.split(/[\s,]+/).filter(Boolean);
+      const hay = `${item.key} ${item.title.toLowerCase()} ${item.city.toLowerCase()}`;
+      if (tokens.some(tk => tk.length >= 2 && hay.includes(tk))) {
+        if (!seenTitle.has(item.title)) {
+          seenTitle.add(item.title);
+          results.push({ ...item });
+        }
       }
     }
 
-    // 2. Fetch from OpenStreetMap Nominatim Geocoder API
+    // 2. Live OpenStreetMap Nominatim multiple area options
     try {
-      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(rawQuery));
+      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=' + encodeURIComponent(trimmed));
       if (resp.ok) {
         const data = await resp.json();
-        if (data && data.length > 0) {
-          const lat = parseFloat(data[0].lat);
-          const lng = parseFloat(data[0].lon);
-          const display = data[0].display_name;
-          applyNewLocation(lat, lng, display, 'Road Sector: Verified Geocoded Region');
-          return;
+        if (Array.isArray(data)) {
+          data.forEach(d => {
+            const lat = parseFloat(d.lat);
+            const lng = parseFloat(d.lon);
+            if (isNaN(lat) || isNaN(lng)) return;
+            const title = d.display_name;
+            if (seenTitle.has(title)) return;
+            seenTitle.add(title);
+            const city = extractCityFromDisplay(title, d.address);
+            results.push({
+              lat,
+              lng,
+              city,
+              title,
+              sector: city ? `Verified Region: ${city}` : 'Verified Geocoded Region'
+            });
+          });
         }
       }
     } catch (err) {
-      console.warn('Online geocoder request failed, checking fallback:', err);
+      console.warn('Online area options lookup failed, showing local matches:', err);
     }
 
-    // 3. Fallback: Parse if user typed coordinates like "11.5034, 77.2441"
-    const coordParts = rawQuery.split(',');
+    // 3. Coordinate input fallback "11.0168, 76.9558"
+    const coordParts = trimmed.split(',');
     if (coordParts.length === 2) {
       const lat = parseFloat(coordParts[0].trim());
       const lng = parseFloat(coordParts[1].trim());
       if (!isNaN(lat) && !isNaN(lng)) {
-        applyNewLocation(lat, lng, `Location Coordinates (${lat}, ${lng})`, 'Custom GPS Sector');
+        results.unshift({ lat, lng, city: '', title: `Coordinates (${lat.toFixed(4)}, ${lng.toFixed(4)})`, sector: 'Custom GPS Coordinates' });
       }
     }
+
+    if (autoPickSingle && results.length === 1) {
+      window.__areaSearchOptionCache = results;
+      selectVerifiedAreaOption(0);
+      return;
+    }
+    renderAreaSearchOptions(results, trimmed);
   }
 
-  function applyNewLocation(lat, lng, addressName, sectorName) {
+  async function reverseGeocodeAndApply(lat, lng, fallbackLabel) {
+    const coordsOnly = `${fallbackLabel || 'Selected Map Spot'} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+    applyNewLocation(lat, lng, coordsOnly, 'Map Pin Selected — Resolving Area...', true);
+    try {
+      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`);
+      if (resp.ok) {
+        const d = await resp.json();
+        if (d && d.display_name) {
+          const city = extractCityFromDisplay(d.display_name, d.address);
+          const cityInput = document.getElementById('city-place-input');
+          if (cityInput && city) cityInput.value = city;
+          applyNewLocation(lat, lng, d.display_name, city ? `Verified Pin Area: ${city}` : 'Verified Map Location', true);
+        }
+      }
+    } catch {}
+  }
+
+  function setLocationVerificationUI(verified, customMsg) {
+    const badge = document.getElementById('location-verify-badge');
+    const dot = document.getElementById('gps-dot');
+    const statusText = document.getElementById('location-verify-status');
+    if (verified) {
+      if (badge) {
+        badge.textContent = 'Area Verified ✓';
+        badge.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      }
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+      if (statusText) {
+        statusText.textContent = customMsg || 'Exact area and coordinates verified. Matching local authority selected.';
+        statusText.className = 'text-[11px] text-emerald-700 font-semibold';
+      }
+    } else {
+      if (badge) {
+        badge.textContent = '* Compulsory';
+        badge.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      }
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+      if (statusText) {
+        statusText.textContent = 'Search above and select one of the matching area options (or click/drag the map pin) to verify your exact spot.';
+        statusText.className = 'text-[11px] text-blue-700 font-medium';
+      }
+    }
+    if (typeof updateReportStepChecklist === 'function') updateReportStepChecklist();
+  }
+
+  function applyNewLocation(lat, lng, addressName, sectorName, isVerified) {
     const latStr = lat.toFixed(4);
     const lngStr = lng.toFixed(4);
 
     const coordsLabel = document.getElementById('coordinates-label');
+    const accuracyLabel = document.getElementById('gps-accuracy-label');
     const locInput = document.getElementById('location-input');
     const summaryLoc = document.getElementById('summary-location');
     const sectorBadge = document.getElementById('map-sector-badge');
 
-    if (coordsLabel) coordsLabel.textContent = `Lat: ${latStr}° N, Long: ${lngStr}° E [Updated]`;
+    window.__locationVerified = isVerified !== false;
+    window.__verifiedCoords = { lat, lng };
+
+    if (coordsLabel) coordsLabel.textContent = `Lat: ${latStr}° N, Long: ${lngStr}° E [Verified]`;
+    if (accuracyLabel) accuracyLabel.textContent = 'Location Locked & Ready';
     if (locInput && addressName) locInput.value = addressName;
     if (summaryLoc && addressName) summaryLoc.textContent = addressName;
     if (sectorBadge && sectorName) sectorBadge.textContent = sectorName;
 
     if (sathyMap) {
-      sathyMap.flyTo([lat, lng], 15, { duration: 1.2 });
+      sathyMap.flyTo([lat, lng], 15, { duration: 1.0 });
       if (sathyMarker) {
         sathyMarker.setLatLng([lat, lng]);
       }
     }
+    setLocationVerificationUI(window.__locationVerified, `Verified location: ${addressName}`);
     if (typeof updateCityAuthorityMatch === 'function') {
       updateCityAuthorityMatch();
     }
+    if (typeof updateReportStepChecklist === 'function') {
+      updateReportStepChecklist();
+    }
   }
 
-  // Location current button simulation (Uses real browser GPS if available, else Sathyamangalam)
+  // Device GPS lookup with live reverse-geocode (never silently overrides with stale Sathyamangalam)
   function simulateGPSLookup() {
     const coordsLabel = document.getElementById('coordinates-label');
+    const statusText = document.getElementById('location-verify-status');
     if (coordsLabel) coordsLabel.textContent = 'Acquiring device GPS...';
 
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          applyNewLocation(lat, lng, `Device Location (Lat ${lat.toFixed(4)}, Long ${lng.toFixed(4)})`, 'Live Mobile Telemetry Sector');
+          reverseGeocodeAndApply(pos.coords.latitude, pos.coords.longitude, 'Current Device Location');
         },
         (err) => {
-          console.warn('Geolocation denied or unavailable, resetting to Sathyamangalam:', err);
-          applyNewLocation(SATHY_LAT, SATHY_LNG, 'Bhavani Sagar Main Road, Sathyamangalam, Erode District, Tamil Nadu 638401', 'Road Sector: NH-948 Bhavani Corridor (Sathyamangalam)');
+          console.warn('Geolocation denied or unavailable:', err);
+          if (coordsLabel) coordsLabel.textContent = 'GPS unavailable — please search & select area above';
+          if (statusText) {
+            statusText.textContent = 'Browser location permission was blocked/unavailable. Type your area in the search box above and click an option to verify.';
+            statusText.className = 'text-[11px] text-rose-700 font-semibold';
+          }
         },
         { timeout: 6000, enableHighAccuracy: true }
       );
-    } else {
-      applyNewLocation(SATHY_LAT, SATHY_LNG, 'Bhavani Sagar Main Road, Sathyamangalam, Erode District, Tamil Nadu 638401', 'Road Sector: NH-948 Bhavani Corridor (Sathyamangalam)');
+    } else if (statusText) {
+      statusText.textContent = 'GPS not supported in this browser. Type your area in the search box above and select a matching option.';
+      statusText.className = 'text-[11px] text-rose-700 font-semibold';
     }
   }
 
@@ -1474,28 +1686,78 @@
     const cityText = document.getElementById('city-place-input')?.value?.trim() || '';
     const addressText = document.getElementById('location-input')?.value?.trim() || '';
     const descriptionText = document.getElementById('problem-desc')?.value?.trim() || '';
-    const category = document.getElementById('problem-type-value')?.value || 'Pothole';
+    const category = document.getElementById('problem-type-value')?.value || '';
     if (!window.civicDb || typeof window.civicDb.resolveAuthorityByCityOrPlace !== 'function') return null;
 
-    const routed = window.civicDb.resolveAuthorityByCityOrPlace({ cityText, addressText, descriptionText, category });
     const pillEl = document.getElementById('detected-authority-pill');
     const summaryAuthEl = document.getElementById('summary-routed-authority');
     const summaryLocEl = document.getElementById('summary-location');
+
+    if (!cityText && !addressText) {
+      if (pillEl) {
+        pillEl.textContent = 'Authority: Verify area or city first';
+        pillEl.className = 'text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full';
+      }
+      if (summaryAuthEl) {
+        summaryAuthEl.textContent = 'City Authority Match: Waiting for verified area';
+        summaryAuthEl.className = 'text-xs font-bold text-amber-700 mt-0.5 inline-block';
+      }
+      if (summaryLocEl) {
+        summaryLocEl.textContent = 'No area verified yet — complete Step 3 above';
+      }
+      return null;
+    }
+
+    const routed = window.civicDb.resolveAuthorityByCityOrPlace({ cityText, addressText, descriptionText, category });
     if (pillEl) {
       pillEl.textContent = `Matched Authority: ${routed.authorityName} (${routed.cityName})`;
+      pillEl.className = 'text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full';
     }
     if (summaryAuthEl) {
       summaryAuthEl.textContent = `City Authority Match: ${routed.authorityName} (${routed.cityName})`;
+      summaryAuthEl.className = 'text-xs font-bold text-emerald-700 mt-0.5 inline-block';
     }
-    if (summaryLocEl && cityText && !addressText.toLowerCase().includes(cityText.toLowerCase())) {
-      summaryLocEl.textContent = `${cityText} — ${addressText || 'GPS Telemetry Attached'}`;
+    if (summaryLocEl && addressText) {
+      summaryLocEl.textContent = (cityText && !addressText.toLowerCase().includes(cityText.toLowerCase()))
+        ? `${cityText} — ${addressText}`
+        : addressText;
     }
     return routed;
   }
 
+  function updateReportStepChecklist() {
+    const problemsRaw = document.getElementById('problem-type-value')?.value?.trim() || '';
+    const probCount = problemsRaw ? problemsRaw.split(',').map(s => s.trim()).filter(Boolean).length : 0;
+    const descOk = (document.getElementById('problem-desc')?.value?.trim() || '').length >= 5;
+    const cityVal = document.getElementById('city-place-input')?.value?.trim() || '';
+    const locVal = document.getElementById('location-input')?.value?.trim() || '';
+    const locOk = !!window.__locationVerified || (locVal.length >= 3 && cityVal.length >= 2);
+
+    const setBadge = (id, ok, text) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = ok
+        ? 'flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold'
+        : 'flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold';
+      el.innerHTML = `<span class="material-symbols-outlined text-[16px]">${ok ? 'check_circle' : 'radio_button_unchecked'}</span><span>${text}</span>`;
+    };
+    setBadge('chk-step-1', probCount >= 1 && probCount <= 3, `1. Problem(s): ${probCount}/3`);
+    setBadge('chk-step-2', descOk, descOk ? '2. Description Ready' : '2. Description (Required)');
+    setBadge('chk-step-3', locOk, locOk ? '3. Area Verified' : '3. Verify Area & City');
+
+    if (probCount >= 1 && descOk && locOk) {
+      const errBox = document.getElementById('submit-validation-error');
+      if (errBox) errBox.classList.add('hidden');
+    }
+    return { probOk: probCount >= 1 && probCount <= 3, descOk, locOk };
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
     initSathyamangalamMap();
-    setTimeout(updateCityAuthorityMatch, 80);
+    setTimeout(() => {
+      updateCityAuthorityMatch();
+      updateReportStepChecklist();
+    }, 80);
   });
 
   // Real audio playback synced with #voice-audio-player
@@ -1563,10 +1825,36 @@
       }
     }
 
-    const category = document.getElementById('problem-type-value')?.value || 'Pothole';
+    const category = document.getElementById('problem-type-value')?.value?.trim() || '';
     const description = document.getElementById('problem-desc')?.value?.trim() || '';
     const cityPlace = document.getElementById('city-place-input')?.value?.trim() || '';
     const rawAddress = document.getElementById('location-input')?.value?.trim() || '';
+    const check = updateReportStepChecklist();
+
+    if (!check.probOk || !check.descOk || !check.locOk) {
+      const errBox = document.getElementById('submit-validation-error');
+      const errText = document.getElementById('submit-validation-text');
+      const missing = [];
+      let scrollTarget = null;
+      if (!check.probOk) {
+        missing.push('Select 1 to 3 problem type(s) in Step 1');
+        scrollTarget = scrollTarget || document.getElementById('step-1-section');
+      }
+      if (!check.descOk) {
+        missing.push('Write a compulsory problem description (at least 5 characters) in Step 2');
+        scrollTarget = scrollTarget || document.getElementById('step-2-section');
+      }
+      if (!check.locOk) {
+        missing.push('Search & select a verified area (plus city/place name) in Step 3');
+        scrollTarget = scrollTarget || document.getElementById('step-3-section');
+      }
+      if (errText) errText.textContent = 'Compulsory fields missing: ' + missing.join(' • ');
+      if (errBox) errBox.classList.remove('hidden');
+      if (scrollTarget) scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const selectedCategories = category.split(',').map(s => s.trim()).filter(Boolean).slice(0, 3);
     const routed = (window.civicDb && typeof window.civicDb.resolveAuthorityByCityOrPlace === 'function')
       ? window.civicDb.resolveAuthorityByCityOrPlace({ cityText: cityPlace, addressText: rawAddress, descriptionText: description, category })
       : { cityKey: 'coimbatore', cityName: cityPlace || 'Coimbatore', authorityName: 'Coimbatore Traffic Police' };
@@ -1575,17 +1863,25 @@
       : (rawAddress || cityPlace || routed.cityName);
     const photoInput = document.getElementById('report-photo-input');
     const photoFile = photoInput && photoInput.files && photoInput.files[0] ? photoInput.files[0] : null;
-    const coords = typeof sathyMarker !== 'undefined' && sathyMarker ? sathyMarker.getLatLng() : { lat: 11.5034, lng: 77.2441 };
+    const coords = window.__verifiedCoords || (typeof sathyMarker !== 'undefined' && sathyMarker ? sathyMarker.getLatLng() : { lat: 11.5034, lng: 77.2441 });
 
     const severityMap = {
       'Pothole': 'high',
       'Road Crack': 'medium',
       'Waterlogging': 'high',
-      'Signal Fault': 'critical',
-      'Damaged Sign': 'medium',
-      'Streetlight Out': 'medium'
+      'Damaged Road': 'high',
+      'Faded Lane Marking': 'medium',
+      'Missing / Damaged Sign': 'medium',
+      'Poor Street Lighting': 'medium',
+      'Traffic Problem': 'high',
+      'Other Road Hazard': 'medium'
     };
-    const severity = severityMap[category] || 'medium';
+    const sevOrder = { critical: 3, high: 2, medium: 1 };
+    let severity = 'medium';
+    selectedCategories.forEach(cat => {
+      const s = severityMap[cat] || 'medium';
+      if ((sevOrder[s] || 1) > (sevOrder[severity] || 1)) severity = s;
+    });
 
     cta.disabled = true;
     cta.classList.add('opacity-75', 'cursor-wait');
@@ -1624,7 +1920,7 @@
         longitude: coords.lng,
         address,
         severity,
-        roadId: 'RD-002'
+        roadId: 'ROAD-' + String(routed.cityKey || 'GEN').toUpperCase()
       });
       if (res && res.success && res.report) {
         savedReport = res.report;
@@ -1633,7 +1929,7 @@
             detected_damage: category,
             confidence_score: 94.0,
             severity_assessment: severity,
-            estimated_dimensions: '0.48m x 0.32m',
+            estimated_dimensions: `${selectedCategories.length} issue(s) reported`,
             recommended_repair: 'Hot mix asphalt patching & surface sealing',
             priority_score: severity === 'critical' ? 95 : (severity === 'high' ? 84 : 65),
             analysis_summary: `Automated intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`
@@ -1699,6 +1995,17 @@
     } catch {}
     const banner = document.getElementById('processing-banner');
     if (banner) banner.classList.add('hidden');
+    if (typeof window.__resetProblemSelection === 'function') window.__resetProblemSelection();
+    const descEl = document.getElementById('problem-desc');
+    if (descEl) { descEl.value = ''; updateCharCount(descEl); }
+    const locEl = document.getElementById('location-input');
+    if (locEl) locEl.value = '';
+    const cityEl = document.getElementById('city-place-input');
+    if (cityEl) cityEl.value = '';
+    window.__locationVerified = false;
+    setLocationVerificationUI(false);
+    updateCityAuthorityMatch();
+    updateReportStepChecklist();
     syncSubmitButtonWithAdminState();
   }
 
