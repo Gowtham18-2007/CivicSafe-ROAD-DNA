@@ -122,6 +122,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <h2 id="admin-notif-banner-title" class="text-sm font-bold text-slate-900">Checking Admin Inbox...</h2>
         <span id="admin-notif-email-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-amber-200 text-amber-900">gowthambit18@gmail.com</span>
+        <span id="admin-cloud-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Checking Cloud Sync...</span>
       </div>
       <p id="admin-notif-banner-desc" class="text-xs text-slate-600 mt-0.5">All citizen-submitted road problems arrive here so you can accept genuine ones or reject fake reports.</p>
     </div>
@@ -488,8 +489,22 @@ async function renderAdminModerationQueue(manualRefresh) {
   const adminEmail = (profile && profile.email) ? profile.email : 'gowthambit18@gmail.com';
   const emailBadge = document.getElementById('admin-notif-email-badge');
   const emailLabel = document.getElementById('admin-account-email-label');
+  const cloudPill = document.getElementById('admin-cloud-status-pill');
   if (emailBadge) emailBadge.textContent = adminEmail;
   if (emailLabel) emailLabel.textContent = adminEmail;
+  const supSession = typeof getSession === 'function' ? await getSession() : null;
+  if (cloudPill) {
+    if (window.__lastAdminCloudError) {
+      cloudPill.textContent = `Cloud Error: ${window.__lastAdminCloudError}`;
+      cloudPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200';
+    } else if (supSession && supSession.user) {
+      cloudPill.textContent = `Cloud Connected (${supSession.user.email || adminEmail})`;
+      cloudPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+    } else {
+      cloudPill.textContent = 'PIN Mode — Sign in with Google/Email (gowthambit18@gmail.com) for cross-device reports';
+      cloudPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
+    }
+  }
 
   const queue = await window.civicDb.getModerationQueueReports();
   if (mySeq !== _adminModRenderSeq) return;
@@ -836,6 +851,7 @@ window.addEventListener('load', () => {
   }
 });
 window.addEventListener('focus', () => { renderAdminModerationQueue(); });
+setInterval(() => { renderAdminModerationQueue(); }, 15000);
 
 function warnUser(userId) {
   showModerationToast('Warning sent to Citizen #' + userId + '. They will be notified.', 'amber');

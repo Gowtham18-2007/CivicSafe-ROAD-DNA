@@ -117,6 +117,19 @@
 </div>
 </div>
 <form class="space-y-10" id="road-report-form" onsubmit="event.preventDefault(); handleReportSubmit();">
+<div id="report-cloud-sync-warning" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+  <div class="flex items-start gap-2.5">
+    <span class="material-symbols-outlined text-amber-600 text-[20px] shrink-0 mt-0.5">cloud_off</span>
+    <div class="text-xs text-amber-900">
+      <strong class="block text-sm">Offline / Device-Only Session (Phone Demo Login)</strong>
+      <span>Your report will only save locally on this phone/browser unless you sign in with <strong>Google or Email OTP</strong> so it reaches Admin across devices.</span>
+    </div>
+  </div>
+  <a href="login.html" class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs">
+    <span>Sign in with Google / Email</span>
+    <span class="material-symbols-outlined text-[15px]">login</span>
+  </a>
+</div>
 <!-- STEP 1: SELECT PROBLEM TYPE -->
 <section class="rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-100 bg-white" id="step-1-section">
 <div class="flex items-start justify-between gap-4 mb-5">
@@ -1530,6 +1543,10 @@
       }
     }
 
+    if (results.length > 0 && !autoPickSingle) {
+      renderAreaSearchOptions(results, trimmed);
+    }
+
     // 2. Live OpenStreetMap Nominatim multiple area options
     try {
       const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=' + encodeURIComponent(trimmed));
@@ -1752,8 +1769,16 @@
     return { probOk: probCount >= 1 && probCount <= 3, descOk, locOk };
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  window.addEventListener('DOMContentLoaded', async () => {
     initSathyamangalamMap();
+    try {
+      const s = typeof getSession === 'function' ? await getSession() : null;
+      const warn = document.getElementById('report-cloud-sync-warning');
+      if (warn) {
+        if (!s) warn.classList.remove('hidden');
+        else warn.classList.add('hidden');
+      }
+    } catch {}
     setTimeout(() => {
       updateCityAuthorityMatch();
       updateReportStepChecklist();
@@ -1890,6 +1915,8 @@
 
     const session = typeof getSession === 'function' ? await getSession() : null;
     let savedReport = null;
+    window.__lastReportCloudSync = session ? 'pending' : 'local_no_session';
+    window.__lastReportCloudErr = '';
 
     const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     const submitterDetails = {
@@ -1924,6 +1951,7 @@
       });
       if (res && res.success && res.report) {
         savedReport = res.report;
+        window.__lastReportCloudSync = 'cloud';
         try {
           const dynMetrics = (window.civicDb && typeof window.civicDb.computeRealisticReportMetrics === 'function')
             ? window.civicDb.computeRealisticReportMetrics({ ...savedReport, category, description, latitude: coords.lat, longitude: coords.lng, city_name: routed.cityName, routed_authority: routed.authorityName, photo_url: localPhotoPreview || savedReport.photo_url }, [])
@@ -1965,6 +1993,9 @@
             });
           }
         } catch {}
+      } else {
+        window.__lastReportCloudSync = 'cloud_error';
+        window.__lastReportCloudErr = (res && res.message) || 'Database write rejected.';
       }
     }
 
@@ -2137,6 +2168,9 @@
         ctaIcon.className = 'material-symbols-outlined text-[20px] animate-spin';
       }
       if (banner) {
+        const cloudNote = window.__lastReportCloudSync === 'cloud'
+          ? `<span class="inline-block mt-1 text-[11px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full">Cloud Synced &rarr; Delivered to Admin Inbox</span>`
+          : `<span class="inline-block mt-1 text-[11px] font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-full">Saved Locally Only (${esc(window.__lastReportCloudErr || 'Sign in with Google or Email OTP for cross-device Admin delivery')})</span>`;
         banner.className = 'w-full bg-amber-50 border border-amber-200 rounded-xl p-5 shadow-sm transition-all';
         banner.innerHTML = `
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -2145,6 +2179,7 @@
               <div>
                 <p class="font-label-lg text-label-lg text-amber-900 font-bold">Report Submission On Process &bull; Ticket #${esc(activeRef)}</p>
                 <p class="font-body-sm text-body-sm text-amber-800 mt-0.5">Pending Admin verification. If Admin rejects it as fake, it cannot be submitted. Once Admin approves, it will be <strong>automatically submitted</strong> to Authorities.</p>
+                ${cloudNote}
               </div>
             </div>
             <a href="my-reports.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white font-label-md text-label-md hover:bg-amber-700 shrink-0 shadow-sm transition-all">

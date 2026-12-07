@@ -588,6 +588,25 @@ async function getUserProfile() {
     staffVerified: false
   });
 
+  // Ensure a matching row exists in Supabase profiles (and sync admin role for gowthambit18@gmail.com)
+  if (!dbProfile || (resolvedRole === 'admin' && dbProfile.role !== 'admin')) {
+    try {
+      const upsertRow = {
+        id: user.id,
+        full_name: (dbProfile && dbProfile.full_name) || localSaved.full_name || fallbackName,
+        email: (dbProfile && dbProfile.email) || user.email || localSaved.email || null,
+        phone: (dbProfile && dbProfile.phone) || user.phone || meta.phone || localSaved.phone || null,
+        role: resolvedRole
+      };
+      const { data: upData } = await supabase
+        .from('profiles')
+        .upsert(upsertRow, { onConflict: 'id' })
+        .select()
+        .maybeSingle();
+      if (upData) dbProfile = upData;
+    } catch {}
+  }
+
   const merged = writeSavedProfile({
     id: user.id,
     full_name: (dbProfile && dbProfile.full_name) || localSaved.full_name || fallbackName,

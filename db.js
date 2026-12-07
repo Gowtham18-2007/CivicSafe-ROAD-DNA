@@ -432,6 +432,17 @@ async function submitReport(opts = {}) {
     status: 'submitted'
   };
 
+  const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  try {
+    await supabase.from('profiles').upsert({
+      id: session.user.id,
+      full_name: activeProf?.full_name || session.user.user_metadata?.full_name || session.user.email || 'Citizen User',
+      email: activeProf?.email || session.user.email || null,
+      phone: activeProf?.phone || null,
+      role: activeProf?.role || 'citizen'
+    }, { onConflict: 'id' });
+  } catch {}
+
   let { data, error } = await supabase.from('reports').insert(payload).select().single();
   if (error) {
     // Fallback retry omitting road_id in case column/constraint differs
@@ -444,7 +455,6 @@ async function submitReport(opts = {}) {
 
   if (error || !data) return { success: false, message: error?.message || 'Insert failed' };
 
-  const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
   saveLocalReportRecord({
     ...data,
     submitted_by: activeProf?.full_name || activeProf?.email || session.user.email || 'Citizen User',
@@ -495,6 +505,7 @@ async function getReportById(reportId) {
  * Get all reports (for authority/admin)
  */
 async function getAllReports(filters = {}) {
+  window.__lastAdminCloudError = '';
   try {
     const applyFilters = (q) => {
       if (filters.status) q = q.eq('status', filters.status);
@@ -511,6 +522,7 @@ async function getAllReports(filters = {}) {
       '*'
     ];
 
+    let lastErrMsg = '';
     for (const sel of queries) {
       const q = applyFilters(
         supabase.from('reports').select(sel).order('created_at', { ascending: false })
@@ -519,9 +531,12 @@ async function getAllReports(filters = {}) {
       if (!error && Array.isArray(data)) {
         return data;
       }
+      if (error) lastErrMsg = error.message || String(error);
     }
+    window.__lastAdminCloudError = lastErrMsg;
     return [];
   } catch (err) {
+    window.__lastAdminCloudError = err?.message || String(err);
     console.warn('getAllReports fallback:', err?.message || err);
     return [];
   }

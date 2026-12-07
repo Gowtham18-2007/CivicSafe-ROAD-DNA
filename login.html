@@ -117,48 +117,49 @@
             <span>Official Portal Login</span>
           </div>
           <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Sign in to your account</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Enter your phone number or sign in with Google to continue.</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Sign in with Google or enter your Email / Mobile Number so your reports reach Admin.</p>
         </div>
 
-        <form id="login-form" class="space-y-4" onsubmit="event.preventDefault(); handleSendOTP();">
-          <div>
-            <label for="identifier-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-              Enter Phone Number
-            </label>
-            <div class="relative">
-              <input type="tel" id="identifier-input" required="" inputmode="tel" placeholder="e.g. 9487326544 or +919487326544" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" autocomplete="tel">
-            </div>
-            <p id="identifier-error" class="hidden text-xs text-rose-500 mt-1.5 font-medium flex items-center gap-1">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
-              </svg>
-              <span class="">Please enter a valid 10-digit phone number</span>
-            </p>
-          </div>
-
-          <button type="submit" id="send-otp-btn" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium rounded-xl text-sm transition-colors duration-150 shadow-sm shadow-blue-500/20 flex items-center justify-center gap-2 cursor-pointer">
-            <span class="">Send OTP</span>
-          </button>
-          <div id="phone-sms-notice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"></div>
-        </form>
-
-        <div class="relative my-4 flex items-center justify-center">
-          <div class="absolute inset-0 flex items-center">
-            <div class="w-full border-t border-slate-200"></div>
-          </div>
-          <span class="relative bg-slate-50/90 px-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Or continue with</span>
-        </div>
-
-        <button type="button" id="google-signin-btn" onclick="handleGoogleSignIn()" class="w-full py-3 px-4 bg-white hover:bg-slate-50 active:bg-slate-100 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold rounded-xl text-sm transition-all duration-150 shadow-xs flex items-center justify-center gap-2.5 cursor-pointer">
+        <button type="button" id="google-signin-btn" onclick="handleGoogleSignIn()" class="w-full py-3.5 px-4 bg-white hover:bg-blue-50/50 active:bg-slate-100 border-2 border-blue-200 hover:border-blue-400 text-slate-800 font-bold rounded-xl text-sm transition-all duration-150 shadow-sm flex items-center justify-center gap-2.5 cursor-pointer mb-3">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.34 24 12 24z"/>
             <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.97 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
             <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.93 6.72-4.93z"/>
           </svg>
-          <span>Sign in with Google / Gmail</span>
+          <span>Sign in with Google / Gmail (Recommended — Cloud Sync)</span>
         </button>
-        <div id="google-oauth-notice" class="hidden mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"></div>
+        <div id="google-oauth-notice" class="hidden mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"></div>
+
+        <div class="relative my-3 flex items-center justify-center">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-slate-200"></div>
+          </div>
+          <span class="relative bg-slate-50/90 px-3 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Or sign in with Email OTP / Mobile</span>
+        </div>
+
+        <form id="login-form" class="space-y-4" onsubmit="event.preventDefault(); handleSendOTP();">
+          <div>
+            <label for="identifier-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+              Enter Email (Recommended) or Phone Number
+            </label>
+            <div class="relative">
+              <input type="text" id="identifier-input" required="" placeholder="e.g. friend@gmail.com or 9487326544" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm" autocomplete="email">
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Use <strong>Google or Email OTP</strong> so reports sync online to Admin across devices.</p>
+            <p id="identifier-error" class="hidden text-xs text-rose-500 mt-1.5 font-medium flex items-center gap-1">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+              </svg>
+              <span class="">Please enter a valid email address or 10-digit phone number</span>
+            </p>
+          </div>
+
+          <button type="submit" id="send-otp-btn" class="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium rounded-xl text-sm transition-colors duration-150 shadow-sm shadow-blue-500/20 flex items-center justify-center gap-2 cursor-pointer">
+            <span class="">Send Verification Code</span>
+          </button>
+          <div id="phone-sms-notice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed"></div>
+        </form>
 
         <!-- Authority Official Login ONLY (Police & Government Officials — Restricted to Authority Pages) -->
         <div id="gov-login-section" class="mt-3 flex flex-col gap-2">
@@ -420,10 +421,12 @@
     async function handleSendOTP() {
       const val = identifierInput.value.trim();
       const digitsOnly = val.replace(/\D/g, '');
+      const isEmailLogin = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+      const isPhoneLogin = !val.includes('@') && digitsOnly.length >= 10 && digitsOnly.length <= 15;
       const phoneNotice = document.getElementById('phone-sms-notice');
       if (phoneNotice) phoneNotice.classList.add('hidden');
 
-      if (!val || val.includes('@') || digitsOnly.length < 10 || digitsOnly.length > 15) {
+      if (!val || (!isEmailLogin && !isPhoneLogin)) {
         identifierError.classList.remove('hidden');
         identifierInput.focus();
         return;
@@ -431,40 +434,65 @@
 
       identifierError.classList.add('hidden');
       userIdentifier = val;
-      activeNormalizedPhone = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
-      displayIdentifier.textContent = activeNormalizedPhone;
-
       const sendBtn = document.getElementById('send-otp-btn');
       const sendLabel = sendBtn ? sendBtn.querySelector('span') : null;
       if (sendBtn) { sendBtn.disabled = true; sendBtn.classList.add('opacity-70', 'cursor-wait'); }
-      if (sendLabel) sendLabel.textContent = 'Sending OTP...';
+      if (sendLabel) sendLabel.textContent = isEmailLogin ? 'Sending Email OTP...' : 'Sending OTP...';
 
-      const smsRes = typeof civicSendPhoneOtp === 'function'
-        ? await civicSendPhoneOtp(val)
-        : { success: false, message: 'Supabase Auth client not loaded.' };
-
-      if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('opacity-70', 'cursor-wait'); }
-      if (sendLabel) sendLabel.textContent = 'Send OTP';
-
-      if (smsRes.success) {
-        activeOtpMode = 'supabase_phone';
-        activeNormalizedPhone = smsRes.phone || activeNormalizedPhone;
+      if (isEmailLogin) {
+        activeNormalizedPhone = val.toLowerCase();
         displayIdentifier.textContent = activeNormalizedPhone;
-        updateOtpBanner(
-          'SMS OTP Sent!',
-          `Enter the 6-digit verification code sent via SMS to <strong>${escapeHtml(activeNormalizedPhone)}</strong>.`,
-          false
-        );
-        showToast('SMS OTP sent to ' + activeNormalizedPhone);
+        const emailRes = typeof civicSendEmailOtp === 'function'
+          ? await civicSendEmailOtp(activeNormalizedPhone)
+          : { success: false, message: 'Supabase Auth client not loaded.' };
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('opacity-70', 'cursor-wait'); }
+        if (sendLabel) sendLabel.textContent = 'Send Verification Code';
+
+        if (emailRes.success) {
+          activeOtpMode = 'supabase_email';
+          updateOtpBanner(
+            'Email Verification Code Sent!',
+            `Enter the 6-digit OTP (or click the magic link) sent to <strong>${escapeHtml(activeNormalizedPhone)}</strong> so your reports sync live to Admin.`,
+            false
+          );
+          showToast('Email OTP sent to ' + activeNormalizedPhone);
+        } else {
+          if (phoneNotice) {
+            phoneNotice.innerHTML = `<strong>Email OTP error:</strong> ${escapeHtml(emailRes.message || 'Could not send email OTP.')} Try <strong>Sign in with Google / Gmail</strong> above.`;
+            phoneNotice.classList.remove('hidden');
+          }
+          return;
+        }
       } else {
-        activeOtpMode = 'demo';
-        generateNewOTP();
-        updateOtpBanner(
-          'Temporary Demo Phone OTP',
-          `Live SMS not active for <strong>${escapeHtml(activeNormalizedPhone)}</strong> yet. Use temporary OTP: <strong class="font-semibold tracking-wider text-slate-900">${simulatedOTP}</strong>`,
-          true
-        );
-        showToast('Temporary Demo OTP generated for ' + activeNormalizedPhone);
+        activeNormalizedPhone = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
+        displayIdentifier.textContent = activeNormalizedPhone;
+        const smsRes = typeof civicSendPhoneOtp === 'function'
+          ? await civicSendPhoneOtp(val)
+          : { success: false, message: 'Supabase Auth client not loaded.' };
+
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.classList.remove('opacity-70', 'cursor-wait'); }
+        if (sendLabel) sendLabel.textContent = 'Send Verification Code';
+
+        if (smsRes.success) {
+          activeOtpMode = 'supabase_phone';
+          activeNormalizedPhone = smsRes.phone || activeNormalizedPhone;
+          displayIdentifier.textContent = activeNormalizedPhone;
+          updateOtpBanner(
+            'SMS OTP Sent!',
+            `Enter the 6-digit verification code sent via SMS to <strong>${escapeHtml(activeNormalizedPhone)}</strong>.`,
+            false
+          );
+          showToast('SMS OTP sent to ' + activeNormalizedPhone);
+        } else {
+          activeOtpMode = 'demo';
+          generateNewOTP();
+          updateOtpBanner(
+            'Device-Only Demo OTP (Offline Mode)',
+            `SMS is disabled on server, so use temporary OTP <strong class="font-semibold tracking-wider text-slate-900">${simulatedOTP}</strong> for local testing — or sign in with <strong>Google / Email</strong> so reports sync to Admin across devices.`,
+            true
+          );
+          showToast('Demo OTP generated (local device only)');
+        }
       }
 
       // Clear previous OTP inputs
@@ -608,6 +636,24 @@
       if (enteredCode.length < 6) {
         otpError.classList.remove('hidden');
         document.getElementById('otp-error-text').textContent = 'Please enter all 6 digits of the OTP.';
+        return;
+      }
+
+      if (activeOtpMode === 'supabase_email' && typeof civicVerifyEmailOtp === 'function') {
+        const verifyRes = await civicVerifyEmailOtp(activeNormalizedPhone || userIdentifier, enteredCode);
+        if (verifyRes.success) {
+          otpError.classList.add('hidden');
+          step2El.classList.add('hidden');
+          step3El.classList.remove('hidden');
+          clearInterval(countdownInterval);
+          return;
+        }
+        otpError.classList.remove('hidden');
+        document.getElementById('otp-error-text').textContent = verifyRes.message || 'Invalid or expired Email verification code.';
+        otpBoxes.forEach(b => {
+          b.classList.add('border-rose-400');
+          setTimeout(() => b.classList.remove('border-rose-400'), 1500);
+        });
         return;
       }
 
