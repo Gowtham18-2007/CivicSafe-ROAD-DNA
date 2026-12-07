@@ -60,6 +60,27 @@
 
         <span class="hidden sm:block w-px h-5 bg-slate-200 shrink-0"></span>
 
+        <!-- Admin Header Notification Bell & Quick Tray -->
+        <div class="relative shrink-0" id="admin-notif-bell-wrapper">
+          <button type="button" id="admin-header-notif-bell" onclick="toggleAdminNotifDrawer()" title="New User Report Notifications (Admin Only)"
+                  class="relative w-9 h-9 rounded-full bg-slate-100 hover:bg-amber-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:text-amber-700 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[20px]">notifications</span>
+            <span id="admin-bell-count-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
+          </button>
+          <div id="admin-notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-[9999]">
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-amber-400 text-[18px]">notifications_active</span>
+                <span class="text-xs font-bold">Admin Report Alerts</span>
+              </div>
+              <button type="button" onclick="openAdminLoginAlertModal(true)" class="text-[11px] font-semibold text-blue-300 hover:text-white cursor-pointer">Open Full Popup</button>
+            </div>
+            <div id="admin-notif-dropdown-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+              <div class="p-4 text-xs text-slate-400 text-center">No pending user reports.</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Profile avatar -->
         <button onclick="window.location.href='profile.html'" 
                 class="relative w-8 h-8 rounded-full flex items-center justify-center cursor-pointer hover:scale-105 active:scale-95 transition-transform border-2 border-white shrink-0"
@@ -128,6 +149,10 @@
     </div>
   </div>
   <div class="flex items-center gap-2 shrink-0">
+    <button type="button" onclick="openAdminLoginAlertModal(true)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-100 border border-amber-300 hover:bg-amber-200 text-amber-900 text-xs font-bold shadow-2xs cursor-pointer">
+      <span class="material-symbols-outlined text-[16px]">notifications_active</span>
+      <span>View Alert Popup</span>
+    </button>
     <button type="button" onclick="renderAdminModerationQueue(true)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-2xs cursor-pointer">
       <span class="material-symbols-outlined text-[16px]">refresh</span>
       <span>Refresh</span>
@@ -563,6 +588,12 @@ async function renderAdminModerationQueue(manualRefresh) {
       bannerDesc.textContent = `When any user submits a road problem report, it will appear here immediately for Accept or Reject.`;
     }
   }
+
+  // Update Header Notification Bell, Dropdown, Document Title & Admin Login Alert Popup (Admin ONLY)
+  if (profile && profile.role === 'admin') {
+    updateAdminNotificationUI(queue, pendingCount, adminEmail);
+  }
+
   if (manualRefresh) {
     showModerationToast(`Admin inbox refreshed (${totalCount} report${totalCount === 1 ? '' : 's'}).`, 'blue');
   }
@@ -625,7 +656,7 @@ async function renderAdminModerationQueue(manualRefresh) {
         : `<span class="text-xs font-bold text-amber-900 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">Pending Admin Accept / Reject</span>`);
 
     return `
-      <div class="border ${borderCls} rounded-2xl overflow-hidden bg-white shadow-sm">
+      <div id="admin-report-card-${esc(repRef)}" class="border ${borderCls} rounded-2xl overflow-hidden bg-white shadow-sm transition-all">
         <!-- Card Top Strip -->
         <div class="${hdrBg} px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60">
           <div class="flex items-center gap-2 flex-wrap">
@@ -752,6 +783,210 @@ function renderAdminAuthorityDispatchSummary(queue) {
       </tbody>
     </table>
   `;
+}
+
+function toggleAdminNotifDrawer(forceOpen) {
+  const dd = document.getElementById('admin-notif-dropdown');
+  if (!dd) return;
+  if (typeof forceOpen === 'boolean') {
+    dd.classList.toggle('hidden', !forceOpen);
+  } else {
+    dd.classList.toggle('hidden');
+  }
+}
+
+document.addEventListener('click', (ev) => {
+  const wrapper = document.getElementById('admin-notif-bell-wrapper');
+  const dd = document.getElementById('admin-notif-dropdown');
+  if (wrapper && dd && !dd.classList.contains('hidden') && !wrapper.contains(ev.target)) {
+    dd.classList.add('hidden');
+  }
+});
+
+function focusAdminReportCard(repRef) {
+  closeAdminLoginAlertModal();
+  toggleAdminNotifDrawer(false);
+  activeAdminModFilter = 'all';
+  document.querySelectorAll('.admin-mod-filter').forEach(b => {
+    b.classList.remove('bg-blue-600', 'text-white');
+    b.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+  });
+  const allBtn = document.getElementById('filter-btn-all');
+  if (allBtn) {
+    allBtn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+    allBtn.classList.add('bg-blue-600', 'text-white');
+  }
+  renderAdminModerationQueue().then(() => {
+    const el = document.getElementById('admin-report-card-' + repRef);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('ring-4', 'ring-blue-400');
+      setTimeout(() => el.classList.remove('ring-4', 'ring-blue-400'), 2500);
+    } else {
+      document.getElementById('admin-report-inbox-section')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+}
+
+async function quickAdminAlertDecision(reportId, reportRef, decision, routedAuth, routedCity, routedCityKey) {
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  if (!profile || profile.role !== 'admin') return;
+  const note = decision === 'rejected'
+    ? 'Rejected by Admin: Flagged as fake report from Alert Notification.'
+    : `Accepted by Admin from Alert Notification — forwarded to ${routedAuth}.`;
+  if (window.civicDb && typeof window.civicDb.reviewReportByAdmin === 'function') {
+    await window.civicDb.reviewReportByAdmin({
+      reportId,
+      reportRef,
+      decision,
+      adminThought: note,
+      assignedAuthority: routedAuth,
+      routedCity,
+      routedCityKey,
+      reviewerName: profile.email || profile.full_name || 'Admin'
+    });
+  }
+  showModerationToast(
+    decision === 'rejected'
+      ? `Report ${reportRef} rejected as fake — blocked from Authorities.`
+      : `Report ${reportRef} accepted & forwarded to ${routedAuth}.`,
+    decision === 'rejected' ? 'red' : 'green'
+  );
+  await renderAdminModerationQueue();
+}
+
+window.__latestAdminPendingItems = [];
+let _lastPopupPendingCount = 0;
+
+function updateAdminNotificationUI(queue, pendingCount, adminEmail) {
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
+  const pendingItems = (Array.isArray(queue) ? queue : []).filter(r => (r.review?.adminStatus || 'pending') === 'pending');
+  window.__latestAdminPendingItems = pendingItems;
+
+  document.title = pendingCount > 0
+    ? `(${pendingCount}) New User Report${pendingCount === 1 ? '' : 's'} — Admin Dashboard`
+    : 'Admin Dashboard — CivicSafe';
+
+  const badge = document.getElementById('admin-bell-count-badge');
+  const bellBtn = document.getElementById('admin-header-notif-bell');
+  if (badge) {
+    if (pendingCount > 0) {
+      badge.textContent = String(pendingCount);
+      badge.classList.remove('hidden');
+      if (bellBtn) bellBtn.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-700');
+    } else {
+      badge.classList.add('hidden');
+      if (bellBtn) bellBtn.classList.remove('bg-amber-50', 'border-amber-300', 'text-amber-700');
+    }
+  }
+
+  const ddList = document.getElementById('admin-notif-dropdown-list');
+  if (ddList) {
+    if (pendingItems.length === 0) {
+      ddList.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center">No pending user reports. All caught up for ${esc(adminEmail)}.</div>`;
+    } else {
+      ddList.innerHTML = pendingItems.map(r => {
+        const ref = r.report_ref || r.id;
+        const user = r.profiles?.full_name || r.submitted_by || 'Citizen';
+        const city = r.city_name || 'Verified Area';
+        return `
+          <div class="p-3 hover:bg-blue-50/50 transition-colors flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] font-bold text-blue-700">${esc(ref)}</span>
+              <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Pending Decision</span>
+            </div>
+            <p class="text-xs font-bold text-slate-900">${esc(r.category || 'Road Issue')} &bull; ${esc(city)}</p>
+            <p class="text-[11px] text-slate-600 truncate">From: ${esc(user)} (${esc(r.submitted_email || r.submitted_phone || 'User')})</p>
+            <button type="button" onclick="focusAdminReportCard('${esc(ref)}')" class="mt-0.5 self-start text-[11px] font-bold text-blue-700 hover:underline cursor-pointer">Open to Accept / Reject &rarr;</button>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  // Trigger Admin Login Alert Modal automatically on login when pending user reports exist (or when new ones arrive)
+  try {
+    const ackedCount = Number(sessionStorage.getItem('civic_admin_alert_acked_count') || '0');
+    if (pendingCount > 0 && pendingCount > ackedCount && pendingCount !== _lastPopupPendingCount) {
+      _lastPopupPendingCount = pendingCount;
+      openAdminLoginAlertModal(false);
+    } else if (pendingCount === 0) {
+      sessionStorage.removeItem('civic_admin_alert_acked_count');
+      _lastPopupPendingCount = 0;
+      closeAdminLoginAlertModal();
+    }
+  } catch {}
+}
+
+async function openAdminLoginAlertModal(manualOpen) {
+  const modal = document.getElementById('admin-login-alert-modal');
+  const listEl = document.getElementById('admin-login-alert-list');
+  const titleEl = document.getElementById('admin-alert-modal-title');
+  if (!modal || !listEl) return;
+
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  if (!profile || profile.role !== 'admin') return; // Strictly Admin-only notification
+
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
+  const pendingItems = window.__latestAdminPendingItems || [];
+  if (!manualOpen && pendingItems.length === 0) return;
+
+  if (titleEl) {
+    titleEl.textContent = pendingItems.length > 0
+      ? `${pendingItems.length} New User Report${pendingItems.length === 1 ? '' : 's'} Received — Action Required`
+      : 'Admin Notifications — No Pending Reports';
+  }
+
+  if (pendingItems.length === 0) {
+    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">All user-submitted reports have already been accepted or rejected.</div>`;
+  } else {
+    listEl.innerHTML = pendingItems.map(r => {
+      const ref = r.report_ref || r.id;
+      const repId = r.id || ref;
+      const user = r.profiles?.full_name || r.submitted_by || 'Citizen Reporter';
+      const contact = r.profiles?.email || r.submitted_email || r.submitted_phone || 'Not provided';
+      const city = r.city_name || 'Verified City';
+      const routedCityKey = r.routed_city_key || '';
+      const auth = r.routed_authority || `${city} Traffic Police`;
+      return `
+        <div class="bg-slate-50 border border-amber-200 rounded-xl p-3.5 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-xs font-extrabold text-blue-700 bg-white border border-slate-200 px-2 py-0.5 rounded-full">${esc(ref)}</span>
+              <span class="text-xs font-bold text-slate-900">${esc(r.category || 'Road Issue')}</span>
+              <span class="text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">${esc(city)}</span>
+            </div>
+            <span class="text-[10px] text-slate-500">${new Date(r.created_at || Date.now()).toLocaleString()}</span>
+          </div>
+          <p class="text-xs text-slate-700">User: <strong>${esc(user)}</strong> (${esc(contact)}) &bull; Location: <strong>${esc(r.address || city)}</strong></p>
+          <p class="text-[11px] text-slate-600 italic">"${esc(r.description || 'Road hazard reported')}"</p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="quickAdminAlertDecision('${esc(repId)}', '${esc(ref)}', 'approved', '${esc(auth)}', '${esc(city)}', '${esc(routedCityKey)}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]">check_circle</span>Accept &amp; Send to ${esc(auth)}
+            </button>
+            <button type="button" onclick="quickAdminAlertDecision('${esc(repId)}', '${esc(ref)}', 'rejected', '${esc(auth)}', '${esc(city)}', '${esc(routedCityKey)}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]">cancel</span>Reject (Fake)
+            </button>
+            <button type="button" onclick="focusAdminReportCard('${esc(ref)}')" class="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold cursor-pointer">
+              <span>Inspect Card</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeAdminLoginAlertModal(markAcked) {
+  const modal = document.getElementById('admin-login-alert-modal');
+  if (modal) modal.classList.add('hidden');
+  if (markAcked) {
+    try {
+      const cnt = (window.__latestAdminPendingItems || []).length;
+      sessionStorage.setItem('civic_admin_alert_acked_count', String(cnt));
+    } catch {}
+  }
 }
 
 function openAdminPhotoPreview(url) {
@@ -884,6 +1119,34 @@ function showModerationToast(msg, color) {
 
 </div>
 </div>
+<!-- Admin Login Notification Popup Modal (Strictly Admin Only — Never Shown to Users) -->
+<div id="admin-login-alert-modal" class="hidden fixed inset-0 z-[99998] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeAdminLoginAlertModal(true)">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-amber-200">
+    <div class="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-5 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[24px]">notifications_active</span>
+        </div>
+        <div>
+          <h3 id="admin-alert-modal-title" class="text-base font-bold">New User Report Notification</h3>
+          <p class="text-[11px] text-amber-50">Admin Alert (gowthambit18@gmail.com) &bull; Accept or Reject directly below without missing any report</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeAdminLoginAlertModal(true)" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer" title="Dismiss for now">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+    <div id="admin-login-alert-list" class="p-5 overflow-y-auto flex flex-col gap-3"></div>
+    <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+      <span class="text-[11px] text-slate-500">Only visible to Admin after login when user reports exist.</span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="closeAdminLoginAlertModal(true)" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer">Dismiss</button>
+        <button type="button" onclick="closeAdminLoginAlertModal(true); document.getElementById('admin-report-inbox-section').scrollIntoView({behavior:'smooth'});" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold cursor-pointer">Go to Full Inbox</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Connect Authority Modal -->
 <div id="connect-authority-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 flex flex-col gap-5">
