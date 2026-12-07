@@ -1938,7 +1938,7 @@
       } catch {}
     }
 
-    if (session && window.civicDb && typeof window.civicDb.submitReport === 'function') {
+    if (window.civicDb && typeof window.civicDb.submitReport === 'function') {
       const res = await window.civicDb.submitReport({
         category,
         description,
@@ -1946,40 +1946,45 @@
         latitude: coords.lat,
         longitude: coords.lng,
         address,
-        severity,
-        roadId: null
+        cityName: routed.cityName,
+        problemsList: selectedCategories,
+        severity
       });
-      if (res && res.success && res.report) {
+      if (res && res.report) {
         savedReport = res.report;
-        window.__lastReportCloudSync = 'cloud';
+        window.__lastReportCloudSync = res.syncMode || (session ? 'cloud' : 'local');
+        window.__lastReportCloudErr = res.cloudError || '';
+        window.__lastReportShareUrl = res.shareUrl || '';
         try {
-          const dynMetrics = (window.civicDb && typeof window.civicDb.computeRealisticReportMetrics === 'function')
-            ? window.civicDb.computeRealisticReportMetrics({ ...savedReport, category, description, latitude: coords.lat, longitude: coords.lng, city_name: routed.cityName, routed_authority: routed.authorityName, photo_url: localPhotoPreview || savedReport.photo_url }, [])
-            : { confidencePct: 76, priorityScore: 72 };
-          await window.civicDb.saveAIAnalysis(savedReport.id, {
-            detected_damage: category,
-            confidence_score: dynMetrics.confidencePct,
-            severity_assessment: severity,
-            estimated_dimensions: `${selectedCategories.length} issue(s) reported`,
-            recommended_repair: 'Field inspection & road surface restoration',
-            priority_score: dynMetrics.priorityScore,
-            analysis_summary: `Intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`,
-            raw_metadata: {
-              ...submitterDetails,
-              city_name: routed.cityName,
-              routed_city_key: routed.cityKey,
-              routed_authority: routed.authorityName,
-              adminReview: {
-                reportId: savedReport.id,
-                reportRef: savedReport.report_ref || savedReport.id,
-                adminStatus: 'pending',
-                adminThought: 'Awaiting Admin review to accept or reject as fake.',
-                routedCity: routed.cityName,
-                routedCityKey: routed.cityKey,
-                assignedAuthority: routed.authorityName
+          if (res.syncMode === 'cloud' && typeof window.civicDb.saveAIAnalysis === 'function') {
+            const dynMetrics = (typeof window.civicDb.computeRealisticReportMetrics === 'function')
+              ? window.civicDb.computeRealisticReportMetrics({ ...savedReport, category, description, latitude: coords.lat, longitude: coords.lng, city_name: routed.cityName, routed_authority: routed.authorityName, photo_url: localPhotoPreview || savedReport.photo_url }, [])
+              : { confidencePct: 76, priorityScore: 72 };
+            await window.civicDb.saveAIAnalysis(savedReport.id, {
+              detected_damage: category,
+              confidence_score: dynMetrics.confidencePct,
+              severity_assessment: severity,
+              estimated_dimensions: `${selectedCategories.length} issue(s) reported`,
+              recommended_repair: 'Field inspection & road surface restoration',
+              priority_score: dynMetrics.priorityScore,
+              analysis_summary: `Intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`,
+              raw_metadata: {
+                ...submitterDetails,
+                city_name: routed.cityName,
+                routed_city_key: routed.cityKey,
+                routed_authority: routed.authorityName,
+                adminReview: {
+                  reportId: savedReport.id,
+                  reportRef: savedReport.report_ref || savedReport.id,
+                  adminStatus: 'pending',
+                  adminThought: 'Awaiting Admin review to accept or reject as fake.',
+                  routedCity: routed.cityName,
+                  routedCityKey: routed.cityKey,
+                  assignedAuthority: routed.authorityName
+                }
               }
-            }
-          });
+            });
+          }
         } catch {}
         try {
           if (typeof window.civicDb.saveLocalReportRecord === 'function') {
@@ -1989,7 +1994,9 @@
               photo_url: savedReport.photo_url || localPhotoPreview,
               city_name: routed.cityName,
               routed_city_key: routed.cityKey,
-              routed_authority: routed.authorityName
+              routed_authority: routed.authorityName,
+              cloud_synced: res.syncMode === 'cloud',
+              sync_error: res.cloudError || ''
             });
           }
         } catch {}
@@ -2021,6 +2028,10 @@
       };
       if (window.civicDb && typeof window.civicDb.saveLocalReportRecord === 'function') {
         window.civicDb.saveLocalReportRecord(savedReport);
+      }
+      if (window.civicDb && typeof window.civicDb.buildReportAdminShareLink === 'function') {
+        const packet = window.civicDb.buildReportAdminShareLink(savedReport);
+        window.__lastReportShareUrl = packet.url || '';
       }
     }
 
@@ -2072,6 +2083,7 @@
 
     if (!activeRef || !window.civicDb || typeof window.civicDb.getReportReviewState !== 'function') {
       cta.disabled = false;
+      cta.onclick = () => handleReportSubmit();
       cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm shadow-md transition-all active:scale-[0.99] flex items-center justify-center gap-3 group cursor-pointer';
       if (ctaText) ctaText.textContent = 'Submit Report';
       if (ctaIcon) {
@@ -2096,6 +2108,7 @@
     if (rev.adminStatus === 'rejected') {
       // Admin rejected => report CANNOT be submitted
       cta.disabled = true;
+      cta.onclick = null;
       cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-rose-100 text-rose-700 border border-rose-300 font-headline-sm text-headline-sm shadow-xs cursor-not-allowed flex items-center justify-center gap-3';
       if (ctaText) ctaText.textContent = 'Cannot Submit — Rejected by Admin';
       if (ctaIcon) {
@@ -2124,9 +2137,10 @@
       }
     } else if (rev.adminStatus === 'approved') {
       // Admin approved => report is AUTOMATICALLY submitted & forwarded to Authorities
-      cta.disabled = true;
-      cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-emerald-600 text-white font-headline-sm text-headline-sm shadow-md cursor-default flex items-center justify-center gap-3';
-      if (ctaText) ctaText.textContent = 'Report Automatically Submitted ✓';
+      cta.disabled = false;
+      cta.onclick = () => startFreshReportSubmission();
+      cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-headline-sm text-headline-sm shadow-md cursor-pointer flex items-center justify-center gap-3 transition-all';
+      if (ctaText) ctaText.textContent = 'Approved! Submit Another Report';
       if (ctaIcon) {
         ctaIcon.textContent = 'check_circle';
         ctaIcon.className = 'material-symbols-outlined text-[20px]';
@@ -2159,37 +2173,85 @@
         `;
       }
     } else {
-      // Pending Admin review => submission is ON PROCESS
-      cta.disabled = true;
-      cta.className = 'w-full sm:w-auto min-w-[280px] px-8 py-4 rounded-xl bg-amber-500 text-white font-headline-sm text-headline-sm shadow-md cursor-wait flex items-center justify-center gap-3';
-      if (ctaText) ctaText.textContent = 'Report Submission On Process...';
+      // Pending Admin review => Keep next steps & new submission UNLOCKED while polling live status
+      cta.disabled = false;
+      cta.onclick = () => startFreshReportSubmission();
+      cta.className = 'w-full sm:w-auto min-w-[260px] px-7 py-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-headline-sm text-headline-sm shadow-md cursor-pointer flex items-center justify-center gap-2.5 transition-all';
+      if (ctaText) ctaText.textContent = 'Submit Another Report';
       if (ctaIcon) {
-        ctaIcon.textContent = 'autorenew';
-        ctaIcon.className = 'material-symbols-outlined text-[20px] animate-spin';
+        ctaIcon.textContent = 'add_circle';
+        ctaIcon.className = 'material-symbols-outlined text-[20px]';
       }
       if (banner) {
-        const cloudNote = window.__lastReportCloudSync === 'cloud'
-          ? `<span class="inline-block mt-1 text-[11px] font-bold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full">Cloud Synced &rarr; Delivered to Admin Inbox</span>`
-          : `<span class="inline-block mt-1 text-[11px] font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-full">Saved Locally Only (${esc(window.__lastReportCloudErr || 'Sign in with Google or Email OTP for cross-device Admin delivery')})</span>`;
+        const isCloudSynced = window.__lastReportCloudSync === 'cloud';
+        const cloudNote = isCloudSynced
+          ? `<span class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full"><span class="material-symbols-outlined text-[13px]">cloud_done</span>Cloud Synced &rarr; Delivered to Admin Inbox</span>`
+          : `<span class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-rose-800 bg-rose-100 border border-rose-200 px-2.5 py-0.5 rounded-full"><span class="material-symbols-outlined text-[13px]">warning</span>Saved Locally Only (${esc(window.__lastReportCloudErr || 'Use Sync Link below or Sign in with Google / Email OTP')})</span>`;
         banner.className = 'w-full bg-amber-50 border border-amber-200 rounded-xl p-5 shadow-sm transition-all';
         banner.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <span class="w-6 h-6 rounded-full border-2 border-amber-600 border-t-transparent animate-spin shrink-0"></span>
-              <div>
-                <p class="font-label-lg text-label-lg text-amber-900 font-bold">Report Submission On Process &bull; Ticket #${esc(activeRef)}</p>
-                <p class="font-body-sm text-body-sm text-amber-800 mt-0.5">Pending Admin verification. If Admin rejects it as fake, it cannot be submitted. Once Admin approves, it will be <strong>automatically submitted</strong> to Authorities.</p>
-                ${cloudNote}
+          <div class="flex flex-col gap-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full border-2 border-amber-600 border-t-transparent animate-spin shrink-0 mt-0.5"></span>
+                <div>
+                  <p class="font-label-lg text-label-lg text-amber-900 font-bold">Submitted (Ticket #${esc(activeRef)}) &mdash; Awaiting Admin Review</p>
+                  <p class="font-body-sm text-body-sm text-amber-800 mt-0.5">You are NOT blocked! Continue to <strong>AI Analysis</strong>, <strong>Road DNA</strong>, or <strong>My Reports</strong> below. Auto-syncs Admin decision every 8 seconds.</p>
+                  ${cloudNote}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button id="copy-admin-sync-link-btn" type="button" onclick="copyCurrentReportAdminSyncLink('${esc(activeRef)}', this)" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">share</span>
+                  <span>Copy Admin Sync Link</span>
+                </button>
+                ${!isCloudSynced ? `<button type="button" onclick="retryCurrentReportCloudSync('${esc(activeRef)}', this)" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-bold shadow-sm transition-all cursor-pointer"><span class="material-symbols-outlined text-[15px]">cloud_upload</span><span>Retry Cloud Sync</span></button>` : ''}
               </div>
             </div>
-            <a href="my-reports.html" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 text-white font-label-md text-label-md hover:bg-amber-700 shrink-0 shadow-sm transition-all">
-              <span>Track Admin Status</span>
-              <span class="material-symbols-outlined text-[16px]">visibility</span>
-            </a>
+            <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-200/80">
+              <a href="ai-analysis.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold shadow-xs">
+                <span class="material-symbols-outlined text-[15px] text-blue-600">psychology</span>AI Analysis
+              </a>
+              <a href="road-dna.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs font-bold shadow-xs">
+                <span class="material-symbols-outlined text-[15px] text-emerald-600">fingerprint</span>Road DNA Record
+              </a>
+              <a href="my-reports.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs">
+                <span class="material-symbols-outlined text-[15px]">visibility</span>Track Admin Status
+              </a>
+            </div>
           </div>
         `;
       }
     }
+  }
+
+  async function copyCurrentReportAdminSyncLink(reportRef, btnEl) {
+    let url = window.__lastReportShareUrl || '';
+    if (window.civicDb && typeof window.civicDb.buildReportAdminShareLink === 'function') {
+      const locals = typeof window.civicDb.readLocalReports === 'function' ? window.civicDb.readLocalReports() : [];
+      const rec = locals.find(r => String(r.report_ref || r.id).toUpperCase() === String(reportRef || '').toUpperCase()) || { report_ref: reportRef, id: reportRef };
+      const packet = window.civicDb.buildReportAdminShareLink(rec);
+      url = packet.url || url;
+    }
+    if (!url) return;
+    try { await navigator.clipboard.writeText(url); } catch {
+      try { window.prompt('Send this direct Sync Link to Admin (gowthambit18@gmail.com):', url); } catch {}
+    }
+    if (btnEl) {
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[15px]">check</span><span>Copied Sync Link!</span>';
+      setTimeout(() => {
+        btnEl.innerHTML = '<span class="material-symbols-outlined text-[15px]">share</span><span>Copy Admin Sync Link</span>';
+      }, 2400);
+    }
+  }
+
+  async function retryCurrentReportCloudSync(reportRef, btnEl) {
+    if (!window.civicDb || typeof window.civicDb.retryReportCloudSync !== 'function') return;
+    if (btnEl) btnEl.disabled = true;
+    const res = await window.civicDb.retryReportCloudSync(reportRef);
+    window.__lastReportCloudSync = res.syncMode || (res.success ? 'cloud' : 'local');
+    window.__lastReportCloudErr = res.cloudError || res.message || '';
+    if (res.shareUrl) window.__lastReportShareUrl = res.shareUrl;
+    await syncSubmitButtonWithAdminState();
   }
 
   async function refreshUserAdminStatusPreview(reportRefOrId, fallbackStatus) {
@@ -2271,11 +2333,15 @@
         syncSubmitButtonWithAdminState();
       }
     });
-    setInterval(() => {
-      if (localStorage.getItem('civic_active_report_ref')) {
-        syncSubmitButtonWithAdminState();
+    setInterval(async () => {
+      const activeRef = localStorage.getItem('civic_active_report_ref');
+      if (activeRef) {
+        if (window.civicDb && typeof window.civicDb.syncSingleReportReviewFromCloud === 'function') {
+          await window.civicDb.syncSingleReportReviewFromCloud(activeRef);
+        }
+        await syncSubmitButtonWithAdminState();
       }
-    }, 2000);
+    }, 8000);
   });
 </script></main><footer class="bg-slate-900 text-slate-400 text-xs border-t border-slate-800">
   <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-4 gap-6">

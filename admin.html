@@ -282,6 +282,46 @@
       <p class="text-xs text-amber-900"><strong>Accept</strong> forwards the report straight to the matched city Authority for verification. <strong>Reject (Fake)</strong> blocks it immediately so Authorities never receive spam or fake complaints.</p>
     </div>
 
+    <!-- Admin Live Connection & Offline Report Import Module -->
+    <div id="admin-import-panel" class="bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-white border border-indigo-200/80 rounded-xl p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-indigo-600 text-[18px]">sync_alt</span>
+          <div>
+            <p class="text-xs font-bold text-slate-900">User-to-Admin Sync Bridge &amp; Offline Report Import</p>
+            <p class="text-[11px] text-slate-600">If a citizen submitted via Phone Demo / offline and was not synced to Supabase Cloud, paste their Sync Link or code below to pull it directly into your Inbox.</p>
+          </div>
+        </div>
+        <button id="toggle-rls-sql-btn" type="button" onclick="toggleAdminCloudSqlBox()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 text-[11px] font-bold cursor-pointer">
+          <span class="material-symbols-outlined text-[14px]">database</span>
+          <span>Supabase Cloud Setup SQL</span>
+        </button>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="admin-import-code-input" type="text" placeholder="Paste Sync Link (admin.html?import_report=...) or CIVIC-SYNC:..." class="flex-1 px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        <button id="admin-import-submit-btn" type="button" onclick="handleManualAdminImport()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[15px]">download_for_offline</span>
+          <span>Import to Admin Inbox</span>
+        </button>
+      </div>
+      <div id="admin-import-feedback" class="hidden text-xs font-semibold rounded-lg px-3 py-2"></div>
+      <div id="admin-cloud-rls-box" class="hidden bg-slate-900 text-slate-100 rounded-xl p-3.5 text-[11px] flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-emerald-400">Run this once in Supabase SQL Editor for automatic cross-device sync (Phone + Google Login &rarr; gowthambit18@gmail.com):</span>
+          <button type="button" onclick="copyAdminRlsSql(this)" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] cursor-pointer shrink-0">Copy SQL</button>
+        </div>
+        <pre id="admin-rls-sql-text" class="overflow-x-auto whitespace-pre-wrap font-mono text-[10px] leading-relaxed text-slate-200">ALTER TABLE public.reports ALTER COLUMN user_id DROP NOT NULL;
+DROP POLICY IF EXISTS "CivicSafe public &amp; citizen insert reports" ON public.reports;
+CREATE POLICY "CivicSafe public &amp; citizen insert reports" ON public.reports FOR INSERT TO anon, authenticated WITH CHECK (true);
+DROP POLICY IF EXISTS "CivicSafe admin &amp; staff read reports" ON public.reports;
+CREATE POLICY "CivicSafe admin &amp; staff read reports" ON public.reports FOR SELECT TO anon, authenticated USING (true);
+DROP POLICY IF EXISTS "CivicSafe admin review update reports" ON public.reports;
+CREATE POLICY "CivicSafe admin review update reports" ON public.reports FOR UPDATE TO authenticated USING (auth.jwt() -&gt;&gt; 'email' = 'gowthambit18@gmail.com') WITH CHECK (true);
+DROP POLICY IF EXISTS "CivicSafe ai_analysis open write" ON public.ai_analysis;
+CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);</pre>
+      </div>
+    </div>
+
     <!-- Filter Tabs & Quick Search -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
       <div class="flex flex-wrap items-center gap-1.5">
@@ -529,6 +569,10 @@ async function renderAdminModerationQueue(manualRefresh) {
       cloudPill.textContent = 'PIN Mode — Sign in with Google/Email (gowthambit18@gmail.com) for cross-device reports';
       cloudPill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300';
     }
+  }
+  const toggleSqlBtn = document.getElementById('toggle-rls-sql-btn');
+  if (toggleSqlBtn && (window.__lastAdminCloudError || !supSession)) {
+    toggleSqlBtn.classList.add('ring-2', 'ring-amber-300');
   }
 
   const queue = await window.civicDb.getModerationQueueReports();
@@ -1070,7 +1114,79 @@ function renderAdminSentNotifications() {
   }).join('');
 }
 
-window.addEventListener('load', () => {
+function toggleAdminCloudSqlBox() {
+  const box = document.getElementById('admin-cloud-rls-box');
+  if (box) box.classList.toggle('hidden');
+}
+
+async function copyAdminRlsSql(btnEl) {
+  const pre = document.getElementById('admin-rls-sql-text');
+  if (!pre) return;
+  try { await navigator.clipboard.writeText(pre.textContent); } catch {}
+  if (btnEl) {
+    btnEl.textContent = 'Copied SQL!';
+    setTimeout(() => { btnEl.textContent = 'Copy SQL'; }, 2000);
+  }
+}
+
+async function handleManualAdminImport(rawTokenOverride) {
+  const input = document.getElementById('admin-import-code-input');
+  const fb = document.getElementById('admin-import-feedback');
+  const raw = rawTokenOverride !== undefined ? rawTokenOverride : (input ? input.value.trim() : '');
+  if (!raw) {
+    if (fb) {
+      fb.textContent = 'Please paste a friend Sync Link (admin.html?import_report=...) or CIVIC-SYNC code.';
+      fb.className = 'text-xs font-semibold rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+    }
+    return { success: false };
+  }
+  if (!window.civicDb || typeof window.civicDb.importReportSyncPacket !== 'function') {
+    return { success: false };
+  }
+  const res = await window.civicDb.importReportSyncPacket(raw);
+  if (res && res.success && res.report) {
+    if (input) input.value = '';
+    const ref = res.report.report_ref || res.report.id;
+    if (fb) {
+      fb.textContent = `Imported report #${ref} (${res.report.category} • ${res.report.city_name || res.report.address}) into Admin Inbox!`;
+      fb.className = 'text-xs font-semibold rounded-lg px-3 py-2 bg-emerald-50 text-emerald-800 border border-emerald-200';
+    }
+    _adminNotifiedOnce = false;
+    try { sessionStorage.removeItem('civic_admin_alert_acked_count'); } catch {}
+    try {
+      const p = new URLSearchParams(window.location.search);
+      if (p.has('import_report')) {
+        p.delete('import_report');
+        const nextUrl = window.location.pathname + (p.toString() ? '?' + p.toString() : '');
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {}
+    await renderAdminModerationQueue();
+    await openAdminLoginAlertModal(true);
+    showModerationToast(`Imported citizen report #${ref} — Notification popup opened!`, 'blue');
+    return res;
+  } else {
+    if (fb) {
+      fb.textContent = (res && res.message) || 'Could not decode report sync code.';
+      fb.className = 'text-xs font-semibold rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
+    }
+    return res;
+  }
+}
+
+window.addEventListener('load', async () => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const importPacket = params.get('import_report');
+    if (importPacket && !window.__civicAdminImportHandled && window.civicDb && typeof window.civicDb.importReportSyncPacket === 'function') {
+      window.__civicAdminImportHandled = true;
+      await handleManualAdminImport(importPacket);
+      renderAdminSentNotifications();
+      return;
+    }
+  } catch (err) {
+    window.__adminImportErr = err?.message || String(err);
+  }
   renderAdminModerationQueue();
   renderAdminSentNotifications();
   if (typeof supabase !== 'undefined' && typeof supabase.channel === 'function') {

@@ -386,20 +386,27 @@ function saveLocalReportRecord(report) {
   try {
     if (ref) localStorage.setItem('civic_latest_report_ref', ref);
   } catch {}
+  return report;
 }
 
 /**
  * Submit a new road damage report
  */
 async function submitReport(opts = {}) {
-  const { category, description, photoFile, latitude, longitude, address, severity } = opts || {};
+  const { category, description, photoFile, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList } = opts || {};
   const session = await getSession();
-  if (!session) return { success: false, message: 'Not logged in' };
+  const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const resolvedRoute = resolveAuthorityByCityOrPlace({ cityText: cityName || '', addressText: address || '' });
+  const finalCity = (cityName || resolvedRoute.cityName || '').trim();
+  const reportRef = String(passedRef || ('REP-' + String(Date.now()).slice(-5) + Math.floor(10 + Math.random() * 89)));
+  const reporterName = activeProf?.full_name || session?.user?.user_metadata?.full_name || activeProf?.email || session?.user?.email || activeProf?.phone || 'Citizen Reporter';
+  const reporterEmail = activeProf?.email || session?.user?.email || '';
+  const reporterPhone = activeProf?.phone || session?.user?.phone || '';
 
   let photoUrl = null;
 
-  // Upload photo if provided (gracefully skip if storage policy blocks)
-  if (photoFile) {
+  // Upload photo if provided and authenticated (gracefully skip if storage policy blocks)
+  if (photoFile && session) {
     try {
       const safeName = photoFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
       const fileName = `reports/${session.user.id}/${Date.now()}_${safeName}`;
@@ -415,56 +422,378 @@ async function submitReport(opts = {}) {
     } catch {}
   }
 
-  // Generate unique report reference
-  const reportRef = 'REP-' + String(Date.now()).slice(-5) + Math.floor(10 + Math.random() * 89);
+  const baseMetaSummary = `[Location: ${address || finalCity || 'Verified Location'}${finalCity ? ' | City: ' + finalCity : ''}] [Reporter: ${reporterName}${reporterEmail ? ' / ' + reporterEmail : ''}${reporterPhone ? ' / ' + reporterPhone : ''}]`;
+  const cleanDescription = String(description || '').trim();
 
   const payload = {
-    user_id: session.user.id,
+    user_id: session?.user?.id || null,
     road_id: null,
     report_ref: reportRef,
     category: category || 'Pothole',
-    description: description || '',
+    description: session ? (cleanDescription || `${category || 'Road Issue'} reported`) : `${cleanDescription || (category || 'Road Issue') + ' reported'} — ${baseMetaSummary}`,
     photo_url: photoUrl,
     latitude: latitude || null,
     longitude: longitude || null,
-    address: address || '',
+    address: address || finalCity || '',
     severity: severity || 'medium',
     status: 'submitted'
   };
 
-  const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
-  try {
-    await supabase.from('profiles').upsert({
-      id: session.user.id,
-      full_name: activeProf?.full_name || session.user.user_metadata?.full_name || session.user.email || 'Citizen User',
-      email: activeProf?.email || session.user.email || null,
-      phone: activeProf?.phone || null,
-      role: activeProf?.role || 'citizen'
-    }, { onConflict: 'id' });
-  } catch {}
-
-  let { data, error } = await supabase.from('reports').insert(payload).select().single();
-  if (error) {
-    // Fallback retry omitting road_id in case column/constraint differs
-    const retryPayload = { ...payload };
-    delete retryPayload.road_id;
-    const retryRes = await supabase.from('reports').insert(retryPayload).select().single();
-    data = retryRes.data;
-    error = retryRes.error;
+  if (session?.user?.id) {
+    try {
+      await supabase.from('profiles').upsert({
+        id: session.user.id,
+        full_name: reporterName,
+        email: reporterEmail || null,
+        phone: reporterPhone || null,
+        role: activeProf?.role || 'citizen'
+      }, { onConflict: 'id' });
+    } catch {}
   }
 
-  if (error || !data) return { success: false, message: error?.message || 'Insert failed' };
+  let data = null;
+  let error = null;
+  try {
+    const res = await supabase.from('reports').insert(payload).select().single();
+    data = res.data;
+    error = res.error;
+    if (error) {
+      // Fallback retry omitting road_id in case column/constraint differs
+      const retryPayload = { ...payload };
+      delete retryPayload.road_id;
+      const retryRes = await supabase.from('reports').insert(retryPayload).select().single();
+      data = retryRes.data;
+      error = retryRes.error;
+    }
+  } catch (err) {
+    error = err;
+  }
 
-  saveLocalReportRecord({
+  if (error || !data) {
+    window.__lastReportCloudSync = 'local';
+    window.__lastReportCloudErr = error?.message || (!session ? 'No cloud login session (Phone Demo / Guest)' : 'Cloud RLS blocked cross-device write');
+    const localSaved = saveLocalReportRecord({
+      id: reportRef,
+      report_ref: reportRef,
+      category: category || 'Pothole',
+      description: cleanDescription || `${category || 'Road Issue'} reported`,
+      photo_url: null,
+      latitude: latitude || null,
+      longitude: longitude || null,
+      address: address || finalCity || '',
+      city_name: finalCity,
+      routed_authority: resolvedRoute.authorityName,
+      routed_city_key: resolvedRoute.cityKey,
+      severity: severity || 'medium',
+      status: 'submitted',
+      submitted_by: reporterName,
+      submitted_email: reporterEmail,
+      submitted_phone: reporterPhone,
+      submitted_ward: activeProf?.ward || '',
+      submitted_user_id: activeProf?.id || activeProf?.email || activeProf?.phone || '',
+      problems_list: Array.isArray(problemsList) ? problemsList : [],
+      cloud_synced: false,
+      sync_error: window.__lastReportCloudErr
+    });
+    const packet = buildReportAdminShareLink(localSaved);
+    return {
+      success: true,
+      syncMode: 'local',
+      cloudError: window.__lastReportCloudErr,
+      shareUrl: packet.url,
+      shareCode: packet.code,
+      report: localSaved
+    };
+  }
+
+  window.__lastReportCloudSync = 'cloud';
+  window.__lastReportCloudErr = '';
+
+  try {
+    await saveAIAnalysis(data.id, {
+      detected_damage: category || 'Road Issue',
+      severity_assessment: severity || 'medium',
+      analysis_summary: cleanDescription || 'Submitted via CivicSafe Citizen Portal',
+      raw_metadata: {
+        report_ref: data.report_ref || reportRef,
+        city_name: finalCity,
+        routed_authority: resolvedRoute.authorityName,
+        routed_city_key: resolvedRoute.cityKey,
+        submitted_by: reporterName,
+        submitted_email: reporterEmail,
+        submitted_phone: reporterPhone,
+        problems_list: Array.isArray(problemsList) ? problemsList : []
+      }
+    });
+  } catch {}
+
+  const cloudSavedLocal = saveLocalReportRecord({
     ...data,
-    submitted_by: activeProf?.full_name || activeProf?.email || session.user.email || 'Citizen User',
-    submitted_email: activeProf?.email || session.user.email || '',
-    submitted_phone: activeProf?.phone || '',
+    city_name: finalCity,
+    routed_authority: resolvedRoute.authorityName,
+    routed_city_key: resolvedRoute.cityKey,
+    submitted_by: reporterName,
+    submitted_email: reporterEmail,
+    submitted_phone: reporterPhone,
     submitted_ward: activeProf?.ward || '',
-    submitted_user_id: activeProf?.id || session.user.id || ''
+    submitted_user_id: activeProf?.id || session?.user?.id || '',
+    problems_list: Array.isArray(problemsList) ? problemsList : [],
+    cloud_synced: true,
+    sync_error: ''
   });
 
-  return { success: true, report: data };
+  const packet = buildReportAdminShareLink(cloudSavedLocal || data);
+  return {
+    success: true,
+    syncMode: 'cloud',
+    shareUrl: packet.url,
+    shareCode: packet.code,
+    report: data
+  };
+}
+
+function encodeSyncPayload(obj) {
+  const jsonStr = JSON.stringify(obj);
+  try {
+    const bytes = new TextEncoder().encode(jsonStr);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  } catch {
+    return btoa(unescape(encodeURIComponent(jsonStr))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+}
+
+function decodeSyncPayload(token) {
+  let b64 = String(token || '').trim();
+  if (!b64) return null;
+  if (b64.includes('import_report=')) {
+    try {
+      const u = new URL(b64, window.location.origin);
+      b64 = u.searchParams.get('import_report') || b64;
+    } catch {
+      const m = b64.match(/import_report=([^&\s]+)/);
+      if (m) b64 = decodeURIComponent(m[1]);
+    }
+  }
+  b64 = b64.replace(/^CIVIC-SYNC:/i, '').trim();
+  b64 = b64.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+  try {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const jsonStr = new TextDecoder().decode(bytes);
+    return JSON.parse(jsonStr);
+  } catch {
+    try {
+      return JSON.parse(decodeURIComponent(escape(atob(b64))));
+    } catch {
+      return null;
+    }
+  }
+}
+
+/**
+ * CivicSafe Cloud & Sync Bridge: Build a compact cross-device Sync Link & Code for Admin import
+ */
+function buildReportAdminShareLink(report) {
+  const r = report || {};
+  const resolved = resolveAuthorityByCityOrPlace({ cityText: r.city_name || '', addressText: r.address || '' });
+  const compact = {
+    v: 1,
+    id: r.id || r.report_ref || ('RPT-' + Date.now().toString().slice(-6)),
+    report_ref: r.report_ref || r.id || ('RPT-' + Date.now().toString().slice(-6)),
+    category: r.category || 'Road Issue',
+    description: String(r.description || '').slice(0, 320),
+    address: r.address || r.city_name || '',
+    city_name: r.city_name || resolved.cityName || '',
+    routed_authority: r.routed_authority || resolved.authorityName || '',
+    routed_city_key: r.routed_city_key || resolved.cityKey || '',
+    severity: r.severity || 'medium',
+    latitude: r.latitude || null,
+    longitude: r.longitude || null,
+    photo_url: (r.photo_url && !String(r.photo_url).startsWith('data:')) ? r.photo_url : '',
+    submitted_by: r.submitted_by || r.profiles?.full_name || 'Citizen Reporter',
+    submitted_email: r.submitted_email || r.profiles?.email || '',
+    submitted_phone: r.submitted_phone || r.profiles?.phone || '',
+    status: r.status || 'submitted',
+    created_at: r.created_at || new Date().toISOString()
+  };
+  const encoded = encodeSyncPayload(compact);
+  const code = `CIVIC-SYNC:${encoded}`;
+  let url = `admin.html?import_report=${encodeURIComponent(encoded)}`;
+  try {
+    url = new URL(`admin.html?import_report=${encodeURIComponent(encoded)}`, window.location.href).href;
+  } catch {}
+  return { code, url, compact };
+}
+
+/**
+ * Import a citizen report packet (?import_report=... or CIVIC-SYNC:...) into the Admin queue
+ */
+async function importReportSyncPacket(rawInput) {
+  const parsed = typeof rawInput === 'object' && rawInput !== null
+    ? rawInput
+    : decodeSyncPayload(rawInput);
+
+  if (!parsed || (!parsed.report_ref && !parsed.id && !parsed.category)) {
+    return { success: false, message: 'Invalid CivicSafe report sync link or code.' };
+  }
+
+  const ref = String(parsed.report_ref || parsed.id || ('RPT-' + Date.now().toString().slice(-6)));
+  const existing = readLocalReports();
+  const alreadyExists = existing.some(item =>
+    String(item.report_ref || item.id).toUpperCase() === ref.toUpperCase()
+  );
+
+  const saved = saveLocalReportRecord({
+    id: parsed.id || ref,
+    report_ref: ref,
+    category: parsed.category || 'Road Issue',
+    description: parsed.description || 'Imported via Citizen Sync Link',
+    address: parsed.address || parsed.city_name || 'Reported Location',
+    city_name: parsed.city_name || '',
+    routed_authority: parsed.routed_authority || '',
+    routed_city_key: parsed.routed_city_key || '',
+    severity: parsed.severity || 'medium',
+    latitude: parsed.latitude || null,
+    longitude: parsed.longitude || null,
+    photo_url: parsed.photo_url || null,
+    submitted_by: parsed.submitted_by || 'Citizen Reporter',
+    submitted_email: parsed.submitted_email || '',
+    submitted_phone: parsed.submitted_phone || '',
+    status: parsed.status || 'submitted',
+    created_at: parsed.created_at || new Date().toISOString(),
+    synced_via_packet: true
+  });
+
+  try {
+    const session = typeof getSession === 'function' ? await getSession() : null;
+    if (session?.user?.id && typeof supabase !== 'undefined') {
+      const { data: existRemote } = await supabase
+        .from('reports')
+        .select('id, report_ref')
+        .eq('report_ref', ref)
+        .limit(1);
+      if (!existRemote || existRemote.length === 0) {
+        const { data: inserted } = await supabase.from('reports').insert({
+          user_id: session.user.id,
+          report_ref: ref,
+          category: saved.category,
+          description: `${saved.description} [Citizen: ${saved.submitted_by}${saved.submitted_email ? ' / ' + saved.submitted_email : ''}${saved.submitted_phone ? ' / ' + saved.submitted_phone : ''}]`,
+          address: saved.address,
+          latitude: saved.latitude,
+          longitude: saved.longitude,
+          severity: saved.severity,
+          status: saved.status === 'rejected' ? 'rejected' : (saved.status === 'assigned' ? 'assigned' : 'submitted')
+        }).select().single();
+        if (inserted && inserted.id) {
+          await saveAIAnalysis(inserted.id, {
+            detected_damage: saved.category,
+            severity_assessment: saved.severity,
+            analysis_summary: saved.description,
+            raw_metadata: {
+              report_ref: ref,
+              city_name: saved.city_name,
+              routed_authority: saved.routed_authority,
+              routed_city_key: saved.routed_city_key,
+              submitted_by: saved.submitted_by,
+              submitted_email: saved.submitted_email,
+              submitted_phone: saved.submitted_phone
+            }
+          });
+        }
+      }
+    }
+  } catch {}
+
+  return { success: true, report: saved, duplicate: alreadyExists };
+}
+
+/**
+ * Poll Supabase cloud for the latest Admin decision on a single citizen report
+ */
+async function syncSingleReportReviewFromCloud(reportRefOrId) {
+  const key = String(reportRefOrId || '').trim();
+  if (!key || typeof supabase === 'undefined') {
+    return { found: false, review: getReportReviewState(key) };
+  }
+  try {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
+    let q = supabase.from('reports').select('*, ai_analysis(*)');
+    q = isUuid ? q.eq('id', key) : q.eq('report_ref', key);
+    const { data, error } = await q.limit(1);
+    if (error || !data || data.length === 0) {
+      return { found: false, review: getReportReviewState(key) };
+    }
+    const row = data[0];
+    const extras = typeof extractRemoteReportExtras === 'function' ? extractRemoteReportExtras(row) : {};
+    const remoteStatus = String(row.status || '').toLowerCase();
+    const revMap = readReviewsMap();
+    const remoteAdminRev = extras.adminReview && typeof extras.adminReview === 'object' ? extras.adminReview : null;
+
+    if (remoteAdminRev || ['assigned', 'rejected', 'repaired', 'reinspected', 'closed'].includes(remoteStatus)) {
+      const mergedRev = {
+        reportId: row.id || key,
+        reportRef: row.report_ref || key,
+        adminStatus: remoteAdminRev?.adminStatus || (remoteStatus === 'rejected' ? 'rejected' : 'approved'),
+        adminThought: remoteAdminRev?.adminThought || (remoteStatus === 'rejected' ? 'Rejected by Admin (Fake).' : 'Approved by Admin & forwarded to Authorities.'),
+        assignedAuthority: remoteAdminRev?.assignedAuthority || extras.routed_authority || 'City Road Authority',
+        routedCity: remoteAdminRev?.routedCity || extras.city_name || '',
+        routedCityKey: remoteAdminRev?.routedCityKey || extras.routed_city_key || '',
+        authorityStatus: remoteAdminRev?.authorityStatus || (remoteStatus === 'rejected' ? 'blocked_fake' : remoteStatus),
+        authorityVerified: Boolean(remoteAdminRev?.authorityVerified || ['repaired', 'reinspected', 'closed'].includes(remoteStatus)),
+        problemSolved: Boolean(remoteAdminRev?.problemSolved || ['repaired', 'reinspected', 'closed'].includes(remoteStatus)),
+        authorityNote: remoteAdminRev?.authorityNote || '',
+        reviewedBy: remoteAdminRev?.reviewedBy || 'Admin',
+        reviewedAt: remoteAdminRev?.reviewedAt || new Date().toISOString()
+      };
+      if (mergedRev.reportId) revMap[String(mergedRev.reportId)] = mergedRev;
+      if (mergedRev.reportRef) {
+        revMap[String(mergedRev.reportRef)] = mergedRev;
+        revMap[String(mergedRev.reportRef).toUpperCase()] = mergedRev;
+      }
+      writeReviewsMap(revMap);
+
+      const locals = readLocalReports();
+      let changed = false;
+      locals.forEach(lr => {
+        if (String(lr.report_ref || lr.id).toUpperCase() === String(mergedRev.reportRef).toUpperCase() || String(lr.id) === String(row.id)) {
+          lr.status = row.status;
+          lr.cloud_synced = true;
+          changed = true;
+        }
+      });
+      if (changed) writeLocalReports(locals);
+      return { found: true, review: mergedRev, status: row.status };
+    }
+    return { found: true, review: getReportReviewState(key, row.status, row), status: row.status };
+  } catch {
+    return { found: false, review: getReportReviewState(key) };
+  }
+}
+
+/**
+ * Retry cloud upload for a locally-stored report
+ */
+async function retryReportCloudSync(reportRefOrId) {
+  const key = String(reportRefOrId || '').trim().toUpperCase();
+  const localItem = readLocalReports().find(r =>
+    String(r.report_ref || '').toUpperCase() === key || String(r.id || '').toUpperCase() === key
+  );
+  if (!localItem) return { success: false, message: 'Local report not found.' };
+  return await submitReport({
+    reportRef: localItem.report_ref || localItem.id,
+    category: localItem.category,
+    description: localItem.description,
+    latitude: localItem.latitude,
+    longitude: localItem.longitude,
+    address: localItem.address,
+    cityName: localItem.city_name,
+    severity: localItem.severity,
+    problemsList: localItem.problems_list
+  });
 }
 
 /**
@@ -1200,7 +1529,11 @@ window.civicDb = {
   acknowledgeAuthorityNotification,
   deleteReportById,
   getAllProfiles,
-  setUserBlocked
+  setUserBlocked,
+  buildReportAdminShareLink,
+  importReportSyncPacket,
+  syncSingleReportReviewFromCloud,
+  retryReportCloudSync
 };
 
 // Auto-hydrate pages from live Supabase data & active logged-in user on load
@@ -1693,6 +2026,18 @@ window.addEventListener('DOMContentLoaded', async () => {
 
               if (!isStaffRole) {
                 const summary = getUserReportStatusSummary(r);
+                const refToken = r.report_ref || r.id || '';
+                const syncBadge = r.cloud_synced === false
+                  ? `<span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">Local Save Only — Use Sync Link for Admin</span>`
+                  : `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Cloud Sync Active</span>`;
+                const pendingBridgeHtml = statusKey === 'pending' ? `
+                  <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                    ${syncBadge}
+                    <button type="button" onclick="window.civicCopyReportSyncLink('${esc(refToken)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">
+                      <span class="material-symbols-outlined text-[13px]">share</span>Copy Admin Sync Link
+                    </button>
+                    ${r.cloud_synced === false ? `<button type="button" onclick="window.civicRetryCloudSync('${esc(refToken)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer"><span class="material-symbols-outlined text-[13px]">cloud_upload</span>Retry Cloud Sync</button>` : ''}
+                  </div>` : '';
                 adminCardHtml += `
                   <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div class="rounded-xl p-2.5 border ${summary.authorityVerified ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (summary.sentToAuthority ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-amber-50 border-amber-200 text-amber-800')}">
@@ -1703,7 +2048,8 @@ window.addEventListener('DOMContentLoaded', async () => {
                       <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Problem Solved Status</p>
                       <p class="text-xs font-bold mt-0.5">${esc(summary.solvedLabel)}</p>
                     </div>
-                  </div>`;
+                  </div>
+                  ${pendingBridgeHtml}`;
               }
 
               const photoHtml = r.photo_url
@@ -1747,6 +2093,46 @@ window.addEventListener('DOMContentLoaded', async () => {
           }
         }
         document.dispatchEvent(new CustomEvent('civic:my-reports-updated'));
+        if (!window.__civicMyReportsBridgeBound) {
+          window.__civicMyReportsBridgeBound = true;
+          window.civicCopyReportSyncLink = async (refToken, btnEl) => {
+            const localRec = readLocalReports().find(r =>
+              String(r.report_ref || r.id).toUpperCase() === String(refToken || '').toUpperCase()
+            ) || { report_ref: refToken, id: refToken };
+            const packet = buildReportAdminShareLink(localRec);
+            try { await navigator.clipboard.writeText(packet.url); } catch {
+              try { window.prompt('Copy and send this Admin Sync Link to gowthambit18@gmail.com:', packet.url); } catch {}
+            }
+            if (btnEl) {
+              const orig = btnEl.innerHTML;
+              btnEl.innerHTML = '<span class="material-symbols-outlined text-[13px]">check</span>Copied Admin Link!';
+              setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
+            }
+          };
+          window.civicRetryCloudSync = async (refToken, btnEl) => {
+            if (btnEl) btnEl.disabled = true;
+            const res = await retryReportCloudSync(refToken);
+            if (btnEl) {
+              btnEl.innerHTML = res.syncMode === 'cloud'
+                ? '<span class="material-symbols-outlined text-[13px]">cloud_done</span>Synced to Cloud!'
+                : '<span class="material-symbols-outlined text-[13px]">warning</span>Still Local (Use Sync Link)';
+              setTimeout(() => { window.location.reload(); }, 1200);
+            }
+          };
+          setInterval(async () => {
+            const pendingRefs = readLocalReports()
+              .filter(r => getReportReviewState(r.report_ref || r.id, r.status, r).adminStatus === 'pending')
+              .map(r => r.report_ref || r.id)
+              .slice(0, 5);
+            for (const ref of pendingRefs) {
+              const res = await syncSingleReportReviewFromCloud(ref);
+              if (res.found && res.review && res.review.adminStatus !== 'pending') {
+                window.location.reload();
+                return;
+              }
+            }
+          }, 8000);
+        }
       }
     }
     // 4. Profile page: load active user profile (Supabase or local OTP login) and stats
@@ -2017,8 +2403,20 @@ window.addEventListener('DOMContentLoaded', async () => {
       });
     }
 
-    // 7. Admin Console: load queue & profiles immediately on db sync
+    // 7. Admin Console: auto-import ?import_report= & load queue immediately on db sync
     if (path.endsWith('admin.html')) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const imp = params.get('import_report');
+        if (imp && !window.__civicAdminImportHandled) {
+          window.__civicAdminImportHandled = true;
+          if (typeof window.handleManualAdminImport === 'function') {
+            await window.handleManualAdminImport(imp);
+          } else {
+            await importReportSyncPacket(imp);
+          }
+        }
+      } catch {}
       if (typeof window.renderAdminModerationQueue === 'function') {
         await window.renderAdminModerationQueue();
       }
