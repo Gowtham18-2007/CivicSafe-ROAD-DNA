@@ -92,7 +92,7 @@
     </div>
     <div class="flex items-center gap-2">
       <span id="authority-jurisdiction-pill" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">Jurisdiction Active</span>
-      <div id="authority-officer-initials" class="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0">AU</div>
+      <button type="button" id="authority-officer-initials" onclick="openAuthorityProfileModal()" title="Open Authority Profile (Admin Only)" class="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 hover:ring-4 hover:ring-blue-100 flex items-center justify-center text-white font-bold text-sm shrink-0 cursor-pointer transition-all shadow-xs active:scale-95">AU</button>
     </div>
   </div>
 
@@ -750,7 +750,170 @@ window.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('civic:authority-queue-loaded', (ev) => {
   renderAuthorityApprovedQueue(ev.detail || []);
 });
+
+const ADMIN_AUTHORITY_PROFILES_CATALOG = [
+  { id: 'POL-CBE-01', city: 'Coimbatore', name: 'Inspector R. Kumar', position: 'Inspector of Police — Traffic & Road Safety Enforcement', department: 'Coimbatore Traffic Police', govtManagement: 'Coimbatore City Municipal Corporation (CCMC) — Roads & Highways Dept', zone: 'Gandhipuram, R.S. Puram, Peelamedu, Ukkadam', email: 'traffic.inspector.cbe@tnpolice.gov.in', phone: '+91 422 230 1122' },
+  { id: 'GOV-AUTH-01', city: 'Coimbatore', name: 'Er. S. Karthik', position: 'Assistant Executive Engineer (Roads & Bridges)', department: 'Coimbatore Municipal & Highways Dept', govtManagement: 'Coimbatore City Municipal Corporation (CCMC) — Road Engineering Wing', zone: 'Ward 24, East & Central Municipal Zones', email: 'aee.roads@ccmc.gov.in', phone: '+91 422 239 0261' },
+  { id: 'POL-CHN-01', city: 'Chennai', name: 'Inspector M. Sundar', position: 'Traffic Inspector — Metropolitan Corridor Safety', department: 'Greater Chennai Traffic Police', govtManagement: 'Greater Chennai Corporation (GCC) — Bridges & Road Infrastructure Dept', zone: 'Anna Nagar, T. Nagar, Adyar, Guindy, OMR', email: 'traffic.north.chn@tnpolice.gov.in', phone: '+91 44 2345 2360' },
+  { id: 'GOV-CHN-02', city: 'Chennai', name: 'Er. K. Divya', position: 'Divisional Engineer — Bus Route Roads', department: 'Greater Chennai Corporation (GCC)', govtManagement: 'Greater Chennai Corporation (GCC) — Special Projects & Roads Dept', zone: 'Chennai Metropolitan Zones 1–15', email: 'de.roads@chennaicorporation.gov.in', phone: '+91 44 2561 9200' },
+  { id: 'POL-SATHY-01', city: 'Sathyamangalam', name: 'Inspector A. Selvam', position: 'Sub-Inspector — NH-948 Highway Patrol', department: 'Sathyamangalam Traffic Police', govtManagement: 'Sathyamangalam Municipality & Erode District Highways Dept', zone: 'NH-948 Bhavani Sagar, Bannari & Athani Corridor', email: 'sathy.traffic@tnpolice.gov.in', phone: '+91 4295 220 100' },
+  { id: 'POL-ERD-01', city: 'Erode', name: 'Inspector K. Murugan', position: 'Inspector — Erode District Traffic & Road Control', department: 'Erode Traffic Police', govtManagement: 'Erode City Municipal Corporation (ECMC) — Public Works & Roads Dept', zone: 'Erode Junction, Perundurai & Gobichettipalayam', email: 'traffic.erode@tnpolice.gov.in', phone: '+91 424 226 1100' },
+  { id: 'POL-TPR-01', city: 'Tiruppur', name: 'Inspector S. Nathan', position: 'Traffic Inspector — Industrial Highway Unit', department: 'Tiruppur Traffic Police', govtManagement: 'Tiruppur City Municipal Corporation — Highways & Road Maintenance Dept', zone: 'Tiruppur City, Palladam & Kangeyam Corridors', email: 'traffic.tiruppur@tnpolice.gov.in', phone: '+91 421 224 2100' },
+  { id: 'POL-MDU-01', city: 'Madurai', name: 'Inspector V. Rajan', position: 'Inspector — Traffic Planning & Road Safety', department: 'Madurai Traffic Police', govtManagement: 'Madurai City Municipal Corporation — Public Works & Road Safety Dept', zone: 'Mattuthavani, Periyar & Ring Road Sectors', email: 'traffic.madurai@tnpolice.gov.in', phone: '+91 452 253 1100' },
+  { id: 'POL-SLM-01', city: 'Salem', name: 'Inspector P. Babu', position: 'Traffic Inspector — NH-44 Central Zone', department: 'Salem Traffic Police', govtManagement: 'Salem City Municipal Corporation — Highways & Road Engineering Dept', zone: 'Salem Central, Attur & Mettur Road', email: 'traffic.salem@tnpolice.gov.in', phone: '+91 427 241 1100' },
+  { id: 'POL-TRY-01', city: 'Tiruchirappalli', name: 'Inspector R. Arvind', position: 'Inspector — Urban Traffic Management', department: 'Trichy Traffic Police', govtManagement: 'Tiruchirappalli City Municipal Corporation — Road Infrastructure Dept', zone: 'Trichy Central, Srirangam & Cantonment', email: 'traffic.trichy@tnpolice.gov.in', phone: '+91 431 241 1100' },
+  { id: 'POL-PLH-01', city: 'Pollachi', name: 'Inspector M. Prakash', position: 'Inspector — Rural Highways Traffic Unit', department: 'Pollachi Traffic Police', govtManagement: 'Pollachi Municipality & Rural Road Infrastructure Board', zone: 'Pollachi & Valparai Ghat Corridor', email: 'traffic.pollachi@tnpolice.gov.in', phone: '+91 4259 224 100' },
+  { id: 'POL-BLR-01', city: 'Bengaluru', name: 'Inspector N. Rajesh', position: 'Police Inspector — Traffic East Division', department: 'Bengaluru Traffic Police', govtManagement: 'Bruhat Bengaluru Mahanagara Palike (BBMP) — Road Infrastructure Division', zone: 'Whitefield, Indiranagar & Koramangala', email: 'inspector.east@btp.gov.in', phone: '+91 80 2294 2000' }
+];
+
+function buildAuthorityProfilesList() {
+  const list = ADMIN_AUTHORITY_PROFILES_CATALOG.map(p => ({ ...p }));
+  const seenCities = new Set(list.map(p => p.city.toLowerCase()));
+  (_allApprovedItemsForAuthority || []).forEach(r => {
+    const city = String(r.city_name || r.review?.routedCity || '').trim();
+    if (!city || seenCities.has(city.toLowerCase())) return;
+    seenCities.add(city.toLowerCase());
+    const slug = city.toLowerCase().replace(/[^a-z0-9]/g, '');
+    list.push({
+      id: `POL-${slug.slice(0, 4).toUpperCase()}-01`,
+      city,
+      name: `Inspector — ${city} Duty Officer`,
+      position: 'Traffic Inspector & Municipal Road Engineer',
+      department: r.review?.assignedAuthority || r.routed_authority || `${city} Traffic Police`,
+      govtManagement: r.government_management || `${city} Municipal Corporation & State Highways Dept`,
+      zone: r.address || `${city} Municipal & Highway Jurisdiction`,
+      email: `authority.${slug}@civic-roads.gov.in`,
+      phone: 'Municipal Control Desk'
+    });
+  });
+  return list;
+}
+
+function renderAuthorityProfileModalCards(filterCity) {
+  const grid = document.getElementById('authority-profile-cards-grid');
+  if (!grid) return;
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const allProfiles = buildAuthorityProfilesList();
+  const cityKey = String(filterCity || 'all').trim().toLowerCase();
+  const shown = cityKey === 'all'
+    ? allProfiles
+    : allProfiles.filter(p => p.city.toLowerCase() === cityKey);
+
+  if (shown.length === 0) {
+    grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-500 py-6">No authority profile matched this city filter.</div>`;
+    return;
+  }
+
+  grid.innerHTML = shown.map(p => {
+    const cityReportsCount = (_allApprovedItemsForAuthority || []).filter(r =>
+      String(r.city_name || r.review?.routedCity || '').toLowerCase() === p.city.toLowerCase()
+    ).length;
+    const initials = p.name.replace(/^(Inspector|Officer|Er\.)\s+/i, '').split(/\s+/).map(s => s[0] || '').join('').slice(0, 2).toUpperCase() || 'AU';
+    return `
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col gap-2.5 hover:border-blue-300 transition-colors">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">${esc(initials)}</div>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">${esc(p.name)}</h4>
+              <p class="text-[11px] font-semibold text-blue-700">${esc(p.position)}</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full shrink-0">${esc(p.city)}</span>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-xl p-2.5 space-y-1 text-[11px]">
+          <p><span class="text-slate-400 font-semibold">Department:</span> <strong class="text-indigo-800">${esc(p.department)}</strong></p>
+          <p><span class="text-slate-400 font-semibold">Govt. Management:</span> <strong class="text-emerald-800">${esc(p.govtManagement)}</strong></p>
+          <p><span class="text-slate-400 font-semibold">Jurisdiction Area:</span> <span class="text-slate-700">${esc(p.zone)}</span></p>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 pt-0.5">
+          <span class="font-mono font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded">ID: ${esc(p.id)}</span>
+          <span class="truncate">${esc(p.email)} &bull; ${esc(p.phone)}</span>
+          <span class="font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">${cityReportsCount} Active Report${cityReportsCount === 1 ? '' : 's'}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function openAuthorityProfileModal(preferredCity) {
+  const modal = document.getElementById('authority-profile-modal');
+  if (!modal) return;
+  const profile = (typeof getUserProfile === 'function' ? await getUserProfile() : null)
+    || (typeof getCachedLocalProfile === 'function' ? getCachedLocalProfile() : null);
+
+  // Strictly Admin-only: never expose Authority directory details to regular Citizen/User accounts
+  if (!profile || profile.role !== 'admin') {
+    const blockedBox = document.getElementById('authority-profile-admin-only-msg');
+    const dirBody = document.getElementById('authority-profile-directory-body');
+    if (blockedBox) blockedBox.classList.remove('hidden');
+    if (dirBody) dirBody.classList.add('hidden');
+    modal.classList.remove('hidden');
+    return;
+  }
+
+  const blockedBox = document.getElementById('authority-profile-admin-only-msg');
+  const dirBody = document.getElementById('authority-profile-directory-body');
+  if (blockedBox) blockedBox.classList.add('hidden');
+  if (dirBody) dirBody.classList.remove('hidden');
+
+  const citySel = document.getElementById('auth-prof-city-filter');
+  const allProfiles = buildAuthorityProfilesList();
+  const cities = [...new Set(allProfiles.map(p => p.city))];
+  if (citySel) {
+    citySel.innerHTML = `<option value="all">All Cities (${allProfiles.length} Officials)</option>` +
+      cities.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+    const activeCity = preferredCity
+      || (_selectedAuthorityCityFilter && _selectedAuthorityCityFilter !== 'all' ? _selectedAuthorityCityFilter : 'all');
+    const matchedOpt = cities.find(c => c.toLowerCase() === String(activeCity).toLowerCase());
+    citySel.value = matchedOpt || 'all';
+    renderAuthorityProfileModalCards(citySel.value);
+  } else {
+    renderAuthorityProfileModalCards(preferredCity || 'all');
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeAuthorityProfileModal() {
+  const modal = document.getElementById('authority-profile-modal');
+  if (modal) modal.classList.add('hidden');
+}
 </script>
+
+<!-- Admin-Only Authority Official Profiles Modal (Triggered by AU button) -->
+<div id="authority-profile-modal" class="hidden fixed inset-0 z-[99999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeAuthorityProfileModal()">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+    <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white px-5 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-bold text-sm">AU</div>
+        <div>
+          <h3 class="text-base font-bold">Authority Official Profiles Directory</h3>
+          <p class="text-[11px] text-blue-100">Admin Verification Reference &bull; City, Department, Government Management &amp; Official Position</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeAuthorityProfileModal()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer transition-colors" title="Close">
+        <span class="material-symbols-outlined text-[20px]">close</span>
+      </button>
+    </div>
+
+    <div id="authority-profile-admin-only-msg" class="hidden p-8 text-center flex flex-col items-center gap-2">
+      <span class="material-symbols-outlined text-rose-500 text-[36px]">lock</span>
+      <p class="text-sm font-bold text-slate-900">Restricted — Admin Purpose Only</p>
+      <p class="text-xs text-slate-500 max-w-md">Authority official profiles, positions, and internal IDs are visible only to the System Admin (`gowthambit18@gmail.com`), not citizen users.</p>
+    </div>
+
+    <div id="authority-profile-directory-body" class="p-5 overflow-y-auto flex flex-col gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-blue-50/70 border border-blue-100 rounded-xl px-4 py-3">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">Admin Only View</span>
+          <span class="text-xs text-slate-700 font-medium">Filter officials by City / Place:</span>
+        </div>
+        <select id="auth-prof-city-filter" onchange="renderAuthorityProfileModalCards(this.value)" class="px-3 py-1.5 rounded-xl border border-blue-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer"></select>
+      </div>
+      <div id="authority-profile-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </div>
+  </div>
+</div>
 <footer class="bg-slate-900 text-slate-400 text-xs border-t border-slate-800">
   <div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 md:grid-cols-4 gap-6">
     <div class="md:col-span-1">

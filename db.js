@@ -1879,7 +1879,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (deptEl) deptEl.textContent = `ADMIN VERIFICATION VIEW (${activeProfile.email || 'gowthambit18@gmail.com'})`;
         if (subEl) subEl.textContent = 'Verify which accepted user reports are assigned to which Authority & Government Management by place/city';
         if (jurEl) jurEl.textContent = 'Admin Overview: All Cities & Authorities';
-        if (avatarEl) avatarEl.textContent = 'AD';
+        if (avatarEl) {
+          avatarEl.textContent = 'AU';
+          avatarEl.title = 'Click to view Authority Official Profiles (Admin Only)';
+        }
       }
 
       const allNotifs = getAuthorityNotifications();
