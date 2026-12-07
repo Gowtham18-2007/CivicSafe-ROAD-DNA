@@ -1920,7 +1920,7 @@
         longitude: coords.lng,
         address,
         severity,
-        roadId: 'ROAD-' + String(routed.cityKey || 'GEN').toUpperCase()
+        roadId: null
       });
       if (res && res.success && res.report) {
         savedReport = res.report;
@@ -1935,7 +1935,22 @@
             estimated_dimensions: `${selectedCategories.length} issue(s) reported`,
             recommended_repair: 'Field inspection & road surface restoration',
             priority_score: dynMetrics.priorityScore,
-            analysis_summary: `Intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`
+            analysis_summary: `Intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`,
+            raw_metadata: {
+              ...submitterDetails,
+              city_name: routed.cityName,
+              routed_city_key: routed.cityKey,
+              routed_authority: routed.authorityName,
+              adminReview: {
+                reportId: savedReport.id,
+                reportRef: savedReport.report_ref || savedReport.id,
+                adminStatus: 'pending',
+                adminThought: 'Awaiting Admin review to accept or reject as fake.',
+                routedCity: routed.cityName,
+                routedCityKey: routed.cityKey,
+                assignedAuthority: routed.authorityName
+              }
+            }
           });
         } catch {}
         try {

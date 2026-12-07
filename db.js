@@ -304,13 +304,30 @@ function doesAuthorityMatchReport(profile, report) {
   return repRouting.cityKey === authCityKey || assignedStr.includes(authCityKey);
 }
 
-function getReportReviewState(reportIdOrRef, fallbackStatus) {
+function extractRemoteReportExtras(r) {
+  if (!r) return {};
+  const aiArr = Array.isArray(r.ai_analysis) ? r.ai_analysis : (r.ai_analysis ? [r.ai_analysis] : []);
+  const meta = (aiArr[0] && aiArr[0].raw_metadata && typeof aiArr[0].raw_metadata === 'object')
+    ? aiArr[0].raw_metadata
+    : {};
+  return meta || {};
+}
+
+function getReportReviewState(reportIdOrRef, fallbackStatus, remoteReport) {
   const map = readReviewsMap();
   const key = (reportIdOrRef || '').toString().trim();
-  const entry = map[key] || map[key.toUpperCase()] || null;
+  const localEntry = map[key] || map[key.toUpperCase()] || null;
+  const meta = extractRemoteReportExtras(remoteReport);
+  const remoteEntry = meta.adminReview && typeof meta.adminReview === 'object' ? meta.adminReview : null;
+
+  let entry = localEntry;
+  if (remoteEntry && (!localEntry || new Date(remoteEntry.reviewedAt || 0) >= new Date(localEntry.reviewedAt || 0))) {
+    entry = remoteEntry;
+  }
   if (entry) return enrichReviewBooleans(entry, fallbackStatus);
 
   const st = (fallbackStatus || 'submitted').toLowerCase();
+  const routedDefault = meta.routed_authority || (remoteReport && remoteReport.routed_authority) || 'Coimbatore Traffic Police';
   if (st === 'rejected') {
     return enrichReviewBooleans({
       adminStatus: 'rejected',
@@ -328,7 +345,7 @@ function getReportReviewState(reportIdOrRef, fallbackStatus) {
       adminStatus: 'approved',
       adminThought: 'Approved by Admin and forwarded to Municipal Authority for field verification.',
       authorityStatus: st === 'assigned' || st === 'ai_reviewed' ? 'awaiting_verification' : st,
-      assignedAuthority: 'Coimbatore Road Authority (Ward 24)',
+      assignedAuthority: routedDefault,
       authorityVerified: ['in_progress', 'repaired', 'reinspected', 'closed'].includes(st),
       problemSolved: ['repaired', 'reinspected', 'closed'].includes(st),
       reviewedBy: 'Admin',
@@ -363,33 +380,35 @@ function saveLocalReportRecord(report) {
  * Submit a new road damage report
  */
 async function submitReport(opts = {}) {
-  const { category, description, photoFile, latitude, longitude, address, severity, roadId } = opts || {};
+  const { category, description, photoFile, latitude, longitude, address, severity } = opts || {};
   const session = await getSession();
   if (!session) return { success: false, message: 'Not logged in' };
 
   let photoUrl = null;
 
-  // Upload photo if provided
+  // Upload photo if provided (gracefully skip if storage policy blocks)
   if (photoFile) {
-    const safeName = photoFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const fileName = `reports/${session.user.id}/${Date.now()}_${safeName}`;
-    const { error: uploadError } = await supabase.storage
-      .from('report-photos')
-      .upload(fileName, photoFile, { upsert: true });
+    try {
+      const safeName = photoFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const fileName = `reports/${session.user.id}/${Date.now()}_${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from('report-photos')
+        .upload(fileName, photoFile, { upsert: true });
 
-    if (uploadError) return { success: false, message: 'Photo upload failed: ' + uploadError.message };
-
-    photoUrl = supabase.storage
-      .from('report-photos')
-      .getPublicUrl(fileName).data.publicUrl;
+      if (!uploadError) {
+        photoUrl = supabase.storage
+          .from('report-photos')
+          .getPublicUrl(fileName).data.publicUrl;
+      }
+    } catch {}
   }
 
   // Generate unique report reference
   const reportRef = 'REP-' + String(Date.now()).slice(-5) + Math.floor(10 + Math.random() * 89);
 
-  const { data, error } = await supabase.from('reports').insert({
+  const payload = {
     user_id: session.user.id,
-    road_id: roadId || null,
+    road_id: null,
     report_ref: reportRef,
     category: category || 'Pothole',
     description: description || '',
@@ -399,14 +418,28 @@ async function submitReport(opts = {}) {
     address: address || '',
     severity: severity || 'medium',
     status: 'submitted'
-  }).select().single();
+  };
 
-  if (error) return { success: false, message: error.message };
+  let { data, error } = await supabase.from('reports').insert(payload).select().single();
+  if (error) {
+    // Fallback retry omitting road_id in case column/constraint differs
+    const retryPayload = { ...payload };
+    delete retryPayload.road_id;
+    const retryRes = await supabase.from('reports').insert(retryPayload).select().single();
+    data = retryRes.data;
+    error = retryRes.error;
+  }
+
+  if (error || !data) return { success: false, message: error?.message || 'Insert failed' };
 
   const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
   saveLocalReportRecord({
     ...data,
-    submitted_by: activeProf?.full_name || activeProf?.email || session.user.email || 'Citizen User'
+    submitted_by: activeProf?.full_name || activeProf?.email || session.user.email || 'Citizen User',
+    submitted_email: activeProf?.email || session.user.email || '',
+    submitted_phone: activeProf?.phone || '',
+    submitted_ward: activeProf?.ward || '',
+    submitted_user_id: activeProf?.id || session.user.id || ''
   });
 
   return { success: true, report: data };
@@ -451,29 +484,31 @@ async function getReportById(reportId) {
  */
 async function getAllReports(filters = {}) {
   try {
-    let query = supabase
-      .from('reports')
-      .select('*, profiles(full_name, email, phone, ward), ai_analysis(*)')
-      .order('created_at', { ascending: false });
+    const applyFilters = (q) => {
+      if (filters.status) q = q.eq('status', filters.status);
+      if (filters.severity) q = q.eq('severity', filters.severity);
+      if (filters.category) q = q.eq('category', filters.category);
+      if (filters.limit) q = q.limit(filters.limit);
+      return q;
+    };
 
-    if (filters.status) query = query.eq('status', filters.status);
-    if (filters.severity) query = query.eq('severity', filters.severity);
-    if (filters.category) query = query.eq('category', filters.category);
-    if (filters.limit) query = query.limit(filters.limit);
+    const queries = [
+      '*, profiles(full_name, email, phone, ward), ai_analysis(*)',
+      '*, profiles(full_name, email), ai_analysis(*)',
+      '*, ai_analysis(*)',
+      '*'
+    ];
 
-    const { data, error } = await query;
-    if (!error) return data || [];
-
-    // Fallback select if profiles columns differ
-    const retry = await supabase
-      .from('reports')
-      .select('*, profiles(full_name, email), ai_analysis(*)')
-      .order('created_at', { ascending: false });
-    if (retry.error) {
-      console.error('Error fetching all reports:', retry.error.message);
-      return [];
+    for (const sel of queries) {
+      const q = applyFilters(
+        supabase.from('reports').select(sel).order('created_at', { ascending: false })
+      );
+      const { data, error } = await q;
+      if (!error && Array.isArray(data)) {
+        return data;
+      }
     }
-    return retry.data || [];
+    return [];
   } catch (err) {
     console.warn('getAllReports fallback:', err?.message || err);
     return [];
@@ -739,11 +774,25 @@ async function reviewReportByAdmin(opts = {}) {
   });
   if (updatedLocal) writeLocalReports(localList);
 
-  // Persist status in Supabase when a valid UUID reportId exists
+  // Persist status + Admin decision metadata in Supabase when a valid UUID reportId exists
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(reportId || ''));
   if (isUuid && typeof supabase !== 'undefined') {
     try {
       await updateReportStatus(reportId, nextDbStatus);
+    } catch {}
+    try {
+      const existingAi = await getAIAnalysis(reportId);
+      const prevMeta = (existingAi && existingAi.raw_metadata && typeof existingAi.raw_metadata === 'object') ? existingAi.raw_metadata : {};
+      await saveAIAnalysis(reportId, {
+        ...(existingAi || {}),
+        raw_metadata: {
+          ...prevMeta,
+          city_name: reviewRecord.routedCity || prevMeta.city_name || '',
+          routed_city_key: reviewRecord.routedCityKey || prevMeta.routed_city_key || '',
+          routed_authority: reviewRecord.assignedAuthority || prevMeta.routed_authority || '',
+          adminReview: reviewRecord
+        }
+      });
     } catch {}
   }
 
@@ -823,6 +872,17 @@ async function updateReportAuthorityProgress(opts = {}) {
     try {
       await updateReportStatus(updated.reportId, nextDbStatus);
     } catch {}
+    try {
+      const existingAi = await getAIAnalysis(updated.reportId);
+      const prevMeta = (existingAi && existingAi.raw_metadata && typeof existingAi.raw_metadata === 'object') ? existingAi.raw_metadata : {};
+      await saveAIAnalysis(updated.reportId, {
+        ...(existingAi || {}),
+        raw_metadata: {
+          ...prevMeta,
+          adminReview: updated
+        }
+      });
+    } catch {}
   }
 
   document.dispatchEvent(new CustomEvent('civic:my-reports-updated', { detail: updated }));
@@ -830,7 +890,7 @@ async function updateReportAuthorityProgress(opts = {}) {
 }
 
 function getUserReportStatusSummary(report) {
-  const rev = getReportReviewState(report.report_ref || report.id, report.status);
+  const rev = getReportReviewState(report.report_ref || report.id, report.status, report);
   const isRejectedByAdmin = rev.adminStatus === 'rejected' || String(report.status || '').toLowerCase() === 'rejected';
   const sentToAuthority = !isRejectedByAdmin && rev.sentToAuthority;
   const authorityVerified = !isRejectedByAdmin && rev.authorityVerified;
@@ -884,18 +944,23 @@ async function getModerationQueueReports() {
     const key = String(r.report_ref || r.id || '');
     if (!key || seen.has(key)) return;
     seen.add(key);
-    const review = getReportReviewState(r.report_ref || r.id, r.status);
+    const meta = extractRemoteReportExtras(r);
+    const review = getReportReviewState(r.report_ref || r.id, r.status, r);
     const routing = resolveAuthorityByCityOrPlace({
-      cityText: r.city_name || review.routedCity || '',
+      cityText: r.city_name || meta.city_name || review.routedCity || '',
       addressText: r.address || '',
       descriptionText: r.description || '',
       category: r.category || ''
     });
     merged.push({
       ...r,
-      city_name: r.city_name || routing.cityName,
-      routed_authority: r.routed_authority || routing.authorityName,
-      routed_city_key: r.routed_city_key || routing.cityKey,
+      submitted_by: r.profiles?.full_name || r.submitted_by || meta.submitted_by || 'Citizen Reporter',
+      submitted_email: r.profiles?.email || r.submitted_email || meta.submitted_email || '',
+      submitted_phone: r.profiles?.phone || r.submitted_phone || meta.submitted_phone || '',
+      submitted_ward: r.profiles?.ward || r.submitted_ward || meta.submitted_ward || routing.cityName,
+      city_name: r.city_name || meta.city_name || routing.cityName,
+      routed_authority: r.routed_authority || meta.routed_authority || routing.authorityName,
+      routed_city_key: r.routed_city_key || meta.routed_city_key || routing.cityKey,
       review
     });
   });
@@ -968,7 +1033,7 @@ function computeRealisticReportMetrics(report, allReports = []) {
   }
 
   const refStr = String(report.report_ref || report.id || '');
-  const rev = getReportReviewState(refStr, report.status);
+  const rev = getReportReviewState(refStr, report.status, report);
   const sum = getUserReportStatusSummary(report);
   const problems = String(report.category || 'Road Issue')
     .split(',')
@@ -1172,7 +1237,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (!targetRep) return;
         const repRef = targetRep.report_ref || targetRep.id;
         const cityLabel = targetRep.city_name || 'Verified City';
-        const rev = getReportReviewState(repRef, targetRep.status);
+        const rev = getReportReviewState(repRef, targetRep.status, targetRep);
         const sum = getUserReportStatusSummary(targetRep);
         const metrics = computeRealisticReportMetrics(targetRep, allReal);
         const scoreVal = metrics.scoreVal;
@@ -1379,7 +1444,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 
       const liveTotal = userReportsList.length;
       const liveResolved = userReportsList.filter(r => {
-        const rev = getReportReviewState(r.report_ref || r.id, r.status);
+        const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
         return rev.problemSolved || ['repaired', 'reinspected', 'closed'].includes(String(r.status || '').toLowerCase());
       }).length;
       const liveInProgress = Math.max(0, liveTotal - liveResolved);
@@ -1545,7 +1610,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             }
             const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             wrap.innerHTML = reports.map(r => {
-              const rev = getReportReviewState(r.report_ref || r.id, r.status);
+              const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
               const isDone = ['repaired', 'reinspected', 'closed'].includes(r.status);
               const isRejected = rev.adminStatus === 'rejected' || r.status === 'rejected';
               const isApproved = !isRejected && rev.adminStatus === 'approved';
@@ -1726,7 +1791,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           myAllReports.push(r);
         });
         const resolvedCount = myAllReports.filter(r => {
-          const rev = getReportReviewState(r.report_ref || r.id, r.status);
+          const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
           return rev.problemSolved || ['repaired', 'reinspected', 'closed'].includes(String(r.status || '').toLowerCase());
         }).length;
         const pendingCount = Math.max(0, myAllReports.length - resolvedCount);
@@ -1814,7 +1879,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       document.dispatchEvent(new CustomEvent('civic:authority-queue-loaded', { detail: approvedForAuthority }));
       if (session) {
         const reports = (await getAllReports()).filter(r => {
-          const rev = getReportReviewState(r.report_ref || r.id, r.status);
+          const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
           return r.status !== 'rejected' && rev.adminStatus !== 'rejected';
         });
         if (reports && reports.length > 0) {
@@ -1912,31 +1977,19 @@ window.addEventListener('DOMContentLoaded', async () => {
       });
     }
 
-    // 7. Admin Console: load queue & profiles and persist team assignment
+    // 7. Admin Console: load queue & profiles immediately on db sync
     if (path.endsWith('admin.html')) {
+      if (typeof window.renderAdminModerationQueue === 'function') {
+        await window.renderAdminModerationQueue();
+      }
+      if (typeof window.renderAdminSentNotifications === 'function') {
+        window.renderAdminSentNotifications();
+      }
       const session = typeof getSession === 'function' ? await getSession() : null;
       if (session) {
         const reports = await getAllReports();
         if (reports && reports.length > 0) {
           window.__civicActiveReportId = reports[0].id;
-        }
-        const assignForm = document.getElementById('assignment-form');
-        if (assignForm) {
-          assignForm.addEventListener('submit', async () => {
-            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
-            if (!targetId) return;
-            const authSelect = document.getElementById('authority-select');
-            const crewName = authSelect ? authSelect.options[authSelect.selectedIndex]?.text : 'Assigned Authority';
-            const notes = document.getElementById('assignment-notes')?.value || '';
-            await createMaintenanceLog({
-              reportId: targetId,
-              assignedTo: session.user.id,
-              crewName,
-              repairType: 'Field Dispatch',
-              notes
-            });
-            await updateReportStatus(targetId, 'assigned');
-          });
         }
       }
     }
