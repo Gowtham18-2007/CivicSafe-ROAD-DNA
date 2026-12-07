@@ -373,6 +373,21 @@
 <span>+ Connect Authority</span>
 </button>
 </div>
+<div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 shadow-xs">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
+    <div>
+      <h3 class="text-sm font-bold text-slate-900">Accepted Reports &rarr; Authority &amp; Government Management Dispatch</h3>
+      <p class="text-xs text-slate-600">Shows each accepted user report mapped by Place / City to its assigned Authority &amp; Government Management</p>
+    </div>
+    <a href="authority.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs shrink-0">
+      <span>Open Authority Dashboard</span>
+      <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+    </a>
+  </div>
+  <div id="admin-authority-dispatch-table" class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
+    <div class="p-4 text-xs text-slate-400 text-center">No accepted reports assigned to authorities yet.</div>
+  </div>
+</div>
 <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
 <div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col justify-between gap-space-md">
 <div class="flex flex-col gap-space-sm">
@@ -497,6 +512,9 @@ async function renderAdminModerationQueue(manualRefresh) {
   setTxt('cnt-filter-pending', pendingCount);
   setTxt('cnt-filter-approved', approvedCount);
   setTxt('cnt-filter-rejected', rejectedCount);
+  if (typeof renderAdminAuthorityDispatchSummary === 'function') {
+    renderAdminAuthorityDispatchSummary(queue);
+  }
 
   const flaggedEl = document.getElementById('admin-flagged-badge');
   if (flaggedEl) {
@@ -676,6 +694,49 @@ async function renderAdminModerationQueue(manualRefresh) {
       </div>
     `;
   }).join('');
+}
+
+function renderAdminAuthorityDispatchSummary(queue) {
+  const wrap = document.getElementById('admin-authority-dispatch-table');
+  if (!wrap) return;
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const accepted = (Array.isArray(queue) ? queue : []).filter(r => r.review?.adminStatus === 'approved' && r.status !== 'rejected');
+  if (accepted.length === 0) {
+    wrap.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">No accepted reports assigned yet. Accept a citizen report above to route it by place/city.</div>';
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-bold">
+        <tr>
+          <th class="px-3.5 py-2.5">Report &amp; User</th>
+          <th class="px-3.5 py-2.5">Place / City Reference</th>
+          <th class="px-3.5 py-2.5">Assigned Authority</th>
+          <th class="px-3.5 py-2.5">Government Management</th>
+          <th class="px-3.5 py-2.5">Status</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        ${accepted.map(r => {
+          const ref = r.report_ref || r.id;
+          const place = r.address || r.city_name || 'Verified Place';
+          const city = r.city_name || r.review?.routedCity || 'Verified City';
+          const authName = r.review?.assignedAuthority || r.routed_authority || `${city} Traffic Police`;
+          const govtMgmt = r.government_management || `${city} Municipal Corp & Highways Dept`;
+          const stTxt = r.review?.problemSolved ? 'Solved' : (r.review?.authorityVerified ? 'Verified by Authority' : 'Sent for Verification');
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-3.5 py-2.5"><span class="font-mono font-bold text-blue-700">${esc(ref)}</span><div class="text-[11px] text-slate-600">${esc(r.category || 'Road Issue')} &bull; ${esc(r.submitted_by || 'Citizen')}</div></td>
+              <td class="px-3.5 py-2.5"><strong class="text-slate-900">${esc(city)}</strong><div class="text-[11px] text-slate-500 truncate max-w-[220px]">${esc(place)}</div></td>
+              <td class="px-3.5 py-2.5 font-semibold text-indigo-800">${esc(authName)}</td>
+              <td class="px-3.5 py-2.5 font-semibold text-emerald-800">${esc(govtMgmt)}</td>
+              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${esc(stTxt)}</span></td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
 }
 
 function openAdminPhotoPreview(url) {

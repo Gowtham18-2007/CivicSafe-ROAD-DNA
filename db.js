@@ -154,6 +154,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-CBE-01',
     authorityName: 'Coimbatore Traffic Police & Road Authority',
     trafficAuthority: 'Coimbatore Traffic Police',
+    governmentManagement: 'Coimbatore City Municipal Corporation (CCMC) — Roads & Highways Dept',
     keywords: ['coimbatore', 'kovai', 'gandhipuram', 'rs puram', 'r.s. puram', 'peelamedu', 'race course', 'singanallur', 'ukkadam', 'saravanampatti', 'saibaba colony', 'avinashi road', 'sample road']
   },
   {
@@ -162,6 +163,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-SATHY-01',
     authorityName: 'Sathyamangalam Traffic Police & Highways Dept',
     trafficAuthority: 'Sathyamangalam Traffic Police',
+    governmentManagement: 'Sathyamangalam Municipality & Erode District Highways Dept',
     keywords: ['sathyamangalam', 'sathy', 'bhavanisagar', 'bhavani sagar', 'bannari', 'athani']
   },
   {
@@ -170,6 +172,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-ERD-01',
     authorityName: 'Erode Traffic Police & Roads Division',
     trafficAuthority: 'Erode Traffic Police',
+    governmentManagement: 'Erode City Municipal Corporation (ECMC) — Public Works & Roads Dept',
     keywords: ['erode', 'gobichettipalayam', 'perundurai', 'chithode', 'bhavani']
   },
   {
@@ -178,6 +181,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-TPR-01',
     authorityName: 'Tiruppur Traffic Police & Highways Division',
     trafficAuthority: 'Tiruppur Traffic Police',
+    governmentManagement: 'Tiruppur City Municipal Corporation — Highways & Road Maintenance Dept',
     keywords: ['tiruppur', 'tirupur', 'palladam', 'kangeyam', 'dharapuram']
   },
   {
@@ -186,6 +190,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-CHN-01',
     authorityName: 'Greater Chennai Traffic Police & Corp. Roads',
     trafficAuthority: 'Greater Chennai Traffic Police',
+    governmentManagement: 'Greater Chennai Corporation (GCC) — Bridges & Road Infrastructure Dept',
     keywords: ['chennai', 'madras', 'anna nagar', 't nagar', 't. nagar', 'adyar', 'velachery', 'tambaram', 'guindy', 'mylapore', 'omr']
   },
   {
@@ -194,6 +199,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-MDU-01',
     authorityName: 'Madurai Traffic Police & Road Authority',
     trafficAuthority: 'Madurai Traffic Police',
+    governmentManagement: 'Madurai City Municipal Corporation — Public Works & Road Safety Dept',
     keywords: ['madurai', 'mattuthavani', 'periyar bus stand']
   },
   {
@@ -202,6 +208,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-SLM-01',
     authorityName: 'Salem Traffic Police & Road Authority',
     trafficAuthority: 'Salem Traffic Police',
+    governmentManagement: 'Salem City Municipal Corporation — Highways & Road Engineering Dept',
     keywords: ['salem', 'attur', 'mettur']
   },
   {
@@ -210,6 +217,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-TRY-01',
     authorityName: 'Trichy Traffic Police & Road Authority',
     trafficAuthority: 'Trichy Traffic Police',
+    governmentManagement: 'Tiruchirappalli City Municipal Corporation — Road Infrastructure Dept',
     keywords: ['trichy', 'tiruchirappalli', 'tiruchirapalli', 'srirangam']
   },
   {
@@ -218,6 +226,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-CBE-01',
     authorityName: 'Pollachi Traffic Police & Rural Infrastructure Board',
     trafficAuthority: 'Pollachi Traffic Police',
+    governmentManagement: 'Pollachi Municipality & Rural Road Infrastructure Board',
     keywords: ['pollachi', 'valparai']
   },
   {
@@ -226,6 +235,7 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
     officialId: 'POL-BLR-01',
     authorityName: 'Bengaluru Traffic Police & BBMP Roads',
     trafficAuthority: 'Bengaluru Traffic Police',
+    governmentManagement: 'Bruhat Bengaluru Mahanagara Palike (BBMP) — Road Infrastructure Division',
     keywords: ['bengaluru', 'bangalore', 'whitefield', 'koramangala', 'indiranagar']
   }
 ];
@@ -262,6 +272,7 @@ function resolveAuthorityByCityOrPlace({ cityText, addressText, descriptionText,
       officialId: '',
       authorityName: `${cleanCityInput} Traffic Police & Road Authority`,
       trafficAuthority: `${cleanCityInput} Traffic Police`,
+      governmentManagement: `${cleanCityInput} Municipal Corporation & State Highways Dept`,
       matchedBy: 'city_input'
     };
   }
@@ -286,6 +297,7 @@ function resolveAuthorityByCityOrPlace({ cityText, addressText, descriptionText,
     officialId: matched.officialId,
     authorityName: isTrafficPriority ? matched.trafficAuthority : matched.authorityName,
     trafficAuthority: matched.trafficAuthority,
+    governmentManagement: matched.governmentManagement,
     matchedBy: source
   };
 }
@@ -960,6 +972,7 @@ async function getModerationQueueReports() {
       submitted_ward: r.profiles?.ward || r.submitted_ward || meta.submitted_ward || routing.cityName,
       city_name: r.city_name || meta.city_name || routing.cityName,
       routed_authority: r.routed_authority || meta.routed_authority || routing.authorityName,
+      government_management: r.government_management || meta.government_management || routing.governmentManagement || `${routing.cityName} Municipal Corp & Highways Dept`,
       routed_city_key: r.routed_city_key || meta.routed_city_key || routing.cityKey,
       review
     });
@@ -1858,6 +1871,15 @@ window.addEventListener('DOMContentLoaded', async () => {
           const parts = offName.replace(/^(Officer|Inspector|Er\.)\s+/i, '').trim().split(/\s+/);
           avatarEl.textContent = ((parts[0]?.[0] || 'A') + (parts[1]?.[0] || '')).toUpperCase();
         }
+      } else if (activeProfile && activeProfile.role === 'admin') {
+        const subEl = document.getElementById('authority-officer-subtitle');
+        const deptEl = document.getElementById('authority-department-badge');
+        const jurEl = document.getElementById('authority-jurisdiction-pill');
+        const avatarEl = document.getElementById('authority-officer-initials');
+        if (deptEl) deptEl.textContent = `ADMIN VERIFICATION VIEW (${activeProfile.email || 'gowthambit18@gmail.com'})`;
+        if (subEl) subEl.textContent = 'Verify which accepted user reports are assigned to which Authority & Government Management by place/city';
+        if (jurEl) jurEl.textContent = 'Admin Overview: All Cities & Authorities';
+        if (avatarEl) avatarEl.textContent = 'AD';
       }
 
       const allNotifs = getAuthorityNotifications();

@@ -137,6 +137,30 @@
     </div>
   </section>
 
+  <!-- Place-Matched Authority & Government Management Assignment Table (Visible to Admin & Officials) -->
+  <section id="authority-assignment-matrix-section" class="bg-white rounded-2xl shadow-sm border border-blue-200/80 overflow-hidden">
+    <div class="bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border-b border-blue-100 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]">account_balance</span>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Accepted Reports by Place &rarr; Assigned Authority &amp; Government Management</h2>
+          <p class="text-[11px] text-slate-600">Shows each accepted citizen report routed by City / Place to its Police Authority and Municipal Government Management</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="auth-city-filter" class="text-[11px] font-bold text-slate-500 uppercase">Place / City:</label>
+        <select id="auth-city-filter" onchange="filterAuthorityByCity(this.value)" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+          <option value="all">All Places / Cities</option>
+        </select>
+      </div>
+    </div>
+    <div id="authority-place-assignment-body" class="overflow-x-auto">
+      <div class="p-5 text-xs text-slate-400 text-center">No accepted reports assigned yet. When Admin accepts a user report, its City Authority &amp; Government Management assignment will appear here.</div>
+    </div>
+  </section>
+
   <!-- Main Two-Column Layout -->
   <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
 
@@ -178,6 +202,16 @@
             <span id="detail-ref-loc"><strong>Location:</strong> &mdash;</span>
             <span id="detail-ref-admin-note" class="text-slate-500 font-semibold">Awaiting real user complaints</span>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+            <div class="bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5">
+              <span class="text-[9px] font-bold text-indigo-500 uppercase block">Assigned Authority</span>
+              <strong id="detail-ref-authority" class="text-indigo-900">&mdash;</strong>
+            </div>
+            <div class="bg-white border border-emerald-100 rounded-lg px-2.5 py-1.5">
+              <span class="text-[9px] font-bold text-emerald-600 uppercase block">Government Management</span>
+              <strong id="detail-ref-govt" class="text-emerald-900">&mdash;</strong>
+            </div>
+          </div>
         </div>
 
         <!-- Photo + Description -->
@@ -193,7 +227,7 @@
             </div>
             <img id="authPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="Citizen submitted photo"/>
             <div id="authPhotoBadges" class="hidden">
-              <div class="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">AI: Pothole &bull; 94% sure</div>
+              <div class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">Verification Image Attached</div>
               <button type="button" onclick="event.stopPropagation(); removeAuthPhoto();" class="absolute bottom-2 left-2 bg-red-600/90 hover:bg-red-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-lg shadow flex items-center gap-1">
                 <span class="material-symbols-outlined text-[12px]">delete</span>Replace
               </button>
@@ -284,7 +318,7 @@
           <div class="flex items-start gap-2.5">
             <span class="material-symbols-outlined text-green-600 text-[20px] shrink-0 mt-0.5">verified</span>
             <div>
-              <p class="text-xs font-bold text-green-800">Confirmed by you (Officer J. Miller) — Today at 11:25 AM</p>
+              <p class="text-xs font-bold text-green-800">Confirmed for Repair — Ready for Work Order</p>
               <p class="text-xs text-green-600 mt-0.5">Repair crew will be dispatched. The citizen will be notified.</p>
             </div>
           </div>
@@ -426,6 +460,8 @@ function selectReport(id, el) {
     const descEl = document.getElementById('detail-ref-desc');
     const locEl = document.getElementById('detail-ref-loc');
     const noteEl = document.getElementById('detail-ref-admin-note');
+    const authEl = document.getElementById('detail-ref-authority');
+    const govtEl = document.getElementById('detail-ref-govt');
     if (idEl) idEl.textContent = 'ID: ' + id;
     if (tEl) tEl.textContent = d.title;
     if (timeEl) timeEl.textContent = d.meta;
@@ -434,6 +470,8 @@ function selectReport(id, el) {
     if (descEl) descEl.textContent = d.desc;
     if (locEl) locEl.innerHTML = '<strong>Location:</strong> ' + d.loc;
     if (noteEl) noteEl.textContent = d.adminNote;
+    if (authEl) authEl.textContent = d.authorityName || 'Matched Authority';
+    if (govtEl) govtEl.textContent = d.governmentManagement || 'Municipal Road Engineering Dept';
   }
   window.__civicActiveReportId = id;
 }
@@ -506,13 +544,84 @@ async function handleClose() {
   }
 }
 
-async function renderAuthorityApprovedQueue(items) {
+let _allApprovedItemsForAuthority = [];
+let _selectedAuthorityCityFilter = 'all';
+
+function filterAuthorityByCity(cityVal) {
+  _selectedAuthorityCityFilter = cityVal || 'all';
+  renderAuthorityApprovedQueue(_allApprovedItemsForAuthority, true);
+}
+
+function renderAuthorityPlaceMatrix(items) {
+  const wrap = document.getElementById('authority-place-assignment-body');
+  if (!wrap) return;
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (!Array.isArray(items) || items.length === 0) {
+    wrap.innerHTML = '<div class="p-5 text-xs text-slate-400 text-center">No accepted reports matching this place/city filter yet.</div>';
+    return;
+  }
+  wrap.innerHTML = `
+    <table class="w-full text-left text-xs">
+      <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-bold">
+        <tr>
+          <th class="px-4 py-2.5">Report &amp; User</th>
+          <th class="px-4 py-2.5">Place / City Reference</th>
+          <th class="px-4 py-2.5">Assigned Authority</th>
+          <th class="px-4 py-2.5">Government Management</th>
+          <th class="px-4 py-2.5">Verification Status</th>
+          <th class="px-4 py-2.5 text-right">Inspect</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        ${items.map(r => {
+          const ref = r.report_ref || r.id;
+          const city = r.city_name || r.review?.routedCity || 'Verified City';
+          const place = r.address || city;
+          const authName = r.review?.assignedAuthority || r.routed_authority || `${city} Traffic Police`;
+          const govtMgmt = r.government_management || `${city} Municipal Corp & Highways Dept`;
+          const reporter = r.profiles?.full_name || r.submitted_by || 'Citizen';
+          const stTxt = r.review?.problemSolved ? 'Solved & Closed' : (r.review?.authorityVerified ? 'Authority Verified' : 'Sent for Verification');
+          const stCls = r.review?.problemSolved ? 'bg-emerald-100 text-emerald-800' : (r.review?.authorityVerified ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800');
+          return `
+            <tr class="hover:bg-blue-50/40 transition-colors">
+              <td class="px-4 py-3"><span class="font-mono font-bold text-blue-700">${esc(ref)}</span><div class="text-[11px] font-semibold text-slate-800">${esc(r.category || 'Road Issue')}</div><div class="text-[10px] text-slate-500">By: ${esc(reporter)}</div></td>
+              <td class="px-4 py-3"><span class="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 font-bold text-[10px] mb-0.5">${esc(city)}</span><div class="text-[11px] text-slate-600 max-w-[230px] truncate">${esc(place)}</div></td>
+              <td class="px-4 py-3 font-bold text-indigo-800">${esc(authName)}</td>
+              <td class="px-4 py-3 font-semibold text-emerald-800">${esc(govtMgmt)}</td>
+              <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stCls}">${esc(stTxt)}</span></td>
+              <td class="px-4 py-3 text-right"><button type="button" onclick="selectReport('${esc(ref)}', document.querySelector('[data-id=\\'${esc(ref)}\\']')); document.getElementById('auth-report-ref-box')?.scrollIntoView({behavior:'smooth', block:'center'});" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 text-[11px] font-bold cursor-pointer transition-colors">Inspect</button></td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild) {
   const listEl = document.getElementById('authority-admin-approved-list');
   const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const profile = typeof getCachedLocalProfile === 'function' ? getCachedLocalProfile() : null;
   const authCityKey = String((profile && profile.cityKey) || '').toLowerCase();
 
-  const approvedList = Array.isArray(items) ? items : [];
+  const rawList = Array.isArray(items) ? items : [];
+  if (!skipCityDropdownRebuild) {
+    _allApprovedItemsForAuthority = rawList;
+    const cityFilterEl = document.getElementById('auth-city-filter');
+    if (cityFilterEl) {
+      const cities = [...new Set(rawList.map(r => r.city_name || r.review?.routedCity).filter(Boolean))];
+      cityFilterEl.innerHTML = `<option value="all">All Places / Cities (${rawList.length})</option>` +
+        cities.map(c => `<option value="${esc(c.toLowerCase())}">${esc(c)}</option>`).join('');
+      cityFilterEl.value = _selectedAuthorityCityFilter;
+    }
+  }
+
+  const approvedList = _selectedAuthorityCityFilter === 'all'
+    ? rawList
+    : rawList.filter(r => String(r.city_name || r.review?.routedCity || '').toLowerCase() === _selectedAuthorityCityFilter);
+
+  renderAuthorityPlaceMatrix(approvedList);
+
   const totalCount = approvedList.length;
   const verifiedCount = approvedList.filter(r => r.review?.authorityVerified && !r.review?.problemSolved).length;
   const solvedCount = approvedList.filter(r => r.review?.problemSolved).length;
@@ -526,33 +635,39 @@ async function renderAuthorityApprovedQueue(items) {
 
   if (!listEl) return;
   if (approvedList.length === 0) {
-    listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No citizen complaints routed to <strong>${esc(profile?.cityName || authCityKey || 'your city')}</strong> yet. Real complaints submitted and approved by Admin will appear here.</div>`;
+    listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No citizen complaints routed to <strong>${esc(profile?.cityName || authCityKey || 'this city/place')}</strong> yet. Real complaints submitted and approved by Admin will appear here.</div>`;
     return;
   }
 
   listEl.innerHTML = approvedList.map((r, idx) => {
     const repRef = r.report_ref || r.id;
+    const city = r.city_name || r.review?.routedCity || 'Verified';
+    const authName = r.review?.assignedAuthority || r.routed_authority || `${city} Traffic Police`;
+    const govtMgmt = r.government_management || `${city} Municipal Corp & Highways Dept`;
     window.__authorityDynamicReportsMap[repRef] = {
       title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
-      meta: `City: ${r.city_name || r.review?.routedCity || 'Verified'} • Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}`,
+      meta: `City: ${city} • Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}`,
       urgency: (r.severity ? String(r.severity).toUpperCase() : 'HIGH') + ' Priority',
       score: r.ai_note || 'Admin Approved',
       desc: `"${r.description || 'Submitted via CivicSafe Citizen Portal'}"`,
-      loc: r.address || r.city_name || 'Location attached',
-      adminNote: r.review?.adminThought || 'Approved by Admin for authority action'
+      loc: r.address || city || 'Location attached',
+      adminNote: r.review?.adminThought || 'Approved by Admin for authority action',
+      authorityName: authName,
+      governmentManagement: govtMgmt
     };
     const isFirst = idx === 0;
     return `
       <div class="bg-white rounded-2xl shadow-sm ${isFirst ? 'border-2 border-blue-500' : 'border border-emerald-300'} cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
-          <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${esc(r.city_name || r.review?.routedCity || 'City Matched')}</span>
+          <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${esc(city)}</span>
           <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">${r.review?.problemSolved ? 'Solved' : (r.review?.authorityVerified ? 'Verified' : 'Awaiting Verification')}</span>
         </div>
         <div>
           <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')}</p>
           <p class="text-xs text-slate-500">${esc(r.address || 'Location attached')}</p>
-          <p class="text-[11px] text-slate-600 mt-0.5">Authority: <strong>${esc(r.review?.assignedAuthority || r.routed_authority || 'City Traffic Police')}</strong></p>
+          <p class="text-[11px] text-indigo-800 mt-0.5">Authority: <strong>${esc(authName)}</strong></p>
+          <p class="text-[11px] text-emerald-800 mt-0.5">Govt. Management: <strong>${esc(govtMgmt)}</strong></p>
           <p class="text-[11px] text-slate-500 mt-0.5">Reporter: <strong>${esc(r.profiles?.full_name || r.submitted_by || 'Citizen')}</strong></p>
         </div>
         <p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-2.5 py-1.5"><strong>Admin Note:</strong> "${esc(r.review?.adminThought || 'Approved for authority verification')}"</p>
