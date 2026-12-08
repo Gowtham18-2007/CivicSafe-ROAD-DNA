@@ -301,10 +301,65 @@
         </script>
       </div>
 
+      <!-- STEP 1: Authority Immediate Receipt / Acceptance Notification (To Citizen & Admin) -->
+      <div id="auth-ack-notify-card" class="bg-white rounded-2xl shadow-sm p-5 border border-indigo-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">mark_email_read</span>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Step 1: Notify Citizen &amp; Admin &mdash; Report Received / Accepted</h3>
+              <p class="text-xs text-slate-500">Confirm receipt quickly so Admin can maintain workflow and the Citizen knows their report is secure.</p>
+            </div>
+          </div>
+          <span id="auth-ack-status-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Awaiting First Response</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 mb-2.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Response Type:</span>
+          <button type="button" id="ack-type-received" onclick="setAuthorityAckMode('received')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer transition-colors">
+            Report Received &amp; Seen
+          </button>
+          <button type="button" id="ack-type-accepted" onclick="setAuthorityAckMode('accepted')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 cursor-pointer transition-colors">
+            Accepted for Field Action
+          </button>
+          <span class="ml-auto inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">
+            <span class="material-symbols-outlined text-[13px]">hub</span>
+            Recipients: Citizen User &amp; System Admin
+          </span>
+        </div>
+
+        <textarea id="auth-ack-message-input" rows="2" class="w-full text-xs border border-slate-200 rounded-xl p-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-slate-800" placeholder="Write receipt or acceptance confirmation for Citizen & Admin...">Report received and seen by Authority control desk. Verified as securely logged — field team notified for rapid verification.</textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+          <p class="text-[11px] text-slate-500 flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px] text-emerald-600">shield</span>
+            Notifies both User &amp; Admin live so tracking stays secure.
+          </p>
+          <button id="btn-send-ack-notify" type="button" onclick="sendAuthorityAckMessage()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[17px]">send</span>
+            <span>Send "Received / Accepted" Message to User &amp; Admin</span>
+          </button>
+        </div>
+
+        <div id="auth-ack-confirmation-banner" class="hidden mt-3 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-indigo-900 font-semibold">
+          <span class="material-symbols-outlined text-[17px] text-indigo-600 shrink-0">notifications_active</span>
+          <span id="auth-ack-confirmation-text">Notification sent to Citizen &amp; Admin!</span>
+        </div>
+
+        <div id="auth-ack-history-wrap" class="mt-3 pt-3 border-t border-slate-100">
+          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Authority Updates Sent (User &amp; Admin Log)</p>
+          <div id="auth-ack-history-list" class="flex flex-col gap-1.5 text-xs text-slate-500">
+            <span class="text-[11px] text-slate-400 italic">No receipt or status messages sent for this report yet.</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Action Buttons -->
       <div class="bg-white rounded-2xl shadow-sm p-5">
-        <h3 class="text-sm font-bold text-slate-700 mb-1">Your Decision</h3>
-        <p class="text-xs text-slate-400 mb-4">Visit the site, then confirm or reject this complaint</p>
+        <h3 class="text-sm font-bold text-slate-700 mb-1">Field Inspection Decision</h3>
+        <p class="text-xs text-slate-400 mb-4">Visit or verify the site, then confirm repair action or reject</p>
         <div class="flex flex-col sm:flex-row gap-3">
           <button id="btn-verify" onclick="handleVerify()" class="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-blue-700 transition-colors">
             <span class="material-symbols-outlined text-[20px]">check_circle</span> Confirm — Road needs repair
@@ -319,7 +374,7 @@
             <span class="material-symbols-outlined text-green-600 text-[20px] shrink-0 mt-0.5">verified</span>
             <div>
               <p class="text-xs font-bold text-green-800">Confirmed for Repair — Ready for Work Order</p>
-              <p class="text-xs text-green-600 mt-0.5">Repair crew will be dispatched. The citizen will be notified.</p>
+              <p class="text-xs text-green-600 mt-0.5">Repair crew will be dispatched. The citizen and admin have been notified.</p>
             </div>
           </div>
           <button type="button" onclick="window.location.href='maintenance.html'" class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors cursor-pointer">
@@ -330,66 +385,130 @@
       </div>
 
       <!-- Progress Steps -->
-      <div class="bg-white rounded-2xl shadow-sm p-5">
+      <div id="auth-progress-card" class="bg-white rounded-2xl shadow-sm p-5">
         <div class="flex items-center justify-between mb-4">
           <h3 class="text-sm font-bold text-slate-700">Where is this complaint now?</h3>
-          <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Step 4 of 7</span>
+          <span id="auth-progress-step-label" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Step 3 of 7</span>
         </div>
 
         <!-- Progress bar -->
         <div class="w-full h-2 bg-slate-100 rounded-full mb-4 overflow-hidden">
-          <div class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full" style="width:50%"></div>
+          <div id="auth-progress-bar-fill" class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-300" style="width:42%"></div>
         </div>
 
-        <div class="grid grid-cols-7 gap-1 text-center">
+        <div id="auth-progress-steps-grid" class="grid grid-cols-7 gap-1 text-center">
           <div class="flex flex-col items-center gap-1">
             <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
             <p class="text-[9px] font-semibold text-green-700 leading-tight">Received</p>
           </div>
           <div class="flex flex-col items-center gap-1">
             <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
-            <p class="text-[9px] font-semibold text-green-700 leading-tight">AI Check</p>
+            <p class="text-[9px] font-semibold text-green-700 leading-tight">Admin OK</p>
           </div>
           <div class="flex flex-col items-center gap-1">
-            <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
-            <p class="text-[9px] font-semibold text-green-700 leading-tight">Verified</p>
+            <div id="step-dot-3" class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">3</div>
+            <p id="step-txt-3" class="text-[9px] font-bold text-blue-700 leading-tight">Auth Ack</p>
           </div>
-          <div class="flex flex-col items-center gap-1">
-            <div class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold animate-pulse">
-              <span class="material-symbols-outlined text-[13px]">engineering</span>
-            </div>
-            <p class="text-[9px] font-bold text-blue-700 leading-tight">Repair</p>
+          <div class="flex flex-col items-center gap-1 opacity-50" id="step-wrap-4">
+            <div id="step-dot-4" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px] font-bold">4</div>
+            <p id="step-txt-4" class="text-[9px] text-slate-400 leading-tight">Verified</p>
           </div>
-          <div class="flex flex-col items-center gap-1 opacity-40">
-            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">5</div>
-            <p class="text-[9px] text-slate-400 leading-tight">Fixed</p>
+          <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-5">
+            <div id="step-dot-5" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">5</div>
+            <p id="step-txt-5" class="text-[9px] text-slate-400 leading-tight">Fixed</p>
           </div>
-          <div class="flex flex-col items-center gap-1 opacity-40">
-            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">6</div>
-            <p class="text-[9px] text-slate-400 leading-tight">Recheck</p>
+          <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-6">
+            <div id="step-dot-6" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">6</div>
+            <p id="step-txt-6" class="text-[9px] text-slate-400 leading-tight">Proof/Check</p>
           </div>
-          <div class="flex flex-col items-center gap-1 opacity-40">
-            <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">7</div>
-            <p class="text-[9px] text-slate-400 leading-tight">Closed</p>
+          <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-7">
+            <div id="step-dot-7" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">7</div>
+            <p id="step-txt-7" class="text-[9px] text-slate-400 leading-tight">Closed</p>
           </div>
         </div>
       </div>
 
-      <!-- After-Repair Check -->
-      <div class="bg-white rounded-2xl shadow-sm p-5">
-        <div class="flex items-start gap-3 mb-4">
-          <span class="text-2xl shrink-0">🔍</span>
-          <div>
-            <h3 class="text-sm font-bold text-slate-800">After the road is repaired</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Once the repair crew finishes, fill this form to officially close the complaint</p>
+      <!-- STEP 2: Problem Resolution (Completed vs Not Completed + Reason + Optional Proof) -->
+      <div id="auth-completion-card" class="bg-white rounded-2xl shadow-sm p-5 border border-emerald-100">
+        <div class="flex items-start justify-between gap-3 mb-4 flex-wrap">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px]">fact_check</span>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Step 2: Work Completion Status &amp; Optional Proof</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Choose whether the issue is completed or not completed, state any reason if incomplete, and confirm to proceed for further reports.</p>
+            </div>
           </div>
+          <span class="text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full">Step 2 of Authority Workflow</span>
         </div>
 
-        <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-3.5">
+          <!-- Completed vs Not Completed Toggle -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" id="outcome-opt-completed" onclick="setCompletionOutcome('completed')" class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left cursor-pointer transition-all">
+              <span class="material-symbols-outlined text-emerald-600 text-[20px]">task_alt</span>
+              <div>
+                <p class="text-xs font-bold text-emerald-900">Completed &mdash; Problem Resolved</p>
+                <p class="text-[10px] text-emerald-700">Confirm issue fixed &amp; close to proceed for next reports</p>
+              </div>
+            </button>
+            <button type="button" id="outcome-opt-not-completed" onclick="setCompletionOutcome('not_completed')" class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/70 text-left cursor-pointer transition-all">
+              <span class="material-symbols-outlined text-amber-600 text-[20px]">pending_actions</span>
+              <div>
+                <p class="text-xs font-bold text-slate-800">Not Completed &mdash; State Reason</p>
+                <p class="text-[10px] text-slate-500">Explain why repair is still pending or blocked</p>
+              </div>
+            </button>
+          </div>
+
+          <!-- Not Completed Reason Section (Shown when Not Completed is chosen) -->
+          <div id="auth-not-completed-reason-wrap" class="hidden bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label for="auth-not-completed-reason" class="text-xs font-bold text-amber-900">Reason Why Problem Is Not Completed <span class="text-rose-600">*</span></label>
+              <span class="text-[10px] font-semibold text-amber-700">Shared with Citizen &amp; Admin</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyIncompleteReasonPreset('Delayed due to heavy rainfall / water drainage')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Weather / Rain Delay</button>
+              <button type="button" onclick="applyIncompleteReasonPreset('Awaiting asphalt patch material & road roller crew')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Materials / Crew Scheduled</button>
+              <button type="button" onclick="applyIncompleteReasonPreset('Underground utility / water pipeline clearance required first')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Utility Clearance Needed</button>
+              <button type="button" onclick="applyIncompleteReasonPreset('Heavy traffic diversion permit required for repair window')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Traffic Diversion Needed</button>
+            </div>
+            <textarea id="auth-not-completed-reason" rows="2" class="w-full text-xs border border-amber-300 rounded-xl p-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 text-slate-800" placeholder="Enter exact reason why this repair is not completed yet..."></textarea>
+          </div>
+
+          <!-- Optional Completion Proof Section (Strictly Optional — Not Compulsory) -->
+          <div id="auth-completion-proof-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-blue-600 text-[17px]">verified_user</span>
+                <span class="text-xs font-bold text-slate-800">Completion Proof Upload</span>
+              </div>
+              <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">Optional &mdash; Not Compulsory</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Authorities may optionally attach an after-repair photo, inspection PDF, or crew ref note, or skip proof and confirm directly.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+              <div onclick="document.getElementById('auth-proof-file-input').click()" class="border border-dashed border-blue-300 bg-white hover:bg-blue-50/50 rounded-xl p-2.5 flex items-center gap-2.5 cursor-pointer transition-colors">
+                <input type="file" id="auth-proof-file-input" accept="image/*,.pdf" class="hidden" onchange="handleAuthProofUpload(event)" />
+                <span class="material-symbols-outlined text-blue-600 text-[20px]">upload_file</span>
+                <div class="min-w-0 flex-1">
+                  <p id="auth-proof-file-label" class="text-xs font-semibold text-slate-700 truncate">Attach Optional Proof (Photo / PDF)</p>
+                  <p class="text-[10px] text-slate-400">Not required &mdash; optional for authority</p>
+                </div>
+                <button id="auth-proof-clear-btn" type="button" onclick="event.stopPropagation(); clearAuthProofUpload();" class="hidden text-[10px] font-bold text-rose-600 hover:underline px-1.5 py-0.5">Remove</button>
+              </div>
+              <input id="auth-proof-note-input" type="text" class="w-full text-xs border border-slate-200 bg-white rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-400 text-slate-800" placeholder="Optional proof note / Work Order # (can leave empty)" />
+            </div>
+            <div id="auth-proof-preview-wrap" class="hidden flex items-center gap-2.5 bg-white border border-emerald-200 rounded-lg p-2">
+              <img id="auth-proof-thumb" class="hidden w-12 h-12 rounded object-cover border border-slate-200" alt="Completion proof thumbnail" />
+              <div class="text-[11px] text-emerald-800 font-semibold" id="auth-proof-preview-meta">Optional proof attached</div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="text-xs font-semibold text-slate-600 block mb-1">How is the road now?</label>
-              <select class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-blue-400 bg-slate-50">
+              <select id="auth-road-condition-select" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-blue-400 bg-slate-50">
                 <option>Good (80-100)</option>
                 <option>Needs attention (60-79)</option>
                 <option>Still poor (40-59)</option>
@@ -399,27 +518,47 @@
             <div>
               <label class="text-xs font-semibold text-slate-600 block mb-1">New road score</label>
               <div class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 flex items-center justify-between">
-                <input class="bg-transparent font-bold text-green-600 w-20 focus:outline-none" type="text" value="88 / 100"/>
-                <span class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full">Good</span>
+                <input id="auth-road-score-input" class="bg-transparent font-bold text-green-600 w-20 focus:outline-none" type="text" value="88 / 100"/>
+                <span id="auth-road-score-pill" class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full">Good</span>
               </div>
             </div>
             <div>
               <label class="text-xs font-semibold text-slate-600 block mb-1">Final result</label>
-              <div class="w-full text-sm border border-green-200 rounded-xl px-3 py-2 bg-green-50 flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-green-600 text-[16px]">task_alt</span>
-                <span class="text-xs font-bold text-green-700">Resolved &amp; Closed</span>
+              <div id="auth-final-result-box" class="w-full text-sm border border-green-200 rounded-xl px-3 py-2 bg-green-50 flex items-center gap-1.5">
+                <span id="auth-final-result-icon" class="material-symbols-outlined text-green-600 text-[16px]">task_alt</span>
+                <span id="auth-final-result-badge" class="text-xs font-bold text-green-700">Completed &amp; Closed</span>
               </div>
             </div>
           </div>
 
-          <button id="btn-close" onclick="handleClose()" class="w-full flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-green-700 transition-colors">
-            <span class="material-symbols-outlined text-[20px]">publish</span> Mark as Fixed &amp; Close Complaint
+          <p id="auth-completion-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+          <button id="btn-close" type="button" onclick="handleClose()" class="w-full flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-green-700 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">publish</span>
+            <span id="btn-close-label">Confirm Completed &amp; Proceed for Further Reports</span>
           </button>
-          <a id="btn-close-next" href="maintenance.html" class="hidden w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs py-2.5 rounded-xl shadow transition-colors mt-2">
-            <span>View in Maintenance Audit</span>
-            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-          </a>
-          <p class="text-[10px] text-slate-400 text-center">The citizen will automatically receive a notification that their complaint is resolved</p>
+
+          <div id="auth-completed-proceed-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+              <span class="material-symbols-outlined text-emerald-600 text-[20px] shrink-0 mt-0.5">verified</span>
+              <div>
+                <p id="auth-proceed-title" class="text-xs font-bold text-emerald-900">Problem Confirmed Completed! Citizen &amp; Admin Notified.</p>
+                <p id="auth-proceed-sub" class="text-[11px] text-emerald-700 mt-0.5">This report is resolved. You can now proceed directly to the next assigned report.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="btn-proceed-next-report" onclick="proceedToNextPendingReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+                <span>Proceed to Next Report</span>
+                <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+              </button>
+              <a id="btn-close-next" href="maintenance.html" class="hidden items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-3.5 py-2 rounded-lg shadow transition-colors">
+                <span>Maintenance Audit</span>
+                <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+              </a>
+            </div>
+          </div>
+
+          <p class="text-[10px] text-slate-400 text-center">Both the Citizen User and Admin automatically receive every status confirmation you submit here.</p>
         </div>
       </div>
 
@@ -440,6 +579,318 @@
 const DEFAULT_AUTHORITY_REPORT_DETAILS = {};
 
 window.__authorityDynamicReportsMap = {};
+
+const CIVIC_AUTH_ACK_LOG_KEY = 'civic_authority_ack_logs';
+const CIVIC_AUTH_PROOF_KEY = 'civic_authority_completion_proofs';
+window.__authAckMode = 'received';
+window.__authCompletionOutcome = 'completed';
+window.__pendingAuthProof = null;
+
+function readAuthAckLogs() {
+  try { return JSON.parse(localStorage.getItem(CIVIC_AUTH_ACK_LOG_KEY) || '{}') || {}; } catch { return {}; }
+}
+function appendAuthAckLog(ref, entry) {
+  if (!ref) return;
+  const all = readAuthAckLogs();
+  const list = Array.isArray(all[ref]) ? all[ref] : [];
+  list.unshift({ ...entry, createdAt: new Date().toISOString() });
+  all[ref] = list.slice(0, 20);
+  try { localStorage.setItem(CIVIC_AUTH_ACK_LOG_KEY, JSON.stringify(all)); } catch {}
+}
+
+function readAuthProofMap() {
+  try { return JSON.parse(localStorage.getItem(CIVIC_AUTH_PROOF_KEY) || '{}') || {}; } catch { return {}; }
+}
+function saveAuthProofRecord(ref, proofObj) {
+  if (!ref) return;
+  const all = readAuthProofMap();
+  if (proofObj) all[ref] = proofObj;
+  else delete all[ref];
+  try { localStorage.setItem(CIVIC_AUTH_PROOF_KEY, JSON.stringify(all)); } catch {}
+}
+
+function setAuthorityAckMode(mode) {
+  window.__authAckMode = mode === 'accepted' ? 'accepted' : 'received';
+  const rBtn = document.getElementById('ack-type-received');
+  const aBtn = document.getElementById('ack-type-accepted');
+  const msgEl = document.getElementById('auth-ack-message-input');
+  const recDefault = 'Report received and seen by Authority control desk. Verified as securely logged — field team notified for rapid verification.';
+  const accDefault = 'Report accepted by Authority Official for field action. Inspection & restoration team will respond shortly.';
+  if (rBtn && aBtn) {
+    if (window.__authAckMode === 'accepted') {
+      aBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white cursor-pointer transition-colors';
+      rBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-indigo-50 border border-slate-200 cursor-pointer transition-colors';
+      if (msgEl && (!msgEl.value.trim() || msgEl.value.trim() === recDefault)) msgEl.value = accDefault;
+    } else {
+      rBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer transition-colors';
+      aBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 cursor-pointer transition-colors';
+      if (msgEl && (!msgEl.value.trim() || msgEl.value.trim() === accDefault)) msgEl.value = recDefault;
+    }
+  }
+}
+
+function setCompletionOutcome(outcome) {
+  window.__authCompletionOutcome = outcome === 'not_completed' ? 'not_completed' : 'completed';
+  const cBtn = document.getElementById('outcome-opt-completed');
+  const nBtn = document.getElementById('outcome-opt-not-completed');
+  const reasonWrap = document.getElementById('auth-not-completed-reason-wrap');
+  const resBox = document.getElementById('auth-final-result-box');
+  const resIcon = document.getElementById('auth-final-result-icon');
+  const resBadge = document.getElementById('auth-final-result-badge');
+  const closeBtn = document.getElementById('btn-close');
+  const closeLbl = document.getElementById('btn-close-label');
+  const errEl = document.getElementById('auth-completion-error');
+  if (errEl) errEl.classList.add('hidden');
+
+  if (window.__authCompletionOutcome === 'not_completed') {
+    if (nBtn) nBtn.className = 'flex items-center gap-2.5 p-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-left cursor-pointer transition-all';
+    if (cBtn) cBtn.className = 'flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50/70 text-left cursor-pointer transition-all';
+    if (reasonWrap) reasonWrap.classList.remove('hidden');
+    if (resBox) resBox.className = 'w-full text-sm border border-amber-200 rounded-xl px-3 py-2 bg-amber-50 flex items-center gap-1.5';
+    if (resIcon) { resIcon.textContent = 'pending_actions'; resIcon.className = 'material-symbols-outlined text-amber-600 text-[16px]'; }
+    if (resBadge) { resBadge.textContent = 'Not Completed (Reason Logged)'; resBadge.className = 'text-xs font-bold text-amber-800'; }
+    if (closeBtn) closeBtn.className = 'w-full flex items-center justify-center gap-2 bg-amber-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-amber-700 transition-colors cursor-pointer';
+    if (closeLbl) closeLbl.textContent = 'Save "Not Completed" Reason & Notify User/Admin';
+  } else {
+    if (cBtn) cBtn.className = 'flex items-center gap-2.5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left cursor-pointer transition-all';
+    if (nBtn) nBtn.className = 'flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/70 text-left cursor-pointer transition-all';
+    if (reasonWrap) reasonWrap.classList.add('hidden');
+    if (resBox) resBox.className = 'w-full text-sm border border-green-200 rounded-xl px-3 py-2 bg-green-50 flex items-center gap-1.5';
+    if (resIcon) { resIcon.textContent = 'task_alt'; resIcon.className = 'material-symbols-outlined text-green-600 text-[16px]'; }
+    if (resBadge) { resBadge.textContent = 'Completed & Closed'; resBadge.className = 'text-xs font-bold text-green-700'; }
+    if (closeBtn) closeBtn.className = 'w-full flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-green-700 transition-colors cursor-pointer';
+    if (closeLbl) closeLbl.textContent = 'Confirm Completed & Proceed for Further Reports';
+  }
+}
+
+function applyIncompleteReasonPreset(txt) {
+  const ta = document.getElementById('auth-not-completed-reason');
+  if (ta) {
+    ta.value = txt;
+    ta.focus();
+  }
+}
+
+function handleAuthProofUpload(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  const lbl = document.getElementById('auth-proof-file-label');
+  const clearBtn = document.getElementById('auth-proof-clear-btn');
+  const prevWrap = document.getElementById('auth-proof-preview-wrap');
+  const thumb = document.getElementById('auth-proof-thumb');
+  const meta = document.getElementById('auth-proof-preview-meta');
+
+  if (lbl) lbl.textContent = file.name;
+  if (clearBtn) clearBtn.classList.remove('hidden');
+  if (prevWrap) prevWrap.classList.remove('hidden');
+  if (meta) meta.textContent = `Optional Proof Attached: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+
+  window.__pendingAuthProof = { fileName: file.name, fileType: file.type || 'file', dataUrl: null };
+  if (file.type && file.type.startsWith('image/')) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const url = typeof e.target?.result === 'string' && e.target.result.length < 280000 ? e.target.result : null;
+      if (window.__pendingAuthProof) window.__pendingAuthProof.dataUrl = url;
+      if (thumb && url) {
+        thumb.src = url;
+        thumb.classList.remove('hidden');
+      }
+    };
+    reader.readAsDataURL(file);
+  } else if (thumb) {
+    thumb.classList.add('hidden');
+  }
+}
+
+function clearAuthProofUpload() {
+  window.__pendingAuthProof = null;
+  const inp = document.getElementById('auth-proof-file-input');
+  const lbl = document.getElementById('auth-proof-file-label');
+  const clearBtn = document.getElementById('auth-proof-clear-btn');
+  const prevWrap = document.getElementById('auth-proof-preview-wrap');
+  const thumb = document.getElementById('auth-proof-thumb');
+  if (inp) inp.value = '';
+  if (lbl) lbl.textContent = 'Attach Optional Proof (Photo / PDF)';
+  if (clearBtn) clearBtn.classList.add('hidden');
+  if (prevWrap) prevWrap.classList.add('hidden');
+  if (thumb) { thumb.src = ''; thumb.classList.add('hidden'); }
+}
+
+function renderAuthAckHistory(ref) {
+  const listEl = document.getElementById('auth-ack-history-list');
+  const badge = document.getElementById('auth-ack-status-badge');
+  if (!listEl) return;
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const logs = readAuthAckLogs()[ref] || [];
+  if (badge) {
+    const hasAck = logs.some(x => x.kind === 'received' || x.kind === 'accepted');
+    if (hasAck) {
+      badge.textContent = 'Notified Citizen & Admin ✓';
+      badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+    } else {
+      badge.textContent = 'Awaiting First Response';
+      badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+    }
+  }
+  if (logs.length === 0) {
+    listEl.innerHTML = '<span class="text-[11px] text-slate-400 italic">No receipt or status messages sent for this report yet.</span>';
+    return;
+  }
+  listEl.innerHTML = logs.map(item => `
+    <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-2 flex flex-col gap-0.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-[10px] font-bold ${item.kind === 'completed' ? 'text-emerald-700' : (item.kind === 'not_completed' ? 'text-amber-800' : 'text-indigo-700')}">${esc(item.label)}</span>
+        <span class="text-[10px] text-slate-400">${new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} &bull; To: User &amp; Admin</span>
+      </div>
+      <p class="text-[11px] text-slate-700">${esc(item.message)}</p>
+    </div>
+  `).join('');
+}
+
+function updateAuthorityProgressStepper(rev, hasAck) {
+  const lbl = document.getElementById('auth-progress-step-label');
+  const fill = document.getElementById('auth-progress-bar-fill');
+  let stepNum = 3;
+  if (rev?.problemSolved) stepNum = 7;
+  else if (rev?.authorityStatus === 'not_completed') stepNum = 5;
+  else if (rev?.authorityVerified) stepNum = 4;
+  else if (hasAck || rev?.authorityStatus === 'authority_accepted' || rev?.authorityStatus === 'authority_received') stepNum = 3;
+  else stepNum = 2;
+
+  if (lbl) lbl.textContent = `Step ${stepNum} of 7`;
+  if (fill) fill.style.width = `${Math.round((stepNum / 7) * 100)}%`;
+
+  for (let i = 3; i <= 7; i++) {
+    const dot = document.getElementById(`step-dot-${i}`);
+    const txt = document.getElementById(`step-txt-${i}`);
+    const wrap = document.getElementById(`step-wrap-${i}`);
+    if (!dot || !txt) continue;
+    if (i <= stepNum) {
+      if (wrap) wrap.classList.remove('opacity-40', 'opacity-50');
+      const isActiveLast = i === stepNum && stepNum < 7;
+      dot.className = isActiveLast
+        ? 'w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold animate-pulse'
+        : 'w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold';
+      dot.textContent = isActiveLast ? String(i) : '✓';
+      txt.className = isActiveLast ? 'text-[9px] font-bold text-blue-700 leading-tight' : 'text-[9px] font-semibold text-green-700 leading-tight';
+    } else {
+      if (wrap) wrap.classList.add('opacity-40');
+      dot.className = 'w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]';
+      dot.textContent = String(i);
+      txt.className = 'text-[9px] text-slate-400 leading-tight';
+    }
+  }
+}
+
+function syncAuthorityDetailState(id) {
+  const rev = (window.civicDb && typeof window.civicDb.getReportReviewState === 'function')
+    ? window.civicDb.getReportReviewState(id, 'assigned')
+    : { adminStatus: 'approved', authorityVerified: false, problemSolved: false };
+  const logs = readAuthAckLogs()[id] || [];
+  const hasAck = logs.some(x => x.kind === 'received' || x.kind === 'accepted');
+  const savedProof = readAuthProofMap()[id] || null;
+
+  renderAuthAckHistory(id);
+  updateAuthorityProgressStepper(rev, hasAck);
+
+  const ackBanner = document.getElementById('auth-ack-confirmation-banner');
+  const ackTxt = document.getElementById('auth-ack-confirmation-text');
+  if (ackBanner) {
+    if (hasAck) {
+      const latestAck = logs.find(x => x.kind === 'received' || x.kind === 'accepted');
+      if (ackTxt && latestAck) ackTxt.textContent = `${latestAck.label} sent to Citizen & Admin: "${latestAck.message}"`;
+      ackBanner.classList.remove('hidden');
+    } else {
+      ackBanner.classList.add('hidden');
+    }
+  }
+
+  const vBtn = document.getElementById('btn-verify');
+  const rBtn = document.getElementById('btn-reject');
+  const vMsg = document.getElementById('verified-msg');
+  if (vBtn) {
+    if (rev.authorityVerified) {
+      vBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Confirmed!';
+      vBtn.className = 'flex-1 flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm py-3 rounded-xl shadow transition-colors';
+      vBtn.disabled = true;
+    } else {
+      vBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span> Confirm — Road needs repair';
+      vBtn.className = 'flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-blue-700 transition-colors';
+      vBtn.disabled = false;
+    }
+  }
+  if (vMsg) vMsg.classList.toggle('hidden', !rev.authorityVerified);
+  if (rBtn) {
+    if (rev.authorityStatus === 'rejected_by_authority') {
+      rBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">cancel</span> Rejected';
+      rBtn.className = 'flex items-center justify-center gap-2 bg-red-100 text-red-700 font-semibold text-sm py-3 px-5 rounded-xl';
+      rBtn.disabled = true;
+    } else {
+      rBtn.innerHTML = '<span class="material-symbols-outlined text-[20px]">cancel</span> Reject';
+      rBtn.className = 'flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-semibold text-sm py-3 px-5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors';
+      rBtn.disabled = false;
+    }
+  }
+
+  // Restore Completion / Not Completed controls & optional proof
+  const proceedBanner = document.getElementById('auth-completed-proceed-banner');
+  const nextBtn = document.getElementById('btn-close-next');
+  const closeBtn = document.getElementById('btn-close');
+  const reasonEl = document.getElementById('auth-not-completed-reason');
+  const proofNoteEl = document.getElementById('auth-proof-note-input');
+  if (rev.authorityStatus === 'not_completed') {
+    setCompletionOutcome('not_completed');
+    if (reasonEl && rev.authorityNote) {
+      reasonEl.value = rev.authorityNote.replace(/^Not Completed\s*—\s*Reason:\s*/i, '').split(' | ')[0];
+    }
+    if (proceedBanner) {
+      document.getElementById('auth-proceed-title').textContent = 'Marked "Not Completed" — Reason Shared With Citizen & Admin';
+      document.getElementById('auth-proceed-sub').textContent = rev.authorityNote || 'Delay reason recorded. You can update later or proceed to another report.';
+      proceedBanner.className = 'bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+    }
+    if (closeBtn) closeBtn.disabled = false;
+  } else if (rev.problemSolved) {
+    setCompletionOutcome('completed');
+    if (proceedBanner) {
+      document.getElementById('auth-proceed-title').textContent = 'Problem Confirmed Completed! Citizen & Admin Notified.';
+      document.getElementById('auth-proceed-sub').textContent = 'This report is resolved & closed. You can now proceed for further reports.';
+      proceedBanner.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+    }
+    if (nextBtn) { nextBtn.classList.remove('hidden'); nextBtn.classList.add('inline-flex'); }
+    if (closeBtn) {
+      closeBtn.disabled = true;
+      closeBtn.className = 'w-full flex items-center justify-center gap-2 bg-slate-400 text-white font-semibold text-sm py-3 rounded-xl shadow cursor-default';
+      document.getElementById('btn-close-label').textContent = 'Completed & Closed ✓';
+    }
+  } else {
+    setCompletionOutcome('completed');
+    if (reasonEl) reasonEl.value = '';
+    if (proceedBanner) proceedBanner.classList.add('hidden');
+    if (nextBtn) { nextBtn.classList.add('hidden'); nextBtn.classList.remove('inline-flex'); }
+    if (closeBtn) closeBtn.disabled = false;
+  }
+
+  if (savedProof) {
+    window.__pendingAuthProof = savedProof;
+    if (proofNoteEl) proofNoteEl.value = savedProof.note || '';
+    const lbl = document.getElementById('auth-proof-file-label');
+    const prevWrap = document.getElementById('auth-proof-preview-wrap');
+    const thumb = document.getElementById('auth-proof-thumb');
+    const meta = document.getElementById('auth-proof-preview-meta');
+    const clearBtn = document.getElementById('auth-proof-clear-btn');
+    if (savedProof.fileName) {
+      if (lbl) lbl.textContent = savedProof.fileName;
+      if (prevWrap) prevWrap.classList.remove('hidden');
+      if (meta) meta.textContent = `Optional Proof Saved: ${savedProof.fileName}`;
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      if (thumb && savedProof.dataUrl) { thumb.src = savedProof.dataUrl; thumb.classList.remove('hidden'); }
+      else if (thumb) { thumb.classList.add('hidden'); }
+    }
+  } else {
+    clearAuthProofUpload();
+    if (proofNoteEl) proofNoteEl.value = '';
+  }
+}
 
 function selectReport(id, el) {
   document.querySelectorAll('[data-id]').forEach(c => {
@@ -474,6 +925,44 @@ function selectReport(id, el) {
     if (govtEl) govtEl.textContent = d.governmentManagement || 'Municipal Road Engineering Dept';
   }
   window.__civicActiveReportId = id;
+  syncAuthorityDetailState(id);
+}
+
+async function sendAuthorityAckMessage() {
+  const targetRef = window.__civicActiveReportId;
+  if (!targetRef) return;
+  const d = window.__authorityDynamicReportsMap[targetRef] || {};
+  const realId = d.report?.id || targetRef;
+  const msgEl = document.getElementById('auth-ack-message-input');
+  const rawMsg = (msgEl?.value || '').trim() || 'Report received and accepted by Authority control desk.';
+  const mode = window.__authAckMode === 'accepted' ? 'accepted' : 'received';
+  const label = mode === 'accepted' ? 'Accepted by Authority' : 'Received & Seen by Authority';
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const actorName = (profile && (profile.full_name || profile.email)) || 'Authority Official';
+
+  const prev = (window.civicDb && typeof window.civicDb.getReportReviewState === 'function')
+    ? window.civicDb.getReportReviewState(targetRef, 'assigned')
+    : { authorityVerified: false, problemSolved: false };
+
+  appendAuthAckLog(targetRef, { kind: mode, label, message: rawMsg, actorName });
+
+  if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
+    await window.civicDb.updateReportAuthorityProgress({
+      reportId: realId,
+      reportRef: targetRef,
+      authorityVerified: Boolean(prev.authorityVerified),
+      authorityStatus: mode === 'accepted' ? 'authority_accepted' : 'authority_received',
+      problemSolved: Boolean(prev.problemSolved),
+      authorityNote: `[${label}] ${rawMsg}`,
+      actorName
+    });
+  }
+
+  syncAuthorityDetailState(targetRef);
+  const ackBanner = document.getElementById('auth-ack-confirmation-banner');
+  const ackTxt = document.getElementById('auth-ack-confirmation-text');
+  if (ackTxt) ackTxt.textContent = `${label} sent live to Citizen User & Admin (${targetRef})!`;
+  if (ackBanner) ackBanner.classList.remove('hidden');
 }
 
 async function handleVerify() {
@@ -482,19 +971,32 @@ async function handleVerify() {
   btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check</span> Confirmed!';
   btn.classList.replace('bg-blue-600', 'bg-green-600');
   btn.disabled = true;
-  const targetId = window.__civicActiveReportId || 'RP-001';
+  const targetRef = window.__civicActiveReportId || 'RP-001';
+  const d = window.__authorityDynamicReportsMap[targetRef] || {};
+  const realId = d.report?.id || targetRef;
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const actorName = (profile && profile.full_name) || 'Authority Official';
+
+  appendAuthAckLog(targetRef, {
+    kind: 'verified',
+    label: 'Field Verified — Repair Confirmed',
+    message: 'Verified on site by Authority Official — repair crew scheduled.',
+    actorName
+  });
+
   if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
-    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     await window.civicDb.updateReportAuthorityProgress({
-      reportId: targetId,
-      reportRef: targetId,
+      reportId: realId,
+      reportRef: targetRef,
       authorityVerified: true,
       authorityStatus: 'verified',
       problemSolved: false,
       authorityNote: 'Verified on site by Authority Official — repair crew scheduled.',
-      actorName: (profile && profile.full_name) || 'Authority Official'
+      actorName
     });
   }
+  syncAuthorityDetailState(targetRef);
+  renderAuthorityApprovedQueue(_allApprovedItemsForAuthority, true, targetRef);
 }
 
 async function handleReject() {
@@ -503,44 +1005,119 @@ async function handleReject() {
     btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">cancel</span> Rejected';
     btn.classList.add('bg-red-100', 'text-red-700');
     btn.disabled = true;
-    const targetId = window.__civicActiveReportId || 'RP-001';
+    const targetRef = window.__civicActiveReportId || 'RP-001';
+    const d = window.__authorityDynamicReportsMap[targetRef] || {};
+    const realId = d.report?.id || targetRef;
+    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    const actorName = (profile && profile.full_name) || 'Authority Official';
+
+    appendAuthAckLog(targetRef, {
+      kind: 'rejected',
+      label: 'Rejected After Inspection',
+      message: 'Reviewed by Authority Official — rejected after site inspection.',
+      actorName
+    });
+
     if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
-      const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
       await window.civicDb.updateReportAuthorityProgress({
-        reportId: targetId,
-        reportRef: targetId,
+        reportId: realId,
+        reportRef: targetRef,
         authorityVerified: false,
         authorityStatus: 'rejected_by_authority',
         problemSolved: false,
         authorityNote: 'Reviewed by Authority Official — rejected after inspection.',
-        actorName: (profile && profile.full_name) || 'Authority Official'
+        actorName
       });
     }
+    syncAuthorityDetailState(targetRef);
   }
 }
 
 async function handleClose() {
-  const btn = document.getElementById('btn-close');
-  btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">done_all</span> Complaint Closed Successfully!';
-  btn.classList.replace('bg-green-600', 'bg-slate-400');
-  btn.disabled = true;
-  const nextBtn = document.getElementById('btn-close-next');
-  if (nextBtn) {
-    nextBtn.classList.remove('hidden');
-    nextBtn.classList.add('flex');
+  const targetRef = window.__civicActiveReportId || 'RP-001';
+  const d = window.__authorityDynamicReportsMap[targetRef] || {};
+  const realId = d.report?.id || targetRef;
+  const errEl = document.getElementById('auth-completion-error');
+  if (errEl) errEl.classList.add('hidden');
+
+  const outcome = window.__authCompletionOutcome === 'not_completed' ? 'not_completed' : 'completed';
+  const reasonVal = (document.getElementById('auth-not-completed-reason')?.value || '').trim();
+  const roadCond = document.getElementById('auth-road-condition-select')?.value || 'Good (80-100)';
+  const roadScore = (document.getElementById('auth-road-score-input')?.value || '88 / 100').trim();
+  const proofNote = (document.getElementById('auth-proof-note-input')?.value || '').trim();
+  const proofObj = (window.__pendingAuthProof || proofNote)
+    ? { ...(window.__pendingAuthProof || {}), note: proofNote, savedAt: new Date().toISOString() }
+    : null;
+
+  if (outcome === 'not_completed' && reasonVal.length < 4) {
+    if (errEl) {
+      errEl.textContent = 'Please state the reason why the problem is not completed yet before saving.';
+      errEl.classList.remove('hidden');
+    }
+    document.getElementById('auth-not-completed-reason')?.focus();
+    return;
   }
-  const targetId = window.__civicActiveReportId || 'RP-001';
-  if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
-    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
-    await window.civicDb.updateReportAuthorityProgress({
-      reportId: targetId,
-      reportRef: targetId,
-      authorityVerified: true,
-      authorityStatus: 'closed',
-      problemSolved: true,
-      authorityNote: 'Road hazard repaired and problem solved — verified & closed by Authority.',
-      actorName: (profile && profile.full_name) || 'Authority Official'
-    });
+
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const actorName = (profile && (profile.full_name || profile.email)) || 'Authority Official';
+
+  if (proofObj) saveAuthProofRecord(targetRef, proofObj);
+
+  const proofSummary = proofObj
+    ? ` | Optional Proof: ${proofObj.fileName || 'Note'}${proofObj.note ? ' (' + proofObj.note + ')' : ''}`
+    : '';
+
+  if (outcome === 'not_completed') {
+    const noteText = `Not Completed — Reason: ${reasonVal}${proofSummary}`;
+    appendAuthAckLog(targetRef, { kind: 'not_completed', label: 'Marked Not Completed (With Reason)', message: noteText, actorName });
+    if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
+      await window.civicDb.updateReportAuthorityProgress({
+        reportId: realId,
+        reportRef: targetRef,
+        authorityVerified: true,
+        authorityStatus: 'not_completed',
+        problemSolved: false,
+        authorityNote: noteText,
+        actorName
+      });
+    }
+  } else {
+    const noteText = `Completed & Resolved — Condition: ${roadCond}, Score: ${roadScore}${proofSummary}`;
+    appendAuthAckLog(targetRef, { kind: 'completed', label: 'Confirmed Completed & Closed', message: noteText, actorName });
+    if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
+      await window.civicDb.updateReportAuthorityProgress({
+        reportId: realId,
+        reportRef: targetRef,
+        authorityVerified: true,
+        authorityStatus: 'closed',
+        problemSolved: true,
+        authorityNote: noteText,
+        actorName
+      });
+    }
+  }
+
+  renderAuthorityApprovedQueue(_allApprovedItemsForAuthority, true, targetRef);
+  syncAuthorityDetailState(targetRef);
+}
+
+function proceedToNextPendingReport() {
+  const cards = Array.from(document.querySelectorAll('#authority-admin-approved-list [data-id]'));
+  if (cards.length === 0) return;
+  const current = window.__civicActiveReportId;
+  const pendingCard = cards.find(c => {
+    const ref = c.getAttribute('data-id');
+    if (!ref || ref === current) return false;
+    const rev = (window.civicDb && typeof window.civicDb.getReportReviewState === 'function')
+      ? window.civicDb.getReportReviewState(ref, 'assigned')
+      : null;
+    return !rev || !rev.problemSolved;
+  }) || cards.find(c => c.getAttribute('data-id') !== current) || cards[0];
+
+  if (pendingCard) {
+    const nextRef = pendingCard.getAttribute('data-id');
+    selectReport(nextRef, pendingCard);
+    document.getElementById('auth-report-ref-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
 
@@ -598,7 +1175,7 @@ function renderAuthorityPlaceMatrix(items) {
   `;
 }
 
-function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild) {
+function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild, preserveRef) {
   const listEl = document.getElementById('authority-admin-approved-list');
   const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const profile = typeof getCachedLocalProfile === 'function' ? getCachedLocalProfile() : null;
@@ -620,11 +1197,18 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild) {
     ? rawList
     : rawList.filter(r => String(r.city_name || r.review?.routedCity || '').toLowerCase() === _selectedAuthorityCityFilter);
 
-  renderAuthorityPlaceMatrix(approvedList);
+  const enrichedList = approvedList.map(r => {
+    const latestRev = (window.civicDb && typeof window.civicDb.getReportReviewState === 'function')
+      ? window.civicDb.getReportReviewState(r.report_ref || r.id, r.status, r)
+      : (r.review || {});
+    return { ...r, review: latestRev };
+  });
 
-  const totalCount = approvedList.length;
-  const verifiedCount = approvedList.filter(r => r.review?.authorityVerified && !r.review?.problemSolved).length;
-  const solvedCount = approvedList.filter(r => r.review?.problemSolved).length;
+  renderAuthorityPlaceMatrix(enrichedList);
+
+  const totalCount = enrichedList.length;
+  const verifiedCount = enrichedList.filter(r => r.review?.authorityVerified && !r.review?.problemSolved).length;
+  const solvedCount = enrichedList.filter(r => r.review?.problemSolved).length;
   const reviewCount = Math.max(0, totalCount - verifiedCount - solvedCount);
 
   const setCount = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = String(val); };
@@ -634,17 +1218,30 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild) {
   setCount('auth-count-closed', solvedCount);
 
   if (!listEl) return;
-  if (approvedList.length === 0) {
+  if (enrichedList.length === 0) {
     listEl.innerHTML = `<div class="bg-white border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No citizen complaints routed to <strong>${esc(profile?.cityName || authCityKey || 'this city/place')}</strong> yet. Real complaints submitted and approved by Admin will appear here.</div>`;
     return;
   }
 
-  listEl.innerHTML = approvedList.map((r, idx) => {
+  const targetActive = preserveRef || window.__civicActiveReportId;
+  listEl.innerHTML = enrichedList.map((r, idx) => {
     const repRef = r.report_ref || r.id;
     const city = r.city_name || r.review?.routedCity || 'Verified';
     const authName = r.review?.assignedAuthority || r.routed_authority || `${city} Traffic Police`;
     const govtMgmt = r.government_management || `${city} Municipal Corp & Highways Dept`;
+    const statusLabel = r.review?.problemSolved
+      ? 'Completed & Closed'
+      : (r.review?.authorityStatus === 'not_completed'
+          ? 'Not Completed (Reason)'
+          : (r.review?.authorityVerified
+              ? 'Verified'
+              : (r.review?.authorityStatus === 'authority_accepted' || r.review?.authorityStatus === 'authority_received' ? 'Receipt Sent' : 'Awaiting Verification')));
+    const statusChipCls = r.review?.problemSolved
+      ? 'text-emerald-800 bg-emerald-100'
+      : (r.review?.authorityStatus === 'not_completed' ? 'text-amber-800 bg-amber-100' : 'text-emerald-700 bg-emerald-100');
+
     window.__authorityDynamicReportsMap[repRef] = {
+      report: r,
       title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
       meta: `City: ${city} • Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}`,
       urgency: (r.severity ? String(r.severity).toUpperCase() : 'HIGH') + ' Priority',
@@ -655,13 +1252,13 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild) {
       authorityName: authName,
       governmentManagement: govtMgmt
     };
-    const isFirst = idx === 0;
+    const isSelected = targetActive ? (repRef === targetActive) : (idx === 0);
     return `
-      <div class="bg-white rounded-2xl shadow-sm ${isFirst ? 'border-2 border-blue-500' : 'border border-emerald-300'} cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
+      <div class="bg-white rounded-2xl shadow-sm ${isSelected ? 'border-2 border-blue-500' : 'border border-emerald-300'} cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
           <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${esc(city)}</span>
-          <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">${r.review?.problemSolved ? 'Solved' : (r.review?.authorityVerified ? 'Verified' : 'Awaiting Verification')}</span>
+          <span class="text-[10px] font-bold ${statusChipCls} px-2 py-0.5 rounded-full">${esc(statusLabel)}</span>
         </div>
         <div>
           <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')}</p>
@@ -675,10 +1272,10 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild) {
     `;
   }).join('');
 
-  // Auto-select first real approved complaint
-  const firstRef = approvedList[0].report_ref || approvedList[0].id;
-  const firstCard = listEl.querySelector('[data-id]');
-  if (firstRef) selectReport(firstRef, firstCard);
+  // Auto-select preserved or first real approved complaint
+  const selectRef = (targetActive && window.__authorityDynamicReportsMap[targetActive]) ? targetActive : (enrichedList[0].report_ref || enrichedList[0].id);
+  const selectCard = listEl.querySelector(`[data-id="${selectRef}"]`) || listEl.querySelector('[data-id]');
+  if (selectRef) selectReport(selectRef, selectCard);
 }
 
 function renderAuthorityAdminNotifications(items) {
