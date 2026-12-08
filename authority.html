@@ -332,6 +332,33 @@
 
         <textarea id="auth-ack-message-input" rows="2" class="w-full text-xs border border-slate-200 rounded-xl p-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-slate-800" placeholder="Write receipt or acceptance confirmation for Citizen & Admin...">Report received and seen by Authority control desk. Verified as securely logged — field team notified for rapid verification.</textarea>
 
+        <!-- Authority Predicted Resolution Time (PDR) Control -->
+        <div id="auth-pdr-row" class="mt-3 bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-3 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-indigo-950 flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[15px] text-indigo-600">schedule</span>
+              Estimated Resolution Duration (PDR — Shown to User &amp; Admin)
+            </span>
+            <span id="auth-pdr-saved-pill" class="text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-0.5 rounded-full">AI Default Estimate Active</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="auth-pdr-select" onchange="onAuthPdrSelectChange()" class="flex-1 min-w-[200px] text-xs font-semibold border border-indigo-200 bg-white rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              <option value="24|24 Hours (1 Day)">24 Hours (1 Day) — Priority Fix</option>
+              <option value="12|12 Hours (Urgent)">12 Hours — Urgent Safety Dispatch</option>
+              <option value="48|48 Hours (2 Days)" selected>48 Hours (2 Days) — Standard Repair</option>
+              <option value="72|72 Hours (3 Days)">72 Hours (3 Days) — Scheduled Crew</option>
+              <option value="120|5 Days (Major Repair)">5 Days — Major Road Resurfacing</option>
+              <option value="168|7 Days (Structural)">7 Days — Structural Reconstruction</option>
+              <option value="custom">Custom Duration...</option>
+            </select>
+            <input id="auth-pdr-custom-input" type="text" placeholder="e.g. 36 Hours or 4 Days" class="hidden w-44 text-xs border border-indigo-200 bg-white rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            <button id="btn-save-auth-pdr" type="button" onclick="saveAuthorityPdr()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-300 text-indigo-800 text-xs font-bold cursor-pointer transition-colors">
+              Set PDR Time
+            </button>
+          </div>
+          <p id="auth-pdr-ai-hint" class="text-[10px] text-slate-600">Citizens can confirm resolution right after this PDR window instead of waiting indefinitely.</p>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
           <p class="text-[11px] text-slate-500 flex items-center gap-1">
             <span class="material-symbols-outlined text-[14px] text-emerald-600">shield</span>
@@ -890,6 +917,99 @@ function syncAuthorityDetailState(id) {
     clearAuthProofUpload();
     if (proofNoteEl) proofNoteEl.value = '';
   }
+
+  // Restore AI / Authority Predicted Resolution Duration (PDR) indicator
+  const pdrPill = document.getElementById('auth-pdr-saved-pill');
+  const pdrHint = document.getElementById('auth-pdr-ai-hint');
+  const pdrSel = document.getElementById('auth-pdr-select');
+  const dObj = window.__authorityDynamicReportsMap[id]?.report || { id, report_ref: id };
+  const metrics = (window.civicDb && typeof window.civicDb.computeRealisticReportMetrics === 'function')
+    ? window.civicDb.computeRealisticReportMetrics(dObj, _allApprovedItemsForAuthority)
+    : null;
+  if (pdrPill) {
+    pdrPill.textContent = rev.authorityPdrLabel
+      ? `Authority PDR: ${rev.authorityPdrLabel}`
+      : (metrics ? `AI PDR: ${metrics.aiPdrLabel}` : 'AI Estimate Active');
+  }
+  if (pdrHint && metrics) {
+    pdrHint.textContent = `AI Road DNA Score: ${metrics.scoreVal}/100 • Citizens can confirm resolution after the ${rev.authorityPdrLabel || metrics.aiPdrLabel} PDR window.`;
+  }
+  if (pdrSel && rev.authorityPdrLabel) {
+    const matched = Array.from(pdrSel.options).find(o => o.value.endsWith('|' + rev.authorityPdrLabel));
+    if (matched) pdrSel.value = matched.value;
+  }
+}
+
+function onAuthPdrSelectChange() {
+  const sel = document.getElementById('auth-pdr-select');
+  const cust = document.getElementById('auth-pdr-custom-input');
+  if (sel && cust) {
+    cust.classList.toggle('hidden', sel.value !== 'custom');
+    if (sel.value === 'custom') cust.focus();
+  }
+}
+
+function getSelectedAuthorityPdr() {
+  const sel = document.getElementById('auth-pdr-select');
+  const cust = document.getElementById('auth-pdr-custom-input');
+  let hours = 48;
+  let label = '48 Hours (2 Days)';
+  if (sel) {
+    if (sel.value === 'custom') {
+      const txt = (cust?.value || '').trim();
+      label = txt || '36 Hours (Custom Authority PDR)';
+      const numMatch = label.match(/(\d+)/);
+      const n = numMatch ? Number(numMatch[1]) : 48;
+      hours = /day/i.test(label) ? n * 24 : n;
+    } else if (sel.value.includes('|')) {
+      const parts = sel.value.split('|');
+      hours = Number(parts[0]) || 48;
+      label = parts[1] || label;
+    }
+  }
+  const targetAt = new Date(Date.now() + hours * 3600 * 1000).toISOString();
+  return { hours, label, targetAt };
+}
+
+async function saveAuthorityPdr() {
+  const targetRef = window.__civicActiveReportId;
+  if (!targetRef) return;
+  const d = window.__authorityDynamicReportsMap[targetRef] || {};
+  const realId = d.report?.id || targetRef;
+  const pdr = getSelectedAuthorityPdr();
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const actorName = (profile && (profile.full_name || profile.email)) || 'Authority Official';
+
+  const prev = (window.civicDb && typeof window.civicDb.getReportReviewState === 'function')
+    ? window.civicDb.getReportReviewState(targetRef, 'assigned')
+    : { authorityVerified: false, problemSolved: false };
+
+  appendAuthAckLog(targetRef, {
+    kind: 'pdr',
+    label: `PDR Set: ${pdr.label}`,
+    message: `Authority predicted resolution time set to ${pdr.label} (Target by ${new Date(pdr.targetAt).toLocaleString()}).`,
+    actorName
+  });
+
+  if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
+    await window.civicDb.updateReportAuthorityProgress({
+      reportId: realId,
+      reportRef: targetRef,
+      authorityVerified: Boolean(prev.authorityVerified),
+      authorityStatus: prev.authorityStatus || 'authority_accepted',
+      problemSolved: Boolean(prev.problemSolved),
+      authorityNote: prev.authorityNote || `Resolution PDR confirmed by Authority: ${pdr.label}`,
+      authorityPdrLabel: pdr.label,
+      authorityPdrHours: pdr.hours,
+      authorityPdrTargetAt: pdr.targetAt,
+      actorName
+    });
+  }
+  syncAuthorityDetailState(targetRef);
+  const ackBanner = document.getElementById('auth-ack-confirmation-banner');
+  const ackTxt = document.getElementById('auth-ack-confirmation-text');
+  if (ackTxt) ackTxt.textContent = `Predicted Resolution Time (PDR: ${pdr.label}) shared with Citizen & Admin!`;
+  if (ackBanner) ackBanner.classList.remove('hidden');
 }
 
 function selectReport(id, el) {
@@ -943,8 +1063,9 @@ async function sendAuthorityAckMessage() {
   const prev = (window.civicDb && typeof window.civicDb.getReportReviewState === 'function')
     ? window.civicDb.getReportReviewState(targetRef, 'assigned')
     : { authorityVerified: false, problemSolved: false };
+  const pdr = getSelectedAuthorityPdr();
 
-  appendAuthAckLog(targetRef, { kind: mode, label, message: rawMsg, actorName });
+  appendAuthAckLog(targetRef, { kind: mode, label, message: `${rawMsg} (PDR: ${pdr.label})`, actorName });
 
   if (window.civicDb && typeof window.civicDb.updateReportAuthorityProgress === 'function') {
     await window.civicDb.updateReportAuthorityProgress({
@@ -954,6 +1075,9 @@ async function sendAuthorityAckMessage() {
       authorityStatus: mode === 'accepted' ? 'authority_accepted' : 'authority_received',
       problemSolved: Boolean(prev.problemSolved),
       authorityNote: `[${label}] ${rawMsg}`,
+      authorityPdrLabel: prev.authorityPdrLabel || pdr.label,
+      authorityPdrHours: prev.authorityPdrHours || pdr.hours,
+      authorityPdrTargetAt: prev.authorityPdrTargetAt || pdr.targetAt,
       actorName
     });
   }

@@ -1178,7 +1178,10 @@ async function updateReportAuthorityProgress(opts = {}) {
     authorityStatus,
     problemSolved,
     authorityNote,
-    actorName
+    actorName,
+    authorityPdrLabel,
+    authorityPdrHours,
+    authorityPdrTargetAt
   } = opts || {};
 
   const targetRef = String(reportRef || reportId || '').trim();
@@ -1194,6 +1197,9 @@ async function updateReportAuthorityProgress(opts = {}) {
     authorityVerified: typeof authorityVerified === 'boolean' ? authorityVerified : !!prev.authorityVerified,
     problemSolved: typeof problemSolved === 'boolean' ? problemSolved : !!prev.problemSolved,
     authorityNote: (authorityNote || '').trim() || prev.authorityNote || '',
+    authorityPdrLabel: (authorityPdrLabel || '').trim() || prev.authorityPdrLabel || '',
+    authorityPdrHours: (authorityPdrHours !== undefined && authorityPdrHours !== null && authorityPdrHours !== '') ? Number(authorityPdrHours) : (prev.authorityPdrHours || null),
+    authorityPdrTargetAt: authorityPdrTargetAt || prev.authorityPdrTargetAt || null,
     authorityUpdatedBy: actorName || 'Authority Official',
     authorityUpdatedAt: new Date().toISOString()
   };
@@ -1448,6 +1454,13 @@ function computeRealisticReportMetrics(report, allReports = []) {
     penalty += (problems.length - 1) * 5;
   }
 
+  // AI description urgency signal adjustment (severity & hazard cues in reporter text)
+  const descLower = String(report.description || '').toLowerCase();
+  const urgentCueMatches = (descLower.match(/\b(deep|severe|huge|accident|flood|collapse|critical|urgent|broken|dangerous|blocked|sinkhole)\b/g) || []).length;
+  if (urgentCueMatches > 0) {
+    penalty += Math.min(10, urgentCueMatches * 3);
+  }
+
   // Repeat-incident pressure on same city/corridor
   const cityKey = String(report.city_name || report.routed_city_key || '').toLowerCase();
   const sameCityCount = cityKey
@@ -1465,11 +1478,26 @@ function computeRealisticReportMetrics(report, allReports = []) {
   }
   const scoreOffset = hash % 6; // 0..5
 
-  let rawScore = 96 - penalty - scoreOffset;
+  let aiBaselineScore = 96 - penalty - scoreOffset;
+  aiBaselineScore = Math.max(18, Math.min(96, Math.round(aiBaselineScore)));
+
+  // Preserve AI Analysis-set baseline score cleanly across AI Analysis & Road DNA pages
+  const metaExtras = extractRemoteReportExtras(report);
+  let storedAiMap = {};
+  try { storedAiMap = JSON.parse(localStorage.getItem('civic_ai_analysis_scores') || '{}') || {}; } catch {}
+  const existingAiScore = Number(metaExtras.aiRoadScore || storedAiMap[refStr]?.aiRoadScore || 0);
+  if (existingAiScore >= 18 && existingAiScore <= 96) {
+    aiBaselineScore = existingAiScore;
+  } else if (refStr) {
+    storedAiMap[refStr] = { aiRoadScore: aiBaselineScore, updatedAt: new Date().toISOString() };
+    try { localStorage.setItem('civic_ai_analysis_scores', JSON.stringify(storedAiMap)); } catch {}
+  }
+
+  let rawScore = aiBaselineScore;
   if (sum.problemSolved) {
-    rawScore = Math.min(96, Math.max(81, rawScore + 34));
+    rawScore = Math.min(96, Math.max(81, aiBaselineScore + 34));
   } else if (sum.authorityVerified) {
-    rawScore = Math.min(89, rawScore + 6);
+    rawScore = Math.min(89, aiBaselineScore + 6);
   }
   const scoreVal = Math.max(18, Math.min(96, Math.round(rawScore)));
 
@@ -1498,6 +1526,42 @@ function computeRealisticReportMetrics(report, allReports = []) {
     ? 'bg-emerald-100 text-emerald-800'
     : (trafficRisk === 'Moderate' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
 
+  // AI Predicted Resolution Duration (PDR) & Authority Predicted Duration (PDR)
+  let aiPdrHours = 48;
+  let aiPdrLabel = '36 – 48 Hours (AI Estimate)';
+  if (problems.length >= 3 || (/damaged road/i.test(report.category || '') && scoreVal < 40)) {
+    aiPdrHours = 96;
+    aiPdrLabel = '3 – 4 Days (Major Repair • AI Estimate)';
+  } else if (scoreVal < 40 || /waterlogging|traffic/i.test(report.category || '')) {
+    aiPdrHours = 24;
+    aiPdrLabel = '18 – 24 Hours (Priority Dispatch • AI Estimate)';
+  } else if (scoreVal < 60) {
+    aiPdrHours = 48;
+    aiPdrLabel = '36 – 48 Hours (Standard Repair • AI Estimate)';
+  } else if (scoreVal < 78) {
+    aiPdrHours = 60;
+    aiPdrLabel = '2 – 3 Days (Scheduled Work • AI Estimate)';
+  } else {
+    aiPdrHours = 24;
+    aiPdrLabel = '12 – 24 Hours (Quick Fix • AI Estimate)';
+  }
+
+  const hasAuthorityPdr = Boolean(rev && rev.authorityPdrLabel);
+  const pdrHours = hasAuthorityPdr && rev.authorityPdrHours ? Number(rev.authorityPdrHours) : aiPdrHours;
+  const pdrLabel = sum.problemSolved
+    ? 'Resolved & Completed'
+    : (hasAuthorityPdr ? rev.authorityPdrLabel : aiPdrLabel);
+  const pdrSource = sum.problemSolved
+    ? 'Confirmed Completed'
+    : (hasAuthorityPdr ? 'Authority Predicted PDR' : 'AI Analysis Predicted PDR');
+  const baseTimeMs = new Date(rev?.authorityUpdatedAt || report.created_at || Date.now()).getTime();
+  const targetMs = rev?.authorityPdrTargetAt
+    ? new Date(rev.authorityPdrTargetAt).getTime()
+    : (baseTimeMs + pdrHours * 3600 * 1000);
+  const pdrTargetText = sum.problemSolved
+    ? 'Issue confirmed solved — citizen verification complete.'
+    : `Target completion by ${new Date(targetMs).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+
   // Realistic evidence-weighted Detection / Assessment Confidence (never static)
   const descLen = String(report.description || '').trim().length;
   let conf = 58;
@@ -1516,6 +1580,7 @@ function computeRealisticReportMetrics(report, allReports = []) {
 
   return {
     scoreVal,
+    aiRoadScore: aiBaselineScore,
     confidencePct,
     conditionLabel,
     trafficRisk,
@@ -1525,7 +1590,14 @@ function computeRealisticReportMetrics(report, allReports = []) {
     riskBadgeClass,
     problemCount: problems.length || 1,
     problems,
-    priorityScore
+    priorityScore,
+    aiPdrHours,
+    aiPdrLabel,
+    pdrHours,
+    pdrLabel,
+    pdrSource,
+    pdrTargetText,
+    hasAuthorityPdr
   };
 }
 
@@ -1721,6 +1793,26 @@ window.addEventListener('DOMContentLoaded', async () => {
           pin.style.left = `${Math.max(2, Math.min(98, scoreVal))}%`;
         }
 
+        setTxt('road-dna-pdr-value', metrics.pdrLabel || '36 – 48 Hours');
+        setTxt('road-dna-pdr-target', metrics.pdrTargetText || 'Estimated duration set by AI & Authority');
+        const pdrSrcEl = document.getElementById('road-dna-pdr-source');
+        if (pdrSrcEl) {
+          pdrSrcEl.textContent = metrics.pdrSource || 'AI Analysis Predicted PDR';
+          pdrSrcEl.className = metrics.hasAuthorityPdr
+            ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200'
+            : (sum.problemSolved
+                ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200'
+                : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200');
+        }
+        const pdrHintEl = document.getElementById('road-dna-pdr-hint');
+        if (pdrHintEl) {
+          pdrHintEl.textContent = sum.problemSolved
+            ? 'Confirmed completed & resolved by Authority.'
+            : (metrics.hasAuthorityPdr
+                ? 'Authority provided this PDR window — you can check & confirm resolution after this duration without indefinite waiting.'
+                : 'AI Analysis predicted this PDR from Road DNA score & severity. Authority can refine this timeline once acknowledged.');
+        }
+
         const timelineEl = document.getElementById('road-dna-timeline-list');
         if (timelineEl) {
           const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1810,6 +1902,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         setTxt('ai-surface-type', report.category || 'Road Surface');
         setTxt('ai-affected-lane', aiSummary.cityName || 'Recorded Area');
         setTxt('ai-risk-level', `${metrics.trafficRisk} • Health ${metrics.scoreVal}/100`);
+        setTxt('ai-dna-score-val', `${metrics.scoreVal} / 100 (${metrics.conditionLabel})`);
+        setTxt('ai-pdr-value', metrics.pdrLabel || '36 – 48 Hours');
+        setTxt('ai-pdr-source', metrics.pdrSource || 'AI Analysis Predicted PDR');
+        setTxt('ai-pdr-target', metrics.pdrTargetText || 'Target completion calculated by AI Analysis');
         setTxt('ai-gps-match-desc', `Recorded at ${aiSummary.placeLabel} — routed to ${aiSummary.authorityName} (${aiSummary.departmentName}).`);
         setTxt('ai-dispatch-place', aiSummary.placeLabel);
         setTxt('ai-dispatch-dept', aiSummary.departmentName);
