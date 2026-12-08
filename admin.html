@@ -439,16 +439,28 @@ CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL T
 <span>+ Connect Authority</span>
 </button>
 </div>
-<div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 shadow-xs">
-  <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
+<div id="admin-dispatch-verification-box" class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 shadow-xs flex flex-col gap-3">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
     <div>
-      <h3 class="text-sm font-bold text-slate-900">Accepted Reports &rarr; Authority &amp; Government Management Dispatch</h3>
-      <p class="text-xs text-slate-600">Shows each accepted user report mapped by Place / City to its assigned Authority &amp; Government Management</p>
+      <h3 class="text-sm font-bold text-slate-900">User Report &rarr; Forwarded Authority &amp; Department Verification</h3>
+      <p class="text-xs text-slate-600">Verify which citizen report was sent to which Authority &amp; Government Department by location, plus live Authority feedback</p>
     </div>
     <a href="authority.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs shrink-0">
       <span>Open Authority Dashboard</span>
       <span class="material-symbols-outlined text-[15px]">open_in_new</span>
     </a>
+  </div>
+  <div class="flex flex-col sm:flex-row gap-2">
+    <div class="relative flex-1">
+      <span class="material-symbols-outlined text-[15px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+      <input id="admin-dispatch-search" type="text" oninput="renderAdminAuthorityDispatchSummary()" placeholder="Filter by citizen user, report ID, place, department, or authority..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-blue-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+    </div>
+    <select id="admin-dispatch-filter" onchange="renderAdminAuthorityDispatchSummary()" class="px-3 py-1.5 bg-white border border-blue-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none">
+      <option value="forwarded">Forwarded to Authority (Accepted)</option>
+      <option value="responded">Authority Responded / In Progress</option>
+      <option value="completed">Completed &amp; Closed</option>
+      <option value="all">All Reports (Including Pending Routing)</option>
+    </select>
   </div>
   <div id="admin-authority-dispatch-table" class="bg-white border border-slate-200 rounded-xl overflow-x-auto">
     <div class="p-4 text-xs text-slate-400 text-center">No accepted reports assigned to authorities yet.</div>
@@ -745,7 +757,9 @@ async function renderAdminModerationQueue(manualRefresh) {
                 </span>
                 <p class="text-slate-900 font-semibold">${esc(r.address || routedCity)}</p>
                 ${r.latitude ? `<p class="text-[10px] font-mono text-slate-500">GPS: ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</p>` : ''}
-                <p class="text-[11px] text-indigo-700 font-semibold mt-0.5">Routed To: ${esc(routedAuth)}</p>
+                <p class="text-[11px] text-indigo-700 font-semibold mt-0.5">Authority: ${esc(rev.assignedAuthority && !String(rev.assignedAuthority).includes('Pending') ? rev.assignedAuthority : routedAuth)}</p>
+                <p class="text-[10px] text-emerald-800 font-semibold">Department: ${esc(r.government_management || `${routedCity} Municipal Corp & Highways Dept`)}</p>
+                ${rev.authorityNote ? `<p class="text-[10px] text-blue-800 bg-blue-50 border border-blue-100 rounded px-2 py-1 mt-1"><strong>Authority Reply:</strong> ${esc(rev.authorityNote)}</p>` : ''}
               </div>
               ${r.photo_url
                 ? `<img src="${esc(r.photo_url)}" alt="User report photo" onclick="openAdminPhotoPreview('${esc(r.photo_url)}')" class="w-20 h-20 object-cover rounded-lg border border-slate-200 shrink-0 cursor-zoom-in hover:opacity-90" title="Click to enlarge photo"/>`
@@ -786,41 +800,87 @@ async function renderAdminModerationQueue(manualRefresh) {
   }).join('');
 }
 
+let _latestAdminDispatchQueue = [];
 function renderAdminAuthorityDispatchSummary(queue) {
+  if (Array.isArray(queue)) _latestAdminDispatchQueue = queue;
+  const srcQueue = Array.isArray(queue) ? queue : _latestAdminDispatchQueue;
   const wrap = document.getElementById('admin-authority-dispatch-table');
   if (!wrap) return;
   const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const accepted = (Array.isArray(queue) ? queue : []).filter(r => r.review?.adminStatus === 'approved' && r.status !== 'rejected');
-  if (accepted.length === 0) {
-    wrap.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">No accepted reports assigned yet. Accept a citizen report above to route it by place/city.</div>';
+  const filterMode = document.getElementById('admin-dispatch-filter')?.value || 'forwarded';
+  const searchVal = (document.getElementById('admin-dispatch-search')?.value || '').trim().toLowerCase();
+
+  const rows = (Array.isArray(srcQueue) ? srcQueue : []).filter(r => {
+    const rev = r.review || {};
+    const isRejected = rev.adminStatus === 'rejected' || String(r.status || '').toLowerCase() === 'rejected';
+    const isApproved = rev.adminStatus === 'approved' && !isRejected;
+    const aSt = String(rev.authorityStatus || '').toLowerCase();
+    if (filterMode === 'forwarded' && !isApproved) return false;
+    if (filterMode === 'responded' && !(isApproved && (rev.authorityVerified || aSt === 'authority_received' || aSt === 'authority_accepted' || aSt === 'not_completed'))) return false;
+    if (filterMode === 'completed' && !(isApproved && rev.problemSolved)) return false;
+
+    if (searchVal) {
+      const hay = `${r.report_ref || ''} ${r.id || ''} ${r.submitted_by || ''} ${r.submitted_email || ''} ${r.city_name || ''} ${r.address || ''} ${r.routed_authority || ''} ${rev.assignedAuthority || ''} ${r.government_management || ''}`.toLowerCase();
+      if (!hay.includes(searchVal)) return false;
+    }
+    return true;
+  });
+
+  if (rows.length === 0) {
+    wrap.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">No matching reports for this Authority/Department filter yet.</div>';
     return;
   }
   wrap.innerHTML = `
     <table class="w-full text-left text-xs">
       <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-bold">
         <tr>
-          <th class="px-3.5 py-2.5">Report &amp; User</th>
-          <th class="px-3.5 py-2.5">Place / City Reference</th>
-          <th class="px-3.5 py-2.5">Assigned Authority</th>
-          <th class="px-3.5 py-2.5">Government Management</th>
-          <th class="px-3.5 py-2.5">Status</th>
+          <th class="px-3.5 py-2.5">Report &amp; Citizen User</th>
+          <th class="px-3.5 py-2.5">Place / Location Mentioned</th>
+          <th class="px-3.5 py-2.5">Sent to Authority</th>
+          <th class="px-3.5 py-2.5">Government Department</th>
+          <th class="px-3.5 py-2.5">Communication &amp; Status</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
-        ${accepted.map(r => {
+        ${rows.map(r => {
+          const rev = r.review || {};
           const ref = r.report_ref || r.id;
           const place = r.address || r.city_name || 'Verified Place';
-          const city = r.city_name || r.review?.routedCity || 'Verified City';
-          const authName = r.review?.assignedAuthority || r.routed_authority || `${city} Traffic Police`;
+          const city = r.city_name || rev.routedCity || 'Verified City';
+          const rawAuth = rev.assignedAuthority && !String(rev.assignedAuthority).includes('Pending') && !String(rev.assignedAuthority).startsWith('Blocked')
+            ? rev.assignedAuthority
+            : (r.routed_authority || `${city} Traffic Police`);
           const govtMgmt = r.government_management || `${city} Municipal Corp & Highways Dept`;
-          const stTxt = r.review?.problemSolved ? 'Solved' : (r.review?.authorityVerified ? 'Verified by Authority' : 'Sent for Verification');
+          const aSt = String(rev.authorityStatus || '').toLowerCase();
+          let stTxt = 'Pending Admin Review';
+          let stCls = 'bg-amber-50 text-amber-800 border-amber-200';
+          if (rev.adminStatus === 'rejected') {
+            stTxt = 'Blocked (Rejected Fake)';
+            stCls = 'bg-rose-50 text-rose-700 border-rose-200';
+          } else if (rev.problemSolved) {
+            stTxt = 'Completed & Closed';
+            stCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          } else if (aSt === 'not_completed') {
+            stTxt = 'Not Completed (Reason Logged)';
+            stCls = 'bg-amber-50 text-amber-900 border-amber-300';
+          } else if (rev.authorityVerified) {
+            stTxt = 'Verified by Authority';
+            stCls = 'bg-blue-50 text-blue-700 border-blue-200';
+          } else if (aSt === 'authority_accepted' || aSt === 'authority_received') {
+            stTxt = aSt === 'authority_accepted' ? 'Authority Accepted & Seen' : 'Authority Received & Seen';
+            stCls = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+          } else if (rev.adminStatus === 'approved') {
+            stTxt = 'Forwarded to Authority';
+            stCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+          }
+          const contact = r.profiles?.email || r.submitted_email || r.submitted_phone || '';
           return `
             <tr class="hover:bg-slate-50/70">
-              <td class="px-3.5 py-2.5"><span class="font-mono font-bold text-blue-700">${esc(ref)}</span><div class="text-[11px] text-slate-600">${esc(r.category || 'Road Issue')} &bull; ${esc(r.submitted_by || 'Citizen')}</div></td>
+              <td class="px-3.5 py-2.5"><span class="font-mono font-bold text-blue-700">${esc(ref)}</span><div class="text-[11px] font-semibold text-slate-800">${esc(r.category || 'Road Issue')}</div><div class="text-[10px] text-slate-500">User: ${esc(r.submitted_by || 'Citizen')}${contact ? ' (' + esc(contact) + ')' : ''}</div></td>
               <td class="px-3.5 py-2.5"><strong class="text-slate-900">${esc(city)}</strong><div class="text-[11px] text-slate-500 truncate max-w-[220px]">${esc(place)}</div></td>
-              <td class="px-3.5 py-2.5 font-semibold text-indigo-800">${esc(authName)}</td>
+              <td class="px-3.5 py-2.5 font-semibold text-indigo-800">${esc(rawAuth)}</td>
               <td class="px-3.5 py-2.5 font-semibold text-emerald-800">${esc(govtMgmt)}</td>
-              <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${esc(stTxt)}</span></td>
+              <td class="px-3.5 py-2.5"><span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${stCls}">${esc(stTxt)}</span>${rev.authorityNote ? `<div class="text-[10px] text-slate-600 mt-1 max-w-[240px]">${esc(rev.authorityNote)}</div>` : ''}</td>
             </tr>
           `;
         }).join('')}

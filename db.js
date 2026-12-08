@@ -1247,30 +1247,59 @@ async function updateReportAuthorityProgress(opts = {}) {
 
 function getUserReportStatusSummary(report) {
   const rev = getReportReviewState(report.report_ref || report.id, report.status, report);
+  const meta = extractRemoteReportExtras(report);
+  const routing = resolveAuthorityByCityOrPlace({
+    cityText: report.city_name || meta.city_name || rev.routedCity || '',
+    addressText: report.address || '',
+    descriptionText: report.description || '',
+    category: report.category || ''
+  });
+  const cityName = report.city_name || meta.city_name || rev.routedCity || routing.cityName || 'Verified Area';
+  const placeLabel = report.address || cityName;
+  const rawAssigned = rev.assignedAuthority && !String(rev.assignedAuthority).includes('Pending') && !String(rev.assignedAuthority).startsWith('Blocked')
+    ? rev.assignedAuthority
+    : (report.routed_authority || meta.routed_authority || routing.authorityName);
+  const authorityName = rawAssigned || `${cityName} Traffic Police`;
+  const departmentName = report.government_management || meta.government_management || routing.governmentManagement || `${cityName} Municipal Corp & Highways Dept`;
+
   const isRejectedByAdmin = rev.adminStatus === 'rejected' || String(report.status || '').toLowerCase() === 'rejected';
   const sentToAuthority = !isRejectedByAdmin && rev.sentToAuthority;
   const authorityVerified = !isRejectedByAdmin && rev.authorityVerified;
   const problemSolved = !isRejectedByAdmin && rev.problemSolved;
+  const aStatus = String(rev.authorityStatus || '').toLowerCase();
 
-  let authorityLabel = 'Not Sent to Authority (Pending Admin Review)';
+  let authorityLabel = `Pending Admin Review → Routed to ${authorityName}`;
   let authorityTone = 'amber';
   if (isRejectedByAdmin) {
     authorityLabel = 'Not Sent to Authority (Rejected by Admin)';
     authorityTone = 'red';
-  } else if (sentToAuthority && authorityVerified) {
-    authorityLabel = `Sent to Authority & Verified (${rev.assignedAuthority || 'Authority Official'})`;
+  } else if (sentToAuthority && problemSolved) {
+    authorityLabel = `Forwarded & Completed by ${authorityName}`;
     authorityTone = 'emerald';
+  } else if (sentToAuthority && aStatus === 'not_completed') {
+    authorityLabel = `Communicated to ${authorityName} — Not Completed (Reason Shared)`;
+    authorityTone = 'amber';
+  } else if (sentToAuthority && authorityVerified) {
+    authorityLabel = `Forwarded & Verified by ${authorityName}`;
+    authorityTone = 'emerald';
+  } else if (sentToAuthority && (aStatus === 'authority_accepted' || aStatus === 'authority_received')) {
+    authorityLabel = `Communicated & ${aStatus === 'authority_accepted' ? 'Accepted' : 'Received'} by ${authorityName}`;
+    authorityTone = 'blue';
   } else if (sentToAuthority) {
-    authorityLabel = `Sent to Authority (${rev.assignedAuthority || 'Authority Official'}) — Pending Verification`;
+    authorityLabel = `Forwarded to ${authorityName} — Awaiting Response`;
     authorityTone = 'blue';
   }
 
   let solvedLabel = problemSolved
-    ? 'Problem Solved (Issue Fixed & Resolved)'
-    : (isRejectedByAdmin ? 'Not Applicable (Rejected)' : 'Not Solved Yet (Pending / Under Repair)');
+    ? 'Problem Solved (Confirmed Completed & Closed)'
+    : (isRejectedByAdmin ? 'Not Applicable (Rejected)' : (aStatus === 'not_completed' ? 'Not Completed Yet (Reason Logged)' : 'Not Solved Yet (Pending / Under Repair)'));
   let solvedTone = problemSolved ? 'emerald' : (isRejectedByAdmin ? 'red' : 'amber');
 
   return {
+    cityName,
+    placeLabel,
+    authorityName,
+    departmentName,
     sentToAuthority,
     authorityVerified,
     problemSolved,
@@ -1652,7 +1681,28 @@ window.addEventListener('DOMContentLoaded', async () => {
         setTxt('road-dna-integrity', `Integrity Index: 0.${String(scoreVal).padStart(2, '0')}a`);
         setTxt('road-dna-defect-desc', `${targetRep.category || 'Road Hazard'}: ${targetRep.description || 'User submitted road hazard.'}`);
         setTxt('road-dna-loc-desc', `${targetRep.address || cityLabel}${targetRep.latitude ? ` (${Number(targetRep.latitude).toFixed(4)}, ${Number(targetRep.longitude).toFixed(4)})` : ''}`);
-        setTxt('road-dna-auth-desc', `${sum.authorityLabel} — ${sum.solvedLabel}`);
+        setTxt('road-dna-auth-desc', `${sum.authorityName} (${sum.departmentName}) — ${sum.authorityLabel}`);
+
+        setTxt('road-dna-dispatch-ref', `Ticket #${repRef} • ${targetRep.category || 'Road Issue'}`);
+        setTxt('road-dna-dispatch-place', sum.placeLabel || cityLabel);
+        setTxt('road-dna-dispatch-dept', sum.departmentName);
+        setTxt('road-dna-dispatch-auth', sum.authorityName);
+        setTxt('road-dna-dispatch-status', sum.authorityLabel);
+        const dispatchNote = sum.review?.authorityNote
+          ? `Latest Authority Message: "${sum.review.authorityNote}"`
+          : (sum.sentToAuthority
+              ? `Your report for ${sum.placeLabel} has been communicated to ${sum.authorityName} (${sum.departmentName}).`
+              : `Mapped to ${sum.authorityName} (${sum.departmentName}) based on ${sum.placeLabel} — pending Admin approval to forward.`);
+        setTxt('road-dna-dispatch-note', dispatchNote);
+        const dispatchBadge = document.getElementById('road-dna-dispatch-badge');
+        if (dispatchBadge) {
+          dispatchBadge.textContent = sum.problemSolved ? 'Completed & Closed' : (sum.sentToAuthority ? 'Communicated to Authority' : 'Mapped (Awaiting Admin)');
+          dispatchBadge.className = sum.problemSolved
+            ? 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200'
+            : (sum.sentToAuthority
+                ? 'text-[11px] font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200'
+                : 'text-[11px] font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200');
+        }
 
         ['score-band-good', 'score-band-attention', 'score-band-poor', 'score-band-critical'].forEach(id => {
           const band = document.getElementById(id);
@@ -1756,10 +1806,15 @@ window.addEventListener('DOMContentLoaded', async () => {
         setTxt('ai-detected-conf-label', `${confVal}% — ${confQual}`);
         const bar = document.getElementById('ai-detected-conf-bar');
         if (bar) bar.style.width = `${confVal}%`;
+        const aiSummary = getUserReportStatusSummary(report);
         setTxt('ai-surface-type', report.category || 'Road Surface');
-        setTxt('ai-affected-lane', report.city_name || 'Recorded Area');
+        setTxt('ai-affected-lane', aiSummary.cityName || 'Recorded Area');
         setTxt('ai-risk-level', `${metrics.trafficRisk} • Health ${metrics.scoreVal}/100`);
-        setTxt('ai-gps-match-desc', `Recorded at ${report.address || report.city_name || 'GPS location'} — routed to ${report.routed_authority || 'matching city authority'}.`);
+        setTxt('ai-gps-match-desc', `Recorded at ${aiSummary.placeLabel} — routed to ${aiSummary.authorityName} (${aiSummary.departmentName}).`);
+        setTxt('ai-dispatch-place', aiSummary.placeLabel);
+        setTxt('ai-dispatch-dept', aiSummary.departmentName);
+        setTxt('ai-dispatch-auth', aiSummary.authorityName);
+        setTxt('ai-dispatch-status', aiSummary.authorityLabel);
 
         if (report.photo_url) {
           const preview = document.getElementById('userPhotoPreview');
@@ -1851,9 +1906,15 @@ window.addEventListener('DOMContentLoaded', async () => {
                 <span class="text-[11px] text-slate-500 truncate">${esc(rep.city_name || rep.address || 'Location attached')}</span>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="border border-indigo-200 bg-indigo-50/70 text-indigo-900 rounded-xl px-3 py-2 sm:col-span-2">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Communicated Department &amp; Authority (${esc(sum.placeLabel)})</p>
+                  <p class="text-xs font-bold mt-0.5">${esc(sum.authorityName)}</p>
+                  <p class="text-[11px] text-indigo-800 mt-0.5">Department: <strong>${esc(sum.departmentName)}</strong></p>
+                </div>
                 <div class="border rounded-xl px-3 py-2 ${toneClasses[sum.authorityTone]}">
                   <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Sent to Authority &amp; Verified</p>
                   <p class="text-xs font-bold mt-0.5">${esc(sum.authorityLabel)}</p>
+                  ${sum.review?.authorityNote ? `<p class="text-[11px] mt-1 opacity-90"><strong>Authority Update:</strong> ${esc(sum.review.authorityNote)}</p>` : ''}
                 </div>
                 <div class="border rounded-xl px-3 py-2 ${toneClasses[sum.solvedTone]}">
                   <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Problem Solved Status</p>
@@ -2039,10 +2100,16 @@ window.addEventListener('DOMContentLoaded', async () => {
                     ${r.cloud_synced === false ? `<button type="button" onclick="window.civicRetryCloudSync('${esc(refToken)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer"><span class="material-symbols-outlined text-[13px]">cloud_upload</span>Retry Cloud Sync</button>` : ''}
                   </div>` : '';
                 adminCardHtml += `
-                  <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="mt-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 text-indigo-950">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Forwarded Department &amp; Authority (Location: ${esc(summary.placeLabel)})</p>
+                    <p class="text-xs font-bold mt-0.5">${esc(summary.authorityName)}</p>
+                    <p class="text-[11px] text-indigo-800 mt-0.5">Department: <strong>${esc(summary.departmentName)}</strong></p>
+                  </div>
+                  <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div class="rounded-xl p-2.5 border ${summary.authorityVerified ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (summary.sentToAuthority ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-amber-50 border-amber-200 text-amber-800')}">
                       <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Sent to Authority &amp; Verified</p>
                       <p class="text-xs font-bold mt-0.5">${esc(summary.authorityLabel)}</p>
+                      ${summary.review?.authorityNote ? `<p class="text-[11px] mt-1"><strong>Authority Update:</strong> ${esc(summary.review.authorityNote)}</p>` : ''}
                     </div>
                     <div class="rounded-xl p-2.5 border ${summary.problemSolved ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-700'}">
                       <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Problem Solved Status</p>
