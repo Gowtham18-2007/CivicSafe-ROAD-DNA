@@ -512,6 +512,12 @@ async function civicSignOut() {
   localStorage.removeItem('civic_user_profile');
   localStorage.removeItem('civic_user_email');
   localStorage.removeItem('civicUser');
+  localStorage.removeItem('civic_active_report_ref');
+  localStorage.removeItem('civic_latest_report_ref');
+  try {
+    sessionStorage.removeItem('latestReportId');
+    sessionStorage.removeItem('latestReportRef');
+  } catch {}
   window.location.href = 'login.html';
 }
 

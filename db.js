@@ -797,11 +797,72 @@ async function retryReportCloudSync(reportRefOrId) {
 }
 
 /**
- * Get all reports for the current user
+ * Strict User Ownership Check: Ensures a citizen only ever sees their own reports
+ * (matched strictly by email first, or exact Supabase user_id / phone when email absent).
+ */
+function doesReportBelongToUser(report, activeProfile, session) {
+  if (!report) return false;
+  const userEmail = String(session?.user?.email || activeProfile?.email || '').trim().toLowerCase();
+  const userId = String(session?.user?.id || activeProfile?.id || '').trim().toLowerCase();
+  const userPhoneRaw = String(session?.user?.phone || activeProfile?.phone || '').replace(/\D+/g, '');
+  const userPhone10 = userPhoneRaw.length >= 10 ? userPhoneRaw.slice(-10) : userPhoneRaw;
+
+  if (!userEmail && !userId && !userPhone10) return false;
+
+  const extras = typeof extractRemoteReportExtras === 'function' ? extractRemoteReportExtras(report) : {};
+  const repEmail = String(report.submitted_email || report.profiles?.email || extras.submitted_email || '').trim().toLowerCase();
+  const repUserId = String(report.user_id || report.submitted_user_id || extras.submitted_user_id || '').trim().toLowerCase();
+  const repPhoneRaw = String(report.submitted_phone || report.profiles?.phone || extras.submitted_phone || '').replace(/\D+/g, '');
+  const repPhone10 = repPhoneRaw.length >= 10 ? repPhoneRaw.slice(-10) : repPhoneRaw;
+
+  // Enforce strict per-email isolation when user logged in via email / Google
+  if (userEmail) {
+    if (repEmail) return repEmail === userEmail;
+    // Fallback only if remote DB row omits submitted_email metadata but matches authenticated Supabase UUID
+    return Boolean(session?.user?.id && repUserId && repUserId === String(session.user.id).trim().toLowerCase());
+  }
+
+  // Phone-only OTP users: match strictly by phone number or exact user_id (never leak unknown reports)
+  if (userPhone10) {
+    if (repPhone10) return repPhone10 === userPhone10;
+    return Boolean(userId && repUserId && repUserId === userId);
+  }
+
+  return Boolean(userId && repUserId && repUserId === userId);
+}
+
+/**
+ * Load & merge ONLY the currently logged-in user's own reports (cloud + local)
+ */
+async function getUserScopedReports(activeProfile, session) {
+  const activeProf = activeProfile || (typeof getUserProfile === 'function' ? await getUserProfile() : null);
+  const activeSess = session !== undefined ? session : (typeof getSession === 'function' ? await getSession() : null);
+  if (!activeProf && !activeSess) return [];
+
+  const remoteMy = activeSess ? ((await getMyReports()) || []) : [];
+  const localReps = readLocalReports();
+  const seen = new Set();
+  const scoped = [];
+
+  [...remoteMy, ...localReps].forEach(item => {
+    if (!item) return;
+    if (!doesReportBelongToUser(item, activeProf, activeSess)) return;
+    const k = String(item.report_ref || item.id || '');
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    scoped.push(item);
+  });
+
+  return scoped;
+}
+
+/**
+ * Get all reports for the current user (strictly scoped by active user identity)
  */
 async function getMyReports() {
   const session = await getSession();
   if (!session) return [];
+  const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
 
   const { data, error } = await supabase
     .from('reports')
@@ -813,7 +874,7 @@ async function getMyReports() {
     console.error('Error fetching reports:', error.message);
     return [];
   }
-  return data;
+  return (data || []).filter(r => doesReportBelongToUser(r, activeProf, session));
 }
 
 /**
@@ -1634,7 +1695,9 @@ window.civicDb = {
   buildReportAdminShareLink,
   importReportSyncPacket,
   syncSingleReportReviewFromCloud,
-  retryReportCloudSync
+  retryReportCloudSync,
+  doesReportBelongToUser,
+  getUserScopedReports
 };
 
 // Auto-hydrate pages from live Supabase data & active logged-in user on load
@@ -1667,28 +1730,13 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 1. Road DNA page: hydrate dynamically from real submitted reports with live per-report scores
+    // 1. Road DNA page: hydrate dynamically from ONLY the logged-in user's reports (staff see queue)
     if (path.endsWith('road-dna.html')) {
       const session = typeof getSession === 'function' ? await getSession() : null;
       const isCitizenUser = !activeProfile || activeProfile.role === 'citizen';
-      const remoteMy = session ? ((await getMyReports()) || []) : [];
-      const localReps = readLocalReports();
-      const myIdent = String((activeProfile && (activeProfile.id || activeProfile.email || activeProfile.phone)) || '').toLowerCase();
-      const filteredLocal = isCitizenUser && myIdent
-        ? localReps.filter(lr => {
-            const ownerId = String(lr.submitted_user_id || lr.submitted_email || lr.submitted_phone || '').toLowerCase();
-            return !ownerId || ownerId === myIdent;
-          })
-        : localReps;
-      const seen = new Set();
-      const allReal = [];
-      [...remoteMy, ...filteredLocal].forEach(r => {
-        if (!r) return;
-        const k = String(r.report_ref || r.id || '');
-        if (!k || seen.has(k)) return;
-        seen.add(k);
-        allReal.push(r);
-      });
+      const allReal = isCitizenUser
+        ? await getUserScopedReports(activeProfile, session)
+        : await getModerationQueueReports();
 
       const emptyBanner = document.getElementById('road-dna-empty-banner');
       const recordSections = document.getElementById('road-dna-record-sections');
@@ -1859,14 +1907,19 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // 2. AI Analysis page: compute realistic report-specific confidence & severity (zero fixed 91%)
+    // 2. AI Analysis page: strictly scoped to logged-in user's own reports
     if (path.endsWith('ai-analysis.html')) {
+      const session = typeof getSession === 'function' ? await getSession() : null;
+      const isCitizenUser = !activeProfile || activeProfile.role === 'citizen';
       const params = new URLSearchParams(window.location.search);
       let reportId = params.get('id') || sessionStorage.getItem('latestReportId');
-      const myReports = (await getMyReports()) || [];
-      const localReps = readLocalReports();
-      const allRealAi = [...myReports, ...localReps].filter(r => r && (r.report_ref || r.id));
+      const allRealAi = isCitizenUser
+        ? await getUserScopedReports(activeProfile, session)
+        : await getModerationQueueReports();
       let report = reportId && /^[0-9a-f-]{36}$/i.test(reportId) ? await getReportById(reportId) : null;
+      if (report && isCitizenUser && !doesReportBelongToUser(report, activeProfile, session)) {
+        report = null;
+      }
       if (!report && reportId) {
         report = allRealAi.find(r => String(r.report_ref || r.id) === reportId) || null;
       }
@@ -1932,27 +1985,10 @@ window.addEventListener('DOMContentLoaded', async () => {
       const session = typeof getSession === 'function' ? await getSession() : null;
       const isCitizenUser = !activeProfile || activeProfile.role === 'citizen';
 
-      // Load ONLY real submitted reports (zero hardcoded demo records)
-      const userReportsList = [];
-      try {
-        const remoteMy = session ? ((await getMyReports()) || []) : [];
-        const localReps = readLocalReports();
-        const myIdent = String((activeProfile && (activeProfile.id || activeProfile.email || activeProfile.phone)) || '').toLowerCase();
-        const filteredLocal = isCitizenUser && myIdent
-          ? localReps.filter(lr => {
-              const ownerId = String(lr.submitted_user_id || lr.submitted_email || lr.submitted_phone || '').toLowerCase();
-              return !ownerId || ownerId === myIdent;
-            })
-          : localReps;
-        const seen = new Set();
-        [...remoteMy, ...filteredLocal].forEach(item => {
-          if (!item) return;
-          const k = String(item.report_ref || item.id || '');
-          if (!k || seen.has(k)) return;
-          seen.add(k);
-          userReportsList.push(item);
-        });
-      } catch {}
+      // Load ONLY logged-in user's own submitted reports (strict per-email isolation for citizens)
+      const userReportsList = isCitizenUser
+        ? await getUserScopedReports(activeProfile, session)
+        : await getModerationQueueReports();
 
       const liveTotal = userReportsList.length;
       const liveResolved = userReportsList.filter(r => {
@@ -2094,13 +2130,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             ? queue.filter(r => r.status !== 'rejected' && r.review?.adminStatus !== 'rejected')
             : queue;
         } else {
-          reports = session ? ((await getMyReports()) || []) : [];
-          const localReports = readLocalReports();
-          const seenIds = new Set(reports.map(r => String(r.report_ref || r.id)));
-          localReports.forEach(lr => {
-            const k = String(lr.report_ref || lr.id);
-            if (!seenIds.has(k)) reports.push(lr);
-          });
+          reports = userReportsList;
         }
 
         if (reports.length === 0) {
@@ -2283,7 +2313,7 @@ window.addEventListener('DOMContentLoaded', async () => {
             }
           };
           setInterval(async () => {
-            const pendingRefs = readLocalReports()
+            const pendingRefs = (isStaffRole ? readLocalReports() : userReportsList)
               .filter(r => getReportReviewState(r.report_ref || r.id, r.status, r).adminStatus === 'pending')
               .map(r => r.report_ref || r.id)
               .slice(0, 5);
@@ -2350,23 +2380,9 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
 
         const session = typeof getSession === 'function' ? await getSession() : null;
-        const remoteMy = session ? ((await getMyReports()) || []) : [];
-        const localReps = readLocalReports();
-        const myIdent = String(profile.id || profile.email || profile.phone || '').toLowerCase();
-        const filteredLocal = profile.role === 'citizen' && myIdent
-          ? localReps.filter(lr => {
-              const ownerId = String(lr.submitted_user_id || lr.submitted_email || lr.submitted_phone || '').toLowerCase();
-              return !ownerId || ownerId === myIdent;
-            })
-          : localReps;
-        const seenProf = new Set();
-        const myAllReports = [];
-        [...remoteMy, ...filteredLocal].forEach(r => {
-          const k = String(r?.report_ref || r?.id || '');
-          if (!k || seenProf.has(k)) return;
-          seenProf.add(k);
-          myAllReports.push(r);
-        });
+        const myAllReports = profile.role === 'citizen'
+          ? await getUserScopedReports(profile, session)
+          : await getModerationQueueReports();
         const resolvedCount = myAllReports.filter(r => {
           const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
           return rev.problemSolved || ['repaired', 'reinspected', 'closed'].includes(String(r.status || '').toLowerCase());

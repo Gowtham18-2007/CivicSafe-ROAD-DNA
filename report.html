@@ -1920,11 +1920,11 @@
 
     const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     const submitterDetails = {
-      submitted_by: activeProf?.full_name || activeProf?.email || activeProf?.phone || 'Citizen Reporter',
-      submitted_email: activeProf?.email || '',
-      submitted_phone: activeProf?.phone || '',
+      submitted_by: activeProf?.full_name || session?.user?.user_metadata?.full_name || session?.user?.email || activeProf?.email || activeProf?.phone || 'Citizen Reporter',
+      submitted_email: session?.user?.email || activeProf?.email || '',
+      submitted_phone: session?.user?.phone || activeProf?.phone || '',
       submitted_ward: activeProf?.ward || routed.cityName || '',
-      submitted_user_id: activeProf?.id || activeProf?.email || activeProf?.phone || ''
+      submitted_user_id: session?.user?.id || activeProf?.id || activeProf?.email || activeProf?.phone || ''
     };
     let localPhotoPreview = null;
     if (photoFile) {
@@ -2077,7 +2077,26 @@
     const banner = document.getElementById('processing-banner');
     if (!cta) return;
 
-    const activeRef = localStorage.getItem('civic_active_report_ref') || '';
+    let activeRef = localStorage.getItem('civic_active_report_ref') || '';
+    if (activeRef && window.civicDb && typeof window.civicDb.getUserScopedReports === 'function') {
+      const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+      if (!prof || prof.role === 'citizen') {
+        const myScoped = await window.civicDb.getUserScopedReports(prof);
+        const ownsActive = (myScoped || []).some(r =>
+          String(r.report_ref || r.id).toUpperCase() === activeRef.toUpperCase()
+        );
+        if (!ownsActive) {
+          activeRef = '';
+          try {
+            localStorage.removeItem('civic_active_report_ref');
+            localStorage.removeItem('civic_latest_report_ref');
+            sessionStorage.removeItem('latestReportId');
+            sessionStorage.removeItem('latestReportRef');
+          } catch {}
+          if (banner) banner.classList.add('hidden');
+        }
+      }
+    }
     const previewRef = activeRef || localStorage.getItem('civic_latest_report_ref') || sessionStorage.getItem('latestReportRef') || '';
     await refreshUserAdminStatusPreview(previewRef, 'submitted');
 
