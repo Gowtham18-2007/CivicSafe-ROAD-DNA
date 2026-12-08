@@ -1957,17 +1957,14 @@
         window.__lastReportShareUrl = res.shareUrl || '';
         try {
           if (res.syncMode === 'cloud' && typeof window.civicDb.saveAIAnalysis === 'function') {
-            const dynMetrics = (typeof window.civicDb.computeRealisticReportMetrics === 'function')
-              ? window.civicDb.computeRealisticReportMetrics({ ...savedReport, category, description, latitude: coords.lat, longitude: coords.lng, city_name: routed.cityName, routed_authority: routed.authorityName, photo_url: localPhotoPreview || savedReport.photo_url }, [])
-              : { confidencePct: 76, priorityScore: 72 };
             await window.civicDb.saveAIAnalysis(savedReport.id, {
               detected_damage: category,
-              confidence_score: dynMetrics.confidencePct,
+              confidence_score: null,
               severity_assessment: severity,
               estimated_dimensions: `${selectedCategories.length} issue(s) reported`,
-              recommended_repair: 'Field inspection & road surface restoration',
-              priority_score: dynMetrics.priorityScore,
-              analysis_summary: `Intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName}.`,
+              recommended_repair: 'Awaiting Admin approval before AI score & repair generation',
+              priority_score: null,
+              analysis_summary: `Intake review for ${category} at ${address || routed.cityName} -> Routed to ${routed.authorityName} (Awaiting Admin approval).`,
               raw_metadata: {
                 ...submitterDetails,
                 city_name: routed.cityName,

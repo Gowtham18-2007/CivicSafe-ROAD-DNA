@@ -1549,7 +1549,7 @@ function computeRealisticReportMetrics(report, allReports = []) {
   const existingAiScore = Number(metaExtras.aiRoadScore || storedAiMap[refStr]?.aiRoadScore || 0);
   if (existingAiScore >= 18 && existingAiScore <= 96) {
     aiBaselineScore = existingAiScore;
-  } else if (refStr) {
+  } else if (refStr && rev.adminStatus === 'approved') {
     storedAiMap[refStr] = { aiRoadScore: aiBaselineScore, updatedAt: new Date().toISOString() };
     try { localStorage.setItem('civic_ai_analysis_scores', JSON.stringify(storedAiMap)); } catch {}
   }
@@ -1739,6 +1739,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         : await getModerationQueueReports();
 
       const emptyBanner = document.getElementById('road-dna-empty-banner');
+      const pendingBanner = document.getElementById('road-dna-pending-admin-banner');
       const recordSections = document.getElementById('road-dna-record-sections');
       const selectorWrap = document.getElementById('road-dna-report-selector-wrap');
       const selectorEl = document.getElementById('road-dna-report-selector');
@@ -1748,10 +1749,36 @@ window.addEventListener('DOMContentLoaded', async () => {
         const repRef = targetRep.report_ref || targetRep.id;
         const cityLabel = targetRep.city_name || 'Verified City';
         const rev = getReportReviewState(repRef, targetRep.status, targetRep);
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+        if (isCitizenUser && rev.adminStatus !== 'approved') {
+          const isRejected = rev.adminStatus === 'rejected';
+          if (recordSections) recordSections.classList.add('hidden');
+          if (pendingBanner) pendingBanner.classList.remove('hidden');
+          setTxt('road-dna-ref', repRef);
+          setTxt('road-dna-header-time', new Date(targetRep.created_at || Date.now()).toLocaleString());
+          setTxt('road-dna-status-text', isRejected ? 'Rejected by Admin' : 'Pending Admin Review');
+          const statusPill = document.getElementById('road-dna-status-pill');
+          if (statusPill) {
+            statusPill.className = isRejected
+              ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-rose-100 text-rose-800'
+              : 'flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-amber-100 text-amber-800';
+          }
+          setTxt('road-dna-pending-title', isRejected
+            ? `Report #${repRef} Rejected by Admin — Scores Not Generated`
+            : `Report #${repRef} Submitted — Waiting for Admin Acceptance`);
+          setTxt('road-dna-pending-desc', isRejected
+            ? `Admin rejected this submission ("${rev.adminThought || 'Flagged invalid'}"), so Road Health Score, Road DNA, and AI predictions were not generated.`
+            : `Your report (${targetRep.category || 'Road Issue'} at ${targetRep.address || cityLabel}) is currently processing Admin verification. Road Health Score, AI Diagnosis, and Predicted Resolution Time (PDR) will remain fresh and only generate after Admin accepts the report.`);
+          return;
+        }
+
+        if (pendingBanner) pendingBanner.classList.add('hidden');
+        if (recordSections) recordSections.classList.remove('hidden');
+
         const sum = getUserReportStatusSummary(targetRep);
         const metrics = computeRealisticReportMetrics(targetRep, allReal);
         const scoreVal = metrics.scoreVal;
-        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
         const dnaHash = `DNA-${String(repRef).toUpperCase()}-${String(cityLabel).toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
         const statusShort = sum.problemSolved ? 'Problem Solved' : (sum.authorityVerified ? 'Authority Verified' : (sum.sentToAuthority ? 'Sent to Authority' : 'Pending Admin'));
 
@@ -1893,8 +1920,14 @@ window.addEventListener('DOMContentLoaded', async () => {
             const opt = document.createElement('option');
             opt.value = String(idx);
             const rRef = r.report_ref || r.id;
-            const m = computeRealisticReportMetrics(r, allReal);
-            opt.textContent = `${rRef} — ${r.category || 'Road Issue'} (${r.city_name || 'Verified Area'}) • Score ${m.scoreVal}/100`;
+            const optRev = getReportReviewState(rRef, r.status, r);
+            if (isCitizenUser && optRev.adminStatus !== 'approved') {
+              const waitLbl = optRev.adminStatus === 'rejected' ? 'Rejected by Admin' : 'Pending Admin Acceptance';
+              opt.textContent = `${rRef} — ${r.category || 'Road Issue'} (${r.city_name || 'Verified Area'}) • ${waitLbl}`;
+            } else {
+              const m = computeRealisticReportMetrics(r, allReal);
+              opt.textContent = `${rRef} — ${r.category || 'Road Issue'} (${r.city_name || 'Verified Area'}) • Score ${m.scoreVal}/100`;
+            }
             selectorEl.appendChild(opt);
           });
           selectorEl.value = String(initialIdx);
@@ -1927,18 +1960,44 @@ window.addEventListener('DOMContentLoaded', async () => {
         report = allRealAi[0] || null;
       }
       const resultsSections = document.getElementById('ai-analysis-results-sections');
+      const pendingAiBanner = document.getElementById('ai-pending-admin-banner');
       if (!report) {
         if (resultsSections) resultsSections.classList.add('hidden');
+        if (pendingAiBanner) pendingAiBanner.classList.add('hidden');
       } else {
-        if (resultsSections) resultsSections.classList.remove('hidden');
-        const metrics = computeRealisticReportMetrics(report, allRealAi);
+        const repRef = report.report_ref || report.id;
+        const rev = getReportReviewState(repRef, report.status, report);
+        const isApprovedForCitizen = !isCitizenUser || rev.adminStatus === 'approved';
         const refBadge = document.getElementById('ai-ref-badge');
         const statusBadge = document.getElementById('ai-status-badge');
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+        if (!isApprovedForCitizen) {
+          const isRejected = rev.adminStatus === 'rejected';
+          if (resultsSections) resultsSections.classList.add('hidden');
+          if (pendingAiBanner) pendingAiBanner.classList.remove('hidden');
+          if (refBadge) refBadge.textContent = 'REF #' + repRef;
+          if (statusBadge) statusBadge.textContent = isRejected ? 'Rejected by Admin' : 'Awaiting Admin Acceptance';
+          setTxt('ai-pending-title', isRejected
+            ? `Report #${repRef} Rejected by Admin — Diagnosis Blocked`
+            : `Report #${repRef} Pending Admin Acceptance — AI Scores Waiting`);
+          setTxt('ai-pending-desc', isRejected
+            ? `Admin declined this submission ("${rev.adminThought || 'Flagged invalid'}"). No Road DNA score, AI diagnosis, or resolution time was generated.`
+            : `Your report is submitted and awaiting Admin verification. Health score, Road DNA score, AI diagnosis, confidence, and PDR remain fresh until Admin accepts your report.`);
+          setTxt('ai-problem-type', report.category || 'Road Hazard');
+          setTxt('ai-problem-priority', isRejected ? 'Rejected' : 'Pending Admin');
+          setTxt('ai-voice-transcript', report.description || 'Submitted hazard description recorded.');
+          setTxt('ai-loc-address', report.address || report.city_name || 'Location attached');
+          setTxt('ai-loc-gps', report.latitude ? `GPS: ${Number(report.latitude).toFixed(4)}° N, ${Number(report.longitude).toFixed(4)}° E` : 'GPS attached');
+          setTxt('ai-submitted-time', new Date(report.created_at || Date.now()).toLocaleString());
+        } else {
+        if (pendingAiBanner) pendingAiBanner.classList.add('hidden');
+        if (resultsSections) resultsSections.classList.remove('hidden');
+        const metrics = computeRealisticReportMetrics(report, allRealAi);
         const confVal = metrics.confidencePct;
         const confQual = confVal >= 90 ? 'High Evidence Match' : (confVal >= 78 ? 'Verified Multi-Signal Match' : 'Baseline Intake Match');
-        if (refBadge) refBadge.textContent = 'REF #' + (report.report_ref || report.id);
-        if (statusBadge) statusBadge.textContent = `Score ${metrics.scoreVal}/100 • Real Report`;
+        if (refBadge) refBadge.textContent = 'REF #' + repRef;
+        if (statusBadge) statusBadge.textContent = `Score ${metrics.scoreVal}/100 • Approved Report`;
         setTxt('ai-problem-type', report.category || 'Road Hazard');
         setTxt('ai-problem-priority', `${metrics.trafficRisk} (${metrics.scoreVal}/100)`);
         setTxt('ai-voice-transcript', report.description || 'Submitted hazard description recorded.');
@@ -1977,6 +2036,7 @@ window.addEventListener('DOMContentLoaded', async () => {
           if (noPhoto) noPhoto.classList.add('hidden');
           if (hasPhoto) hasPhoto.classList.remove('hidden');
         }
+        }
       }
     }
 
@@ -2010,7 +2070,8 @@ window.addEventListener('DOMContentLoaded', async () => {
           summaryNums[0].textContent = String(liveTotal);
           summaryNums[1].textContent = String(liveInProgress);
           summaryNums[2].textContent = String(liveResolved);
-          summaryNums[3].textContent = liveTotal > 0 ? '< 48h' : '—';
+          const hasApprovedRep = userReportsList.some(r => getReportReviewState(r.report_ref || r.id, r.status, r).adminStatus === 'approved');
+          summaryNums[3].textContent = hasApprovedRep ? '< 48h' : (liveTotal > 0 ? 'Awaiting Admin' : '—');
         }
       }
 

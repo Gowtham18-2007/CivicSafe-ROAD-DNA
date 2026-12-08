@@ -193,6 +193,23 @@
     </div>
   </div>
 
+  <!-- Waiting for Admin Acceptance Banner (Keeps AI Diagnosis & Scores Fresh Until Approved) -->
+  <div id="ai-pending-admin-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+    <div class="flex items-start gap-3">
+      <span class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[20px]">hourglass_top</span>
+      </span>
+      <div>
+        <h2 id="ai-pending-title" class="text-sm font-bold text-amber-950">Pending Admin Acceptance &mdash; AI Diagnosis Waiting</h2>
+        <p id="ai-pending-desc" class="text-xs text-amber-800 mt-0.5 leading-relaxed">Health score, AI prediction, diagnosis, and PDR will remain fresh and will be generated automatically once Admin accepts your report.</p>
+      </div>
+    </div>
+    <a href="my-reports.html" class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors">
+      <span>Check Admin Status</span>
+      <span class="material-symbols-outlined text-[16px]">visibility</span>
+    </a>
+  </div>
+
   <!-- ══ SECTION 2: What AI Found (hidden until a real report exists) ══ -->
   <div id="ai-analysis-results-sections" class="hidden">
   <div class="flex flex-col gap-6">
