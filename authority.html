@@ -81,187 +81,170 @@
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   body { padding-top: 3.5rem; }
 </style>
-<div class="w-full max-w-[96%] 2xl:max-w-[1680px] mx-auto px-4 py-6 flex flex-col gap-5">
+<div class="w-full max-w-[97%] 2xl:max-w-[1720px] mx-auto px-3 sm:px-4 py-3 flex flex-col gap-2.5">
 
-  <!-- Page Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <div>
-      <p id="authority-department-badge" class="text-xs font-bold text-blue-600 uppercase tracking-wider">Police &amp; Government Authority Portal &bull; Ward 24</p>
-      <h1 class="text-xl font-bold text-slate-900 mt-0.5">Authority Official Dashboard</h1>
-      <p id="authority-officer-subtitle" class="text-sm text-slate-500">Inspect Admin notifications &amp; verified civic complaints</p>
+  <!-- Compact Horizontal Header + 4 KPI Counters Row -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-center bg-white/80 backdrop-blur border border-slate-200/80 rounded-2xl px-3.5 py-2.5 shadow-sm">
+    <div class="xl:col-span-5 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p id="authority-department-badge" class="text-[10px] font-bold text-blue-600 uppercase tracking-wider truncate">Police &amp; Government Authority Portal &bull; Ward 24</p>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Authority Official Dashboard</h1>
+          <span id="authority-jurisdiction-pill" class="text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">Jurisdiction Active</span>
+        </div>
+        <p id="authority-officer-subtitle" class="text-[11px] text-slate-500 truncate">Inspect Admin notifications &amp; verified civic complaints</p>
+      </div>
+      <button type="button" id="authority-officer-initials" onclick="openAuthorityProfileModal()" title="Open Authority Profile (Admin Only)" class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 hover:ring-4 hover:ring-blue-100 flex items-center justify-center text-white font-bold text-xs shrink-0 cursor-pointer transition-all shadow-xs active:scale-95">AU</button>
     </div>
-    <div class="flex items-center gap-2">
-      <span id="authority-jurisdiction-pill" class="text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">Jurisdiction Active</span>
-      <button type="button" id="authority-officer-initials" onclick="openAuthorityProfileModal()" title="Open Authority Profile (Admin Only)" class="w-9 h-9 rounded-full bg-blue-600 hover:bg-blue-700 hover:ring-4 hover:ring-blue-100 flex items-center justify-center text-white font-bold text-sm shrink-0 cursor-pointer transition-all shadow-xs active:scale-95">AU</button>
+
+    <!-- Summary Counters Inline Horizontal -->
+    <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div class="bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <p class="text-[11px] font-medium text-slate-600 leading-tight">Assigned</p>
+        <p id="auth-count-assigned" class="text-lg font-bold text-slate-900">0</p>
+      </div>
+      <div class="bg-orange-50/60 border border-orange-200/70 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <p class="text-[11px] font-medium text-slate-600 leading-tight">Needs review</p>
+        <p id="auth-count-review" class="text-lg font-bold text-orange-600">0</p>
+      </div>
+      <div class="bg-blue-50/60 border border-blue-200/70 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <p class="text-[11px] font-medium text-slate-600 leading-tight">In repair</p>
+        <p id="auth-count-repair" class="text-lg font-bold text-blue-600">0</p>
+      </div>
+      <div class="bg-emerald-50/60 border border-emerald-200/70 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <p class="text-[11px] font-medium text-slate-600 leading-tight">Closed</p>
+        <p id="auth-count-closed" class="text-lg font-bold text-green-600">0</p>
+      </div>
     </div>
   </div>
 
-  <!-- Summary Counters -->
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p id="auth-count-assigned" class="text-2xl font-bold text-slate-900">0</p>
-      <p class="text-xs text-slate-500 mt-1">Assigned to you</p>
-    </div>
-    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p id="auth-count-review" class="text-2xl font-bold text-orange-600">0</p>
-      <p class="text-xs text-slate-500 mt-1">Needs your review</p>
-    </div>
-    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p id="auth-count-repair" class="text-2xl font-bold text-blue-600">0</p>
-      <p class="text-xs text-slate-500 mt-1">Verified / In repair</p>
-    </div>
-    <div class="bg-white rounded-2xl p-4 shadow-sm text-center">
-      <p id="auth-count-closed" class="text-2xl font-bold text-green-600">0</p>
-      <p class="text-xs text-slate-500 mt-1">Solved &amp; closed</p>
-    </div>
-  </div>
-
-  <!-- Live Admin Control Notifications Inbox (For Police & Government Officials) -->
-  <section id="authority-admin-notifications-box" class="bg-white rounded-2xl shadow-sm border border-indigo-100 overflow-hidden">
-    <div class="bg-indigo-50/80 border-b border-indigo-100 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
-          <span class="material-symbols-outlined text-[18px]">notifications_active</span>
+  <!-- Live Admin Control Notifications Inbox & Assignment Matrix (Compact Horizontal Strip) -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
+  <section id="authority-admin-notifications-box" class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-indigo-100 overflow-hidden flex flex-col">
+    <div class="bg-indigo-50/80 border-b border-indigo-100 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[14px]">notifications_active</span>
         </div>
-        <div>
-          <h2 class="text-sm font-bold text-slate-900">Alerts &amp; Dispatches from Admin Control</h2>
-          <p class="text-[11px] text-slate-500">Real-time notifications sent by System Admin to Traffic Police &amp; Government Officials</p>
-        </div>
+        <h2 class="text-xs font-bold text-slate-900 truncate">Alerts &amp; Dispatches from Admin</h2>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="authority-unread-count-badge" class="text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full">0 Unread</span>
-      </div>
+      <span id="authority-unread-count-badge" class="text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full shrink-0">0 Unread</span>
     </div>
-    <div id="authority-notifications-list" class="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-      <div class="text-xs text-slate-400 py-3">Loading Admin alerts...</div>
+    <div id="authority-notifications-list" class="p-2.5 grid grid-cols-1 gap-1.5 max-h-28 overflow-y-auto">
+      <div class="text-xs text-slate-400 py-1">Loading Admin alerts...</div>
     </div>
   </section>
 
-  <!-- Place-Matched Authority & Government Management Assignment Table (Visible to Admin & Officials) -->
-  <section id="authority-assignment-matrix-section" class="bg-white rounded-2xl shadow-sm border border-blue-200/80 overflow-hidden">
-    <div class="bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border-b border-blue-100 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[20px]">account_balance</span>
+  <!-- Place-Matched Authority & Government Management Assignment Table -->
+  <section id="authority-assignment-matrix-section" class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-blue-200/80 overflow-hidden flex flex-col">
+    <div class="bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border-b border-blue-100 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[14px]">account_balance</span>
         </div>
-        <div>
-          <h2 class="text-sm font-bold text-slate-900">Accepted Reports by Place &rarr; Assigned Authority &amp; Government Management</h2>
-          <p class="text-[11px] text-slate-600">Shows each accepted citizen report routed by City / Place to its Police Authority and Municipal Government Management</p>
-        </div>
+        <h2 class="text-xs font-bold text-slate-900 truncate">Accepted Reports by Place &rarr; Authority &amp; Govt. Management</h2>
       </div>
-      <div class="flex items-center gap-2">
-        <label for="auth-city-filter" class="text-[11px] font-bold text-slate-500 uppercase">Place / City:</label>
-        <select id="auth-city-filter" onchange="filterAuthorityByCity(this.value)" class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <label for="auth-city-filter" class="text-[10px] font-bold text-slate-500 uppercase">Place:</label>
+        <select id="auth-city-filter" onchange="filterAuthorityByCity(this.value)" class="px-2 py-0.5 bg-white border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
           <option value="all">All Places / Cities</option>
         </select>
       </div>
     </div>
-    <div id="authority-place-assignment-body" class="overflow-x-auto">
-      <div class="p-5 text-xs text-slate-400 text-center">No accepted reports assigned yet. When Admin accepts a user report, its City Authority &amp; Government Management assignment will appear here.</div>
+    <div id="authority-place-assignment-body" class="overflow-x-auto max-h-28 overflow-y-auto">
+      <div class="p-3 text-xs text-slate-400 text-center">No accepted reports assigned yet.</div>
     </div>
   </section>
+  </div>
 
-  <!-- Main Two-Column Layout -->
-  <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+  <!-- Main Workspace: Compact Sticky Left Queue + Horizontal Right Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-    <!-- LEFT: Report List -->
-    <div class="lg:col-span-2 flex flex-col gap-3">
+    <!-- LEFT: Report List (Compact & Sticky) -->
+    <div class="lg:col-span-4 xl:col-span-3 flex flex-col gap-2 lg:sticky lg:top-16">
       <div class="flex items-center justify-between px-1">
-        <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider">Admin-Approved Complaints</h2>
-        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Admin Verified Only</span>
+        <h2 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Admin-Approved Complaints</h2>
+        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Verified</span>
       </div>
-      <div id="authority-admin-approved-list" class="flex flex-col gap-2.5">
-        <div class="bg-white border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">
-          No complaints assigned yet. Once Admin approves a user report for your city, it will appear here.
+      <div id="authority-admin-approved-list" class="flex flex-col gap-2 max-h-[620px] overflow-y-auto pr-0.5">
+        <div class="bg-white border border-dashed border-slate-200 rounded-2xl p-3 text-center text-xs text-slate-500">
+          No complaints assigned yet.
         </div>
       </div>
     </div>
 
-    <!-- RIGHT: Detail Panel -->
-    <div class="lg:col-span-3 flex flex-col gap-4">
+    <!-- RIGHT: Horizontal Multi-Panel Detail Workspace -->
+    <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-2.5">
 
-      <!-- Report Details Header -->
-      <div class="bg-white rounded-2xl shadow-sm p-5">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <span id="detail-badge-id" class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Awaiting Selection</span>
-            <h2 id="detail-title" class="text-base font-bold text-slate-900 mt-1">No Active Complaint Selected</h2>
-            <p id="detail-time" class="text-xs text-slate-400 mt-0.5">Select an Admin-approved complaint on the left when available</p>
+      <!-- TOP HORIZONTAL BAND: Active Complaint Summary + Routing + Photo Side-by-Side -->
+      <div class="bg-white rounded-2xl shadow-sm p-3 border border-slate-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span id="detail-badge-id" class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full shrink-0">Awaiting Selection</span>
+            <h2 id="detail-title" class="text-sm font-bold text-slate-900 truncate max-w-[320px]">No Active Complaint Selected</h2>
+            <span id="detail-time" class="text-[11px] text-slate-400 truncate max-w-[260px]">Select a complaint on the left</span>
           </div>
-          <span id="detail-urgency" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-full shrink-0">Pending</span>
-        </div>
-
-        <!-- Report Reference Summary (Always Visible for Authority Reference) -->
-        <div id="auth-report-ref-box" class="mb-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-1.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Citizen Report Reference Details</span>
-            <span id="detail-ref-score" class="text-[11px] font-bold text-slate-600 bg-white px-2 py-0.5 rounded-full border border-slate-200">No Report Yet</span>
-          </div>
-          <p id="detail-ref-desc" class="text-xs text-slate-500 italic">No approved report selected yet.</p>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-1">
-            <span id="detail-ref-loc"><strong>Location:</strong> &mdash;</span>
-            <span id="detail-ref-admin-note" class="text-slate-500 font-semibold">Awaiting real user complaints</span>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
-            <div class="bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5">
-              <span class="text-[9px] font-bold text-indigo-500 uppercase block">Assigned Authority</span>
-              <strong id="detail-ref-authority" class="text-indigo-900">&mdash;</strong>
-            </div>
-            <div class="bg-white border border-emerald-100 rounded-lg px-2.5 py-1.5">
-              <span class="text-[9px] font-bold text-emerald-600 uppercase block">Government Management</span>
-              <strong id="detail-ref-govt" class="text-emerald-900">&mdash;</strong>
-            </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="detail-ref-score" class="text-[10px] font-bold text-slate-600 bg-slate-50 px-2 py-0.5 rounded-full border border-slate-200">No Report Yet</span>
+            <span id="detail-urgency" class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Pending</span>
           </div>
         </div>
 
-        <!-- Photo + Description -->
-                <!-- Photo + Dynamic Output Section -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Left: Upload Photo container -->
-          <div class="relative rounded-xl overflow-hidden h-44 border-2 border-dashed border-blue-300 bg-slate-50 hover:bg-blue-50/50 transition-colors flex flex-col items-center justify-center p-4 text-center group cursor-pointer" onclick="document.getElementById('authPhotoInput').click()">
-            <input type="file" id="authPhotoInput" accept="image/*" class="hidden" onchange="previewAuthPhoto(event)"/>
-            <div id="authPhotoPlaceholder" class="flex flex-col items-center justify-center gap-1.5">
-              <span class="material-symbols-outlined text-blue-600 text-[26px]">add_a_photo</span>
-              <p class="text-xs font-bold text-slate-800">Attach Incident Photo</p>
-              <span class="text-[10px] font-semibold text-blue-600 bg-blue-100/60 px-2.5 py-0.5 rounded-full">Upload Photo</span>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+          <!-- Reference Text (5 cols) -->
+          <div id="auth-report-ref-box" class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col justify-between gap-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Citizen Reference Details</span>
             </div>
-            <img id="authPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="Citizen submitted photo"/>
-            <div id="authPhotoBadges" class="hidden">
-              <div class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">Verification Image Attached</div>
-              <button type="button" onclick="event.stopPropagation(); removeAuthPhoto();" class="absolute bottom-2 left-2 bg-red-600/90 hover:bg-red-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-lg shadow flex items-center gap-1">
-                <span class="material-symbols-outlined text-[12px]">delete</span>Replace
-              </button>
+            <p id="detail-ref-desc" class="text-xs text-slate-600 italic line-clamp-2">No approved report selected yet.</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
+              <span id="detail-ref-loc" class="truncate max-w-[180px]"><strong>Location:</strong> &mdash;</span>
+              <span id="detail-ref-admin-note" class="text-slate-500 font-semibold truncate max-w-[150px]">Awaiting real user complaints</span>
             </div>
           </div>
 
-          <!-- Right: Output Column (Hidden until photo is attached) -->
-          <div id="auth-no-photo-details" class="flex flex-col items-center justify-center p-5 bg-slate-50 border border-slate-200/80 rounded-xl text-center gap-2 h-44">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[24px]">image_not_supported</span>
+          <!-- Assigned Authority & Govt Management (3 cols) -->
+          <div class="lg:col-span-3 grid grid-cols-1 gap-1.5 text-[11px]">
+            <div class="bg-indigo-50/50 border border-indigo-100 rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
+              <span class="text-[9px] font-bold text-indigo-500 uppercase">Assigned Authority</span>
+              <strong id="detail-ref-authority" class="text-indigo-900 text-[11px] leading-tight line-clamp-2">&mdash;</strong>
             </div>
-            <div>
-              <p class="text-xs font-bold text-slate-700">No Photo Uploaded</p>
-              <p class="text-[11px] text-slate-400 mt-0.5 max-w-[210px] leading-tight">Attach an incident photo to calculate the road score, traffic risk, and citizen report output.</p>
+            <div class="bg-emerald-50/50 border border-emerald-100 rounded-xl px-2.5 py-1.5 flex flex-col justify-center">
+              <span class="text-[9px] font-bold text-emerald-600 uppercase">Government Management</span>
+              <strong id="detail-ref-govt" class="text-emerald-900 text-[11px] leading-tight line-clamp-2">&mdash;</strong>
             </div>
           </div>
 
-          <div id="auth-has-photo-details" class="hidden flex flex-col gap-2">
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-              <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Field Inspection Photo</p>
-              <p class="text-xs text-slate-700 italic">Inspection image attached for selected report verification.</p>
-            </div>
-            <div class="flex items-center gap-2 text-xs text-slate-600 px-1">
-              <span class="material-symbols-outlined text-blue-500 text-[15px]">pin_drop</span>
-              <span>Selected Report Location</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <div class="bg-blue-50 border border-blue-100 rounded-lg p-2 text-center">
-                <p class="text-[9px] text-slate-400 uppercase">Status</p>
-                <p class="text-xs font-bold text-blue-700">Photo Attached</p>
+          <!-- Photo Upload + Status Cell (4 cols, cleanly inside 2 equal cells so zero row wrap) -->
+          <div class="lg:col-span-4 grid grid-cols-2 gap-2">
+            <div class="relative rounded-xl overflow-hidden h-24 border-2 border-dashed border-blue-300 bg-slate-50 hover:bg-blue-50/50 transition-colors flex flex-col items-center justify-center p-2 text-center group cursor-pointer" onclick="document.getElementById('authPhotoInput').click()">
+              <input type="file" id="authPhotoInput" accept="image/*" class="hidden" onchange="previewAuthPhoto(event)"/>
+              <div id="authPhotoPlaceholder" class="flex flex-col items-center justify-center gap-0.5">
+                <span class="material-symbols-outlined text-blue-600 text-[18px]">add_a_photo</span>
+                <p class="text-[10px] font-bold text-slate-800 leading-tight">Attach Photo</p>
               </div>
-              <div class="bg-blue-50 border border-blue-100 rounded-lg p-2 text-center">
-                <p class="text-[9px] text-slate-400 uppercase">Verification</p>
-                <p class="text-xs font-bold text-blue-700">Ready</p>
+              <img id="authPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="Citizen submitted photo"/>
+              <div id="authPhotoBadges" class="hidden">
+                <div class="absolute top-1 left-1 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow">Attached</div>
+                <button type="button" onclick="event.stopPropagation(); removeAuthPhoto();" class="absolute bottom-1 left-1 bg-red-600/90 hover:bg-red-700 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded shadow flex items-center gap-0.5">
+                  <span class="material-symbols-outlined text-[10px]">delete</span>Replace
+                </button>
+              </div>
+            </div>
+
+            <div class="h-24">
+              <div id="auth-no-photo-details" class="h-full flex flex-col items-center justify-center p-2 bg-slate-50 border border-slate-200/80 rounded-xl text-center gap-0.5">
+                <span class="material-symbols-outlined text-[16px] text-slate-400">image_not_supported</span>
+                <p class="text-[10px] font-bold text-slate-700 leading-tight">No Photo</p>
+                <p class="text-[9px] text-slate-400 leading-tight">Attach for inspection</p>
+              </div>
+
+              <div id="auth-has-photo-details" class="hidden h-full flex flex-col justify-between gap-1 bg-blue-50/50 border border-blue-200 rounded-xl p-2">
+                <p class="text-[9px] font-bold text-blue-600 uppercase">Field Photo</p>
+                <p class="text-[10px] font-semibold text-slate-700 leading-tight">Evidence attached</p>
+                <div class="flex items-center justify-between text-[9px] font-bold text-blue-700 bg-white rounded px-1.5 py-0.5 border border-blue-100">
+                  <span>Ready</span><span>Verified</span>
+                </div>
               </div>
             </div>
           </div>
@@ -301,300 +284,285 @@
         </script>
       </div>
 
-      <!-- STEP 1: Authority Immediate Receipt / Acceptance Notification (To Citizen & Admin) -->
-      <div id="auth-ack-notify-card" class="bg-white rounded-2xl shadow-sm p-5 border border-indigo-100">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[18px]">mark_email_read</span>
+      <!-- MIDDLE HORIZONTAL ROW: Step 1 (Left Half) + Inspection & Progress (Right Half) -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch">
+
+        <!-- STEP 1: Authority Receipt / Acceptance Notification & PDR -->
+        <div id="auth-ack-notify-card" class="xl:col-span-6 bg-white rounded-2xl shadow-sm p-3 border border-indigo-100 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[15px]">mark_email_read</span>
+              </div>
+              <h3 class="text-xs font-bold text-slate-800 truncate">Step 1: Notify Citizen &amp; Admin</h3>
             </div>
-            <div>
-              <h3 class="text-sm font-bold text-slate-800">Step 1: Notify Citizen &amp; Admin &mdash; Report Received / Accepted</h3>
-              <p class="text-xs text-slate-500">Confirm receipt quickly so Admin can maintain workflow and the Citizen knows their report is secure.</p>
-            </div>
+            <span id="auth-ack-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0">Awaiting First Response</span>
           </div>
-          <span id="auth-ack-status-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Awaiting First Response</span>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-2 mb-2.5">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Response Type:</span>
-          <button type="button" id="ack-type-received" onclick="setAuthorityAckMode('received')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer transition-colors">
-            Report Received &amp; Seen
-          </button>
-          <button type="button" id="ack-type-accepted" onclick="setAuthorityAckMode('accepted')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 cursor-pointer transition-colors">
-            Accepted for Field Action
-          </button>
-          <span class="ml-auto inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1 rounded-full">
-            <span class="material-symbols-outlined text-[13px]">hub</span>
-            Recipients: Citizen User &amp; System Admin
-          </span>
-        </div>
-
-        <textarea id="auth-ack-message-input" rows="2" class="w-full text-xs border border-slate-200 rounded-xl p-3 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-slate-800" placeholder="Write receipt or acceptance confirmation for Citizen & Admin...">Report received and seen by Authority control desk. Verified as securely logged — field team notified for rapid verification.</textarea>
-
-        <!-- Authority Predicted Resolution Time (PDR) Control -->
-        <div id="auth-pdr-row" class="mt-3 bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-3 flex flex-col gap-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-indigo-950 flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[15px] text-indigo-600">schedule</span>
-              Estimated Resolution Duration (PDR — Shown to User &amp; Admin)
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="ack-type-received" onclick="setAuthorityAckMode('received')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer transition-colors">
+              Report Received &amp; Seen
+            </button>
+            <button type="button" id="ack-type-accepted" onclick="setAuthorityAckMode('accepted')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 cursor-pointer transition-colors">
+              Accepted for Action
+            </button>
+            <span class="ml-auto inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">
+              To: User &amp; Admin
             </span>
-            <span id="auth-pdr-saved-pill" class="text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-0.5 rounded-full">AI Default Estimate Active</span>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="auth-pdr-select" onchange="onAuthPdrSelectChange()" class="flex-1 min-w-[200px] text-xs font-semibold border border-indigo-200 bg-white rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
-              <option value="24|24 Hours (1 Day)">24 Hours (1 Day) — Priority Fix</option>
-              <option value="12|12 Hours (Urgent)">12 Hours — Urgent Safety Dispatch</option>
-              <option value="48|48 Hours (2 Days)" selected>48 Hours (2 Days) — Standard Repair</option>
-              <option value="72|72 Hours (3 Days)">72 Hours (3 Days) — Scheduled Crew</option>
-              <option value="120|5 Days (Major Repair)">5 Days — Major Road Resurfacing</option>
-              <option value="168|7 Days (Structural)">7 Days — Structural Reconstruction</option>
-              <option value="custom">Custom Duration...</option>
-            </select>
-            <input id="auth-pdr-custom-input" type="text" placeholder="e.g. 36 Hours or 4 Days" class="hidden w-44 text-xs border border-indigo-200 bg-white rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
-            <button id="btn-save-auth-pdr" type="button" onclick="saveAuthorityPdr()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-300 text-indigo-800 text-xs font-bold cursor-pointer transition-colors">
-              Set PDR Time
-            </button>
-          </div>
-          <p id="auth-pdr-ai-hint" class="text-[10px] text-slate-600">Citizens can confirm resolution right after this PDR window instead of waiting indefinitely.</p>
-        </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
-          <p class="text-[11px] text-slate-500 flex items-center gap-1">
-            <span class="material-symbols-outlined text-[14px] text-emerald-600">shield</span>
-            Notifies both User &amp; Admin live so tracking stays secure.
-          </p>
-          <button id="btn-send-ack-notify" type="button" onclick="sendAuthorityAckMessage()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer transition-colors">
-            <span class="material-symbols-outlined text-[17px]">send</span>
-            <span>Send "Received / Accepted" Message to User &amp; Admin</span>
-          </button>
-        </div>
+          <textarea id="auth-ack-message-input" rows="2" class="w-full text-xs border border-slate-200 rounded-xl p-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-slate-800" placeholder="Write receipt or acceptance confirmation for Citizen & Admin...">Report received and seen by Authority control desk. Verified as securely logged — field team notified for rapid verification.</textarea>
 
-        <div id="auth-ack-confirmation-banner" class="hidden mt-3 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs text-indigo-900 font-semibold">
-          <span class="material-symbols-outlined text-[17px] text-indigo-600 shrink-0">notifications_active</span>
-          <span id="auth-ack-confirmation-text">Notification sent to Citizen &amp; Admin!</span>
-        </div>
-
-        <div id="auth-ack-history-wrap" class="mt-3 pt-3 border-t border-slate-100">
-          <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Authority Updates Sent (User &amp; Admin Log)</p>
-          <div id="auth-ack-history-list" class="flex flex-col gap-1.5 text-xs text-slate-500">
-            <span class="text-[11px] text-slate-400 italic">No receipt or status messages sent for this report yet.</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="bg-white rounded-2xl shadow-sm p-5">
-        <h3 class="text-sm font-bold text-slate-700 mb-1">Field Inspection Decision</h3>
-        <p class="text-xs text-slate-400 mb-4">Visit or verify the site, then confirm repair action or reject</p>
-        <div class="flex flex-col sm:flex-row gap-3">
-          <button id="btn-verify" onclick="handleVerify()" class="flex-1 flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-blue-700 transition-colors">
-            <span class="material-symbols-outlined text-[20px]">check_circle</span> Confirm — Road needs repair
-          </button>
-          <button id="btn-reject" onclick="handleReject()" class="flex items-center justify-center gap-2 bg-slate-100 text-slate-600 font-semibold text-sm py-3 px-5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors">
-            <span class="material-symbols-outlined text-[20px]">cancel</span> Reject
-          </button>
-        </div>
-        <!-- Confirmed message (hidden by default) -->
-        <div id="verified-msg" class="hidden mt-3 bg-green-50 border border-green-200 rounded-xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div class="flex items-start gap-2.5">
-            <span class="material-symbols-outlined text-green-600 text-[20px] shrink-0 mt-0.5">verified</span>
-            <div>
-              <p class="text-xs font-bold text-green-800">Confirmed for Repair — Ready for Work Order</p>
-              <p class="text-xs text-green-600 mt-0.5">Repair crew will be dispatched. The citizen and admin have been notified.</p>
+          <!-- Compact PDR Inline Box -->
+          <div id="auth-pdr-row" class="bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-2 flex flex-col gap-1">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[10px] font-bold text-indigo-950 flex items-center gap-1">
+                <span class="material-symbols-outlined text-[13px] text-indigo-600">schedule</span>
+                Resolution Time (PDR)
+              </span>
+              <span id="auth-pdr-saved-pill" class="text-[9px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-0.5 rounded-full">AI Default Estimate Active</span>
             </div>
-          </div>
-          <button type="button" onclick="window.location.href='maintenance.html'" class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors cursor-pointer">
-            <span>Proceed to Work Order</span>
-            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Progress Steps -->
-      <div id="auth-progress-card" class="bg-white rounded-2xl shadow-sm p-5">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-sm font-bold text-slate-700">Where is this complaint now?</h3>
-          <span id="auth-progress-step-label" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Step 3 of 7</span>
-        </div>
-
-        <!-- Progress bar -->
-        <div class="w-full h-2 bg-slate-100 rounded-full mb-4 overflow-hidden">
-          <div id="auth-progress-bar-fill" class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-300" style="width:42%"></div>
-        </div>
-
-        <div id="auth-progress-steps-grid" class="grid grid-cols-7 gap-1 text-center">
-          <div class="flex flex-col items-center gap-1">
-            <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
-            <p class="text-[9px] font-semibold text-green-700 leading-tight">Received</p>
-          </div>
-          <div class="flex flex-col items-center gap-1">
-            <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
-            <p class="text-[9px] font-semibold text-green-700 leading-tight">Admin OK</p>
-          </div>
-          <div class="flex flex-col items-center gap-1">
-            <div id="step-dot-3" class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">3</div>
-            <p id="step-txt-3" class="text-[9px] font-bold text-blue-700 leading-tight">Auth Ack</p>
-          </div>
-          <div class="flex flex-col items-center gap-1 opacity-50" id="step-wrap-4">
-            <div id="step-dot-4" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px] font-bold">4</div>
-            <p id="step-txt-4" class="text-[9px] text-slate-400 leading-tight">Verified</p>
-          </div>
-          <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-5">
-            <div id="step-dot-5" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">5</div>
-            <p id="step-txt-5" class="text-[9px] text-slate-400 leading-tight">Fixed</p>
-          </div>
-          <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-6">
-            <div id="step-dot-6" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">6</div>
-            <p id="step-txt-6" class="text-[9px] text-slate-400 leading-tight">Proof/Check</p>
-          </div>
-          <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-7">
-            <div id="step-dot-7" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">7</div>
-            <p id="step-txt-7" class="text-[9px] text-slate-400 leading-tight">Closed</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- STEP 2: Problem Resolution (Completed vs Not Completed + Reason + Optional Proof) -->
-      <div id="auth-completion-card" class="bg-white rounded-2xl shadow-sm p-5 border border-emerald-100">
-        <div class="flex items-start justify-between gap-3 mb-4 flex-wrap">
-          <div class="flex items-start gap-3">
-            <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-[20px]">fact_check</span>
-            </div>
-            <div>
-              <h3 class="text-sm font-bold text-slate-800">Step 2: Work Completion Status &amp; Optional Proof</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Choose whether the issue is completed or not completed, state any reason if incomplete, and confirm to proceed for further reports.</p>
-            </div>
-          </div>
-          <span class="text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full">Step 2 of Authority Workflow</span>
-        </div>
-
-        <div class="flex flex-col gap-3.5">
-          <!-- Completed vs Not Completed Toggle -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button type="button" id="outcome-opt-completed" onclick="setCompletionOutcome('completed')" class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left cursor-pointer transition-all">
-              <span class="material-symbols-outlined text-emerald-600 text-[20px]">task_alt</span>
-              <div>
-                <p class="text-xs font-bold text-emerald-900">Completed &mdash; Problem Resolved</p>
-                <p class="text-[10px] text-emerald-700">Confirm issue fixed &amp; close to proceed for next reports</p>
-              </div>
-            </button>
-            <button type="button" id="outcome-opt-not-completed" onclick="setCompletionOutcome('not_completed')" class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/70 text-left cursor-pointer transition-all">
-              <span class="material-symbols-outlined text-amber-600 text-[20px]">pending_actions</span>
-              <div>
-                <p class="text-xs font-bold text-slate-800">Not Completed &mdash; State Reason</p>
-                <p class="text-[10px] text-slate-500">Explain why repair is still pending or blocked</p>
-              </div>
-            </button>
-          </div>
-
-          <!-- Not Completed Reason Section (Shown when Not Completed is chosen) -->
-          <div id="auth-not-completed-reason-wrap" class="hidden bg-amber-50/80 border border-amber-200 rounded-xl p-3.5 flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <label for="auth-not-completed-reason" class="text-xs font-bold text-amber-900">Reason Why Problem Is Not Completed <span class="text-rose-600">*</span></label>
-              <span class="text-[10px] font-semibold text-amber-700">Shared with Citizen &amp; Admin</span>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="applyIncompleteReasonPreset('Delayed due to heavy rainfall / water drainage')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Weather / Rain Delay</button>
-              <button type="button" onclick="applyIncompleteReasonPreset('Awaiting asphalt patch material & road roller crew')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Materials / Crew Scheduled</button>
-              <button type="button" onclick="applyIncompleteReasonPreset('Underground utility / water pipeline clearance required first')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Utility Clearance Needed</button>
-              <button type="button" onclick="applyIncompleteReasonPreset('Heavy traffic diversion permit required for repair window')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-1 rounded-lg cursor-pointer">+ Traffic Diversion Needed</button>
-            </div>
-            <textarea id="auth-not-completed-reason" rows="2" class="w-full text-xs border border-amber-300 rounded-xl p-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 text-slate-800" placeholder="Enter exact reason why this repair is not completed yet..."></textarea>
-          </div>
-
-          <!-- Optional Completion Proof Section (Strictly Optional — Not Compulsory) -->
-          <div id="auth-completion-proof-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-2.5">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-blue-600 text-[17px]">verified_user</span>
-                <span class="text-xs font-bold text-slate-800">Completion Proof Upload</span>
-              </div>
-              <span class="text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2.5 py-0.5 rounded-full">Optional &mdash; Not Compulsory</span>
-            </div>
-            <p class="text-[11px] text-slate-500">Authorities may optionally attach an after-repair photo, inspection PDF, or crew ref note, or skip proof and confirm directly.</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-              <div onclick="document.getElementById('auth-proof-file-input').click()" class="border border-dashed border-blue-300 bg-white hover:bg-blue-50/50 rounded-xl p-2.5 flex items-center gap-2.5 cursor-pointer transition-colors">
-                <input type="file" id="auth-proof-file-input" accept="image/*,.pdf" class="hidden" onchange="handleAuthProofUpload(event)" />
-                <span class="material-symbols-outlined text-blue-600 text-[20px]">upload_file</span>
-                <div class="min-w-0 flex-1">
-                  <p id="auth-proof-file-label" class="text-xs font-semibold text-slate-700 truncate">Attach Optional Proof (Photo / PDF)</p>
-                  <p class="text-[10px] text-slate-400">Not required &mdash; optional for authority</p>
-                </div>
-                <button id="auth-proof-clear-btn" type="button" onclick="event.stopPropagation(); clearAuthProofUpload();" class="hidden text-[10px] font-bold text-rose-600 hover:underline px-1.5 py-0.5">Remove</button>
-              </div>
-              <input id="auth-proof-note-input" type="text" class="w-full text-xs border border-slate-200 bg-white rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-400 text-slate-800" placeholder="Optional proof note / Work Order # (can leave empty)" />
-            </div>
-            <div id="auth-proof-preview-wrap" class="hidden flex items-center gap-2.5 bg-white border border-emerald-200 rounded-lg p-2">
-              <img id="auth-proof-thumb" class="hidden w-12 h-12 rounded object-cover border border-slate-200" alt="Completion proof thumbnail" />
-              <div class="text-[11px] text-emerald-800 font-semibold" id="auth-proof-preview-meta">Optional proof attached</div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="text-xs font-semibold text-slate-600 block mb-1">How is the road now?</label>
-              <select id="auth-road-condition-select" class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:border-blue-400 bg-slate-50">
-                <option>Good (80-100)</option>
-                <option>Needs attention (60-79)</option>
-                <option>Still poor (40-59)</option>
-                <option>Still critical (below 40)</option>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="auth-pdr-select" onchange="onAuthPdrSelectChange()" class="flex-1 min-w-[140px] text-[11px] font-semibold border border-indigo-200 bg-white rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                <option value="24|24 Hours (1 Day)">24 Hours (1 Day) — Priority Fix</option>
+                <option value="12|12 Hours (Urgent)">12 Hours — Urgent Safety Dispatch</option>
+                <option value="48|48 Hours (2 Days)" selected>48 Hours (2 Days) — Standard Repair</option>
+                <option value="72|72 Hours (3 Days)">72 Hours (3 Days) — Scheduled Crew</option>
+                <option value="120|5 Days (Major Repair)">5 Days — Major Road Resurfacing</option>
+                <option value="168|7 Days (Structural)">7 Days — Structural Reconstruction</option>
+                <option value="custom">Custom Duration...</option>
               </select>
+              <input id="auth-pdr-custom-input" type="text" placeholder="e.g. 36 Hours" class="hidden w-28 text-[11px] border border-indigo-200 bg-white rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+              <button id="btn-save-auth-pdr" type="button" onclick="saveAuthorityPdr()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-300 text-indigo-800 text-[11px] font-bold cursor-pointer transition-colors shrink-0">
+                Set PDR Time
+              </button>
             </div>
-            <div>
-              <label class="text-xs font-semibold text-slate-600 block mb-1">New road score</label>
-              <div class="w-full text-sm border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 flex items-center justify-between">
-                <input id="auth-road-score-input" class="bg-transparent font-bold text-green-600 w-20 focus:outline-none" type="text" value="88 / 100"/>
-                <span id="auth-road-score-pill" class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full">Good</span>
-              </div>
-            </div>
-            <div>
-              <label class="text-xs font-semibold text-slate-600 block mb-1">Final result</label>
-              <div id="auth-final-result-box" class="w-full text-sm border border-green-200 rounded-xl px-3 py-2 bg-green-50 flex items-center gap-1.5">
-                <span id="auth-final-result-icon" class="material-symbols-outlined text-green-600 text-[16px]">task_alt</span>
-                <span id="auth-final-result-badge" class="text-xs font-bold text-green-700">Completed &amp; Closed</span>
-              </div>
-            </div>
+            <p id="auth-pdr-ai-hint" class="text-[10px] text-slate-600 leading-tight truncate">Citizens can confirm resolution right after this PDR window.</p>
           </div>
 
-          <p id="auth-completion-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
-
-          <button id="btn-close" type="button" onclick="handleClose()" class="w-full flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-sm py-3 rounded-xl shadow hover:bg-green-700 transition-colors cursor-pointer">
-            <span class="material-symbols-outlined text-[20px]">publish</span>
-            <span id="btn-close-label">Confirm Completed &amp; Proceed for Further Reports</span>
+          <button id="btn-send-ack-notify" type="button" onclick="sendAuthorityAckMessage()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[15px]">send</span>
+            <span>Send "Received / Accepted" to User &amp; Admin</span>
           </button>
 
-          <div id="auth-completed-proceed-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex items-start gap-2.5">
-              <span class="material-symbols-outlined text-emerald-600 text-[20px] shrink-0 mt-0.5">verified</span>
-              <div>
-                <p id="auth-proceed-title" class="text-xs font-bold text-emerald-900">Problem Confirmed Completed! Citizen &amp; Admin Notified.</p>
-                <p id="auth-proceed-sub" class="text-[11px] text-emerald-700 mt-0.5">This report is resolved. You can now proceed directly to the next assigned report.</p>
-              </div>
+          <div id="auth-ack-confirmation-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] text-indigo-900 font-semibold">
+            <span class="material-symbols-outlined text-[14px] text-indigo-600 shrink-0">notifications_active</span>
+            <span id="auth-ack-confirmation-text" class="truncate">Notification sent to Citizen &amp; Admin!</span>
+          </div>
+
+          <div id="auth-ack-history-wrap" class="pt-1.5 border-t border-slate-100">
+            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Authority Updates Sent Log</p>
+            <div id="auth-ack-history-list" class="flex flex-col gap-1 max-h-16 overflow-y-auto text-[11px] text-slate-500">
+              <span class="text-[10px] text-slate-400 italic">No receipt or status messages sent yet.</span>
             </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <button type="button" id="btn-proceed-next-report" onclick="proceedToNextPendingReport()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-                <span>Proceed to Next Report</span>
-                <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+          </div>
+        </div>
+
+        <!-- RIGHT HALF STACKED BESIDE STEP 1: Inspection Decision + 7-Step Progress + Live Notice -->
+        <div class="xl:col-span-6 flex flex-col gap-2.5 justify-between">
+          <!-- Field Inspection Decision -->
+          <div class="bg-white rounded-2xl shadow-sm p-3 border border-slate-200/70">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h3 class="text-xs font-bold text-slate-800">Field Inspection Decision</h3>
+              <span class="text-[10px] text-slate-400">Verify site &amp; confirm repair</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-verify" onclick="handleVerify()" class="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 text-white font-semibold text-xs py-2 px-3 rounded-xl shadow hover:bg-blue-700 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">check_circle</span> Confirm — Needs Repair
               </button>
-              <a id="btn-close-next" href="maintenance.html" class="hidden items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-3.5 py-2 rounded-lg shadow transition-colors">
-                <span>Maintenance Audit</span>
-                <span class="material-symbols-outlined text-[15px]">open_in_new</span>
-              </a>
+              <button id="btn-reject" onclick="handleReject()" class="flex items-center justify-center gap-1.5 bg-slate-100 text-slate-600 font-semibold text-xs py-2 px-3.5 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">cancel</span> Reject
+              </button>
+            </div>
+            <div id="verified-msg" class="hidden mt-2 bg-green-50 border border-green-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-green-600 text-[16px] shrink-0">verified</span>
+                <div>
+                  <p class="text-[11px] font-bold text-green-800">Confirmed for Repair</p>
+                  <p class="text-[10px] text-green-600">Citizen &amp; Admin notified.</p>
+                </div>
+              </div>
+              <button type="button" onclick="window.location.href='maintenance.html'" class="shrink-0 flex items-center gap-1 px-2 py-1 bg-green-600 hover:bg-green-700 text-white text-[10px] font-bold rounded-lg shadow-xs cursor-pointer">
+                <span>Work Order</span>
+                <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+              </button>
             </div>
           </div>
 
-          <p class="text-[10px] text-slate-400 text-center">Both the Citizen User and Admin automatically receive every status confirmation you submit here.</p>
+          <!-- Progress Steps -->
+          <div id="auth-progress-card" class="bg-white rounded-2xl shadow-sm p-3 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold text-slate-800">Where is this complaint now?</h3>
+              <span id="auth-progress-step-label" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Step 3 of 7</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full mb-2.5 overflow-hidden">
+              <div id="auth-progress-bar-fill" class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-300" style="width:42%"></div>
+            </div>
+            <div id="auth-progress-steps-grid" class="grid grid-cols-7 gap-1 text-center">
+              <div class="flex flex-col items-center gap-0.5">
+                <div class="w-5 h-5 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px] font-bold">✓</div>
+                <p class="text-[9px] font-semibold text-green-700 leading-tight">Received</p>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <div class="w-5 h-5 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px] font-bold">✓</div>
+                <p class="text-[9px] font-semibold text-green-700 leading-tight">Admin OK</p>
+              </div>
+              <div class="flex flex-col items-center gap-0.5">
+                <div id="step-dot-3" class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">3</div>
+                <p id="step-txt-3" class="text-[9px] font-bold text-blue-700 leading-tight">Auth Ack</p>
+              </div>
+              <div class="flex flex-col items-center gap-0.5 opacity-50" id="step-wrap-4">
+                <div id="step-dot-4" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px] font-bold">4</div>
+                <p id="step-txt-4" class="text-[9px] text-slate-400 leading-tight">Verified</p>
+              </div>
+              <div class="flex flex-col items-center gap-0.5 opacity-40" id="step-wrap-5">
+                <div id="step-dot-5" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">5</div>
+                <p id="step-txt-5" class="text-[9px] text-slate-400 leading-tight">Fixed</p>
+              </div>
+              <div class="flex flex-col items-center gap-0.5 opacity-40" id="step-wrap-6">
+                <div id="step-dot-6" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">6</div>
+                <p id="step-txt-6" class="text-[9px] text-slate-400 leading-tight">Proof</p>
+              </div>
+              <div class="flex flex-col items-center gap-0.5 opacity-40" id="step-wrap-7">
+                <div id="step-dot-7" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">7</div>
+                <p id="step-txt-7" class="text-[9px] text-slate-400 leading-tight">Closed</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Citizen Tracking Notice -->
+          <div class="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 flex items-center gap-2">
+            <span class="text-base shrink-0">📱</span>
+            <p class="text-[11px] text-blue-700 leading-tight"><strong class="text-blue-900">Citizen &amp; Admin watch live:</strong> Responses, PDR &amp; completion sync immediately.</p>
+          </div>
         </div>
       </div>
 
-      <!-- Citizen Tracking Notice -->
-      <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-center gap-3">
-        <span class="text-2xl shrink-0">📱</span>
-        <div>
-          <p class="text-sm font-bold text-blue-800">The citizen is watching this live</p>
-          <p class="text-xs text-blue-600 mt-0.5">Every action you take here is automatically shown to the person who filed this complaint in real-time</p>
+      <!-- STEP 2 BOTTOM HORIZONTAL BAND: Work Completion Status + Optional Proof Side-by-Side -->
+      <div id="auth-completion-card" class="bg-white rounded-2xl shadow-sm p-3 border border-emerald-100">
+        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <div class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[15px]">fact_check</span>
+            </div>
+            <h3 class="text-xs font-bold text-slate-800">Step 2: Work Completion Status &amp; Optional Proof</h3>
+          </div>
+          <span class="text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-full">Step 2 of Authority Workflow</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
+          <!-- Left 6 cols: Outcome Toggle + Road Stats Horizontal -->
+          <div class="lg:col-span-6 flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="outcome-opt-completed" onclick="setCompletionOutcome('completed')" class="flex items-center gap-2 p-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-emerald-600 text-[16px]">task_alt</span>
+                <div>
+                  <p class="text-xs font-bold text-emerald-900">Completed</p>
+                  <p class="text-[9px] text-emerald-700">Resolved &amp; proceed</p>
+                </div>
+              </button>
+              <button type="button" id="outcome-opt-not-completed" onclick="setCompletionOutcome('not_completed')" class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/70 text-left cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-amber-600 text-[16px]">pending_actions</span>
+                <div>
+                  <p class="text-xs font-bold text-slate-800">Not Completed</p>
+                  <p class="text-[9px] text-slate-500">State pending reason</p>
+                </div>
+              </button>
+            </div>
+
+            <div id="auth-not-completed-reason-wrap" class="hidden bg-amber-50/80 border border-amber-200 rounded-xl p-2 flex flex-col gap-1">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label for="auth-not-completed-reason" class="text-[10px] font-bold text-amber-900">Reason Why Not Completed <span class="text-rose-600">*</span></label>
+                <span class="text-[9px] font-semibold text-amber-700">Shared with Citizen &amp; Admin</span>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="applyIncompleteReasonPreset('Delayed due to heavy rainfall / water drainage')" class="text-[9px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded cursor-pointer">+ Weather Delay</button>
+                <button type="button" onclick="applyIncompleteReasonPreset('Awaiting asphalt patch material & road roller crew')" class="text-[9px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded cursor-pointer">+ Materials Pending</button>
+                <button type="button" onclick="applyIncompleteReasonPreset('Underground utility / water pipeline clearance required first')" class="text-[9px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded cursor-pointer">+ Utility Clearance</button>
+                <button type="button" onclick="applyIncompleteReasonPreset('Heavy traffic diversion permit required for repair window')" class="text-[9px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded cursor-pointer">+ Traffic Permit</button>
+              </div>
+              <textarea id="auth-not-completed-reason" rows="2" class="w-full text-xs border border-amber-300 rounded-lg p-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 text-slate-800" placeholder="Enter exact reason why this repair is not completed yet..."></textarea>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <div>
+                <label class="text-[9px] font-semibold text-slate-500 block mb-0.5">Road Now</label>
+                <select id="auth-road-condition-select" class="w-full text-[11px] border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 focus:outline-none focus:border-blue-400">
+                  <option>Good (80-100)</option>
+                  <option>Needs attention (60-79)</option>
+                  <option>Still poor (40-59)</option>
+                  <option>Still critical (below 40)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[9px] font-semibold text-slate-500 block mb-0.5">New Score</label>
+                <div class="w-full text-[11px] border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 flex items-center justify-between">
+                  <input id="auth-road-score-input" class="bg-transparent font-bold text-green-600 w-12 focus:outline-none" type="text" value="88 / 100"/>
+                  <span id="auth-road-score-pill" class="text-[9px] bg-green-100 text-green-700 font-bold px-1 rounded-full">Good</span>
+                </div>
+              </div>
+              <div>
+                <label class="text-[9px] font-semibold text-slate-500 block mb-0.5">Result</label>
+                <div id="auth-final-result-box" class="w-full text-[11px] border border-green-200 rounded-lg px-2 py-1 bg-green-50 flex items-center gap-1">
+                  <span id="auth-final-result-icon" class="material-symbols-outlined text-green-600 text-[13px]">task_alt</span>
+                  <span id="auth-final-result-badge" class="text-[10px] font-bold text-green-700 truncate">Completed</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 6 cols: Optional Completion Proof + Confirm CTA -->
+          <div class="lg:col-span-6 flex flex-col gap-2">
+            <div id="auth-completion-proof-box" class="bg-slate-50 border border-slate-200 rounded-xl p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-800 flex items-center gap-1">
+                  <span class="material-symbols-outlined text-blue-600 text-[14px]">verified_user</span>
+                  Completion Proof
+                </span>
+                <span class="text-[9px] font-bold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full">Optional &mdash; Not Compulsory</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 items-center">
+                <div onclick="document.getElementById('auth-proof-file-input').click()" class="border border-dashed border-blue-300 bg-white hover:bg-blue-50/50 rounded-lg p-1.5 flex items-center gap-1.5 cursor-pointer transition-colors">
+                  <input type="file" id="auth-proof-file-input" accept="image/*,.pdf" class="hidden" onchange="handleAuthProofUpload(event)" />
+                  <span class="material-symbols-outlined text-blue-600 text-[16px]">upload_file</span>
+                  <p id="auth-proof-file-label" class="text-[10px] font-semibold text-slate-700 truncate flex-1">Attach Optional Proof</p>
+                  <button id="auth-proof-clear-btn" type="button" onclick="event.stopPropagation(); clearAuthProofUpload();" class="hidden text-[9px] font-bold text-rose-600 hover:underline">Remove</button>
+                </div>
+                <input id="auth-proof-note-input" type="text" class="w-full text-[11px] border border-slate-200 bg-white rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400 text-slate-800" placeholder="Optional proof note / Work Order #" />
+              </div>
+              <div id="auth-proof-preview-wrap" class="hidden flex items-center gap-2 bg-white border border-emerald-200 rounded-lg p-1">
+                <img id="auth-proof-thumb" class="hidden w-8 h-8 rounded object-cover border border-slate-200" alt="Completion proof thumbnail" />
+                <div class="text-[10px] text-emerald-800 font-semibold" id="auth-proof-preview-meta">Optional proof attached</div>
+              </div>
+            </div>
+
+            <p id="auth-completion-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5"></p>
+
+            <button id="btn-close" type="button" onclick="handleClose()" class="w-full flex items-center justify-center gap-1.5 bg-green-600 text-white font-semibold text-xs py-2 px-3 rounded-xl shadow hover:bg-green-700 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">publish</span>
+              <span id="btn-close-label">Confirm Completed &amp; Proceed for Further Reports</span>
+            </button>
+
+            <div id="auth-completed-proceed-banner" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-emerald-600 text-[16px] shrink-0">verified</span>
+                <div>
+                  <p id="auth-proceed-title" class="text-[11px] font-bold text-emerald-900">Problem Confirmed Completed! Citizen &amp; Admin Notified.</p>
+                  <p id="auth-proceed-sub" class="text-[9px] text-emerald-700">Resolved &amp; ready for next report.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="btn-proceed-next-report" onclick="proceedToNextPendingReport()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold shadow-xs cursor-pointer">
+                  <span>Proceed to Next Report</span>
+                  <span class="material-symbols-outlined text-[13px]">arrow_forward</span>
+                </button>
+                <a id="btn-close-next" href="maintenance.html" class="hidden items-center justify-center gap-1 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[10px] px-2 py-1 rounded-lg shadow transition-colors">
+                  <span>Audit</span>
+                  <span class="material-symbols-outlined text-[12px]">open_in_new</span>
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
