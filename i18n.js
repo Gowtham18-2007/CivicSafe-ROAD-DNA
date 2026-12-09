@@ -5067,7 +5067,98 @@ const CIVIC_DICTIONARY = {
   "Traffic Hotspot — Avinashi Road": { "ta": "போக்குவரத்து நெரிசல் பகுதி — அவிநாசி சாலை", "hi": "यातायात हॉटस्पॉट — अविनाशी रोड", "es": "Punto Crítico Vial — Avinashi Road", "de": "Verkehrsschwerpunkt – Avinashi Road", "ja": "交通集中地点 — アビナシ通り" },
   "Peak": { "ta": "உச்சம்", "hi": "पीक", "es": "Pico", "de": "Spitze", "ja": "ピーク" },
   "Office": { "ta": "அலுவலகம்", "hi": "कार्यालय", "es": "Oficina", "de": "Büro", "ja": "窓口" },
+  "Awaiting Verification": { "ta": "சரிபார்ப்புக்காக காத்திருக்கிறது", "hi": "सत्यापन की प्रतीक्षा", "es": "Esperando verificación", "de": "Wartet auf Prüfung", "ja": "確認待ち" },
+  "Receipt Sent": { "ta": "ரசீது அனுப்பப்பட்டது", "hi": "रसीद भेजी गई", "es": "Recibo enviado", "de": "Eingang bestätigt", "ja": "受領通知済み" },
+  "Govt. Management:": { "ta": "அரசு நிர்வாகம்:", "hi": "सरकारी प्रबंधन:", "es": "Gestión Gubernamental:", "de": "Regierungsverwaltung:", "ja": "管轄行政:" },
+  "Authority:": { "ta": "அதிகாரம்:", "hi": "प्राधिकरण:", "es": "Autoridad:", "de": "Behörde:", "ja": "担当当局:" },
+  "Admin Note:": { "ta": "நிர்வாக குறிப்பு:", "hi": "प्रशासन नोट:", "es": "Nota del Admin:", "de": "Admin-Hinweis:", "ja": "管理者メモ:" },
+  "Reporter:": { "ta": "புகார்தாரர்:", "hi": "रिपोर्टर:", "es": "Ciudadano:", "de": "Melder:", "ja": "報告者:" },
+  "City/District:": { "ta": "நகரம்/மாவட்டம்:", "hi": "शहर/जिला:", "es": "Ciudad/Distrito:", "de": "Stadt/Bezirk:", "ja": "市区町村:" },
   "📞 1800-425-4242 (Toll Free)": { "ta": "📞 1800-425-4242 (கட்டணமில்லா அழைப்பு)", "hi": "📞 1800-425-4242 (टोल फ्री)", "es": "📞 1800-425-4242 (Línea Gratuita)", "de": "📞 1800-425-4242 (Gebührenfrei)", "ja": "📞 1800-425-4242 (通話無料)" }
+};
+
+const CIVIC_VALID_LANG_CODES = ['en', 'ta', 'hi', 'es', 'de', 'ja'];
+const CIVIC_NON_LATIN_SCRIPT_RX = /[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF]/;
+const CIVIC_NON_LATIN_GLOBAL_RX = /[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF]+/g;
+
+window.getCivicLanguage = function() {
+  try {
+    const saved = String(localStorage.getItem('civic_lang') || 'en').trim().toLowerCase();
+    return CIVIC_VALID_LANG_CODES.includes(saved) ? saved : 'en';
+  } catch {
+    return 'en';
+  }
+};
+
+window.civicNormalizeMixedTextForEnglish = function(text) {
+  const str = String(text || '');
+  if (!str || !CIVIC_NON_LATIN_SCRIPT_RX.test(str)) return str;
+  // Clean comma-separated location/address strings or mixed inline regional segments
+  if (str.includes(',')) {
+    const parts = str.split(',').map(p => p.trim()).filter(Boolean);
+    const cleanedParts = [];
+    const seen = new Set();
+    for (const part of parts) {
+      const latinOnly = part
+        .replace(/\(\s*[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF\s,/-]+\s*\)/g, '')
+        .replace(CIVIC_NON_LATIN_GLOBAL_RX, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/^[\s\-–—/|,]+|[\s\-–—/|,]+$/g, '')
+        .trim();
+      if (!latinOnly) continue;
+      const key = latinOnly.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cleanedParts.push(latinOnly);
+    }
+    if (cleanedParts.length > 0) return cleanedParts.join(', ');
+  }
+  // Inline mixed sentence where Latin words are present alongside foreign script tokens
+  if (/[A-Za-z]/.test(str)) {
+    const stripped = str
+      .replace(/\(\s*[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF\s,/-]+\s*\)/g, '')
+      .replace(CIVIC_NON_LATIN_GLOBAL_RX, ' ')
+      .replace(/,\s*,+/g, ',')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/^[\s,;|]+|[\s,;|]+$/g, '')
+      .trim();
+    if (stripped) return stripped;
+  }
+  return str;
+};
+
+window.civicNormalizeAddressForLang = function(rawAddress, targetLang, addressObj) {
+  const lang = targetLang || window.getCivicLanguage();
+  const raw = String(rawAddress || '').trim();
+  if (lang === 'en') {
+    if (addressObj && typeof addressObj === 'object') {
+      const orderedKeys = [
+        addressObj.road,
+        addressObj.neighbourhood || addressObj.suburb || addressObj.village || addressObj.town || addressObj.city_district,
+        addressObj.city || addressObj.county || addressObj.state_district,
+        addressObj.state,
+        addressObj.postcode,
+        addressObj.country
+      ];
+      const builtParts = [];
+      const seen = new Set();
+      for (const candidate of orderedKeys) {
+        if (!candidate) continue;
+        const cleanSeg = window.civicNormalizeMixedTextForEnglish(String(candidate)).trim();
+        if (!cleanSeg || CIVIC_NON_LATIN_SCRIPT_RX.test(cleanSeg)) continue;
+        const k = cleanSeg.toLowerCase();
+        if (seen.has(k)) continue;
+        seen.add(k);
+        builtParts.push(cleanSeg);
+      }
+      if (builtParts.length >= 2) return builtParts.join(', ');
+    }
+    if (raw) {
+      const cleaned = window.civicNormalizeMixedTextForEnglish(raw);
+      return cleaned || raw;
+    }
+  }
+  return raw;
 };
 
 // Build fast lookup maps once
@@ -5143,7 +5234,7 @@ let _civicTranslating = false;
  * allowing unlimited switching between any of the 6 supported languages
  */
 function translateDOM(targetLang) {
-  if (!targetLang) targetLang = localStorage.getItem('civic_lang') || 'en';
+  if (!targetLang) targetLang = window.getCivicLanguage();
   if (!document.body || _civicTranslating) return;
 
   _civicTranslating = true;
@@ -5210,12 +5301,15 @@ function translateDOM(targetLang) {
 
     for (let i = 0; i < textNodes.length; i++) {
       const node = textNodes[i];
-      if (node._fullOrigValue === undefined) {
+      if (node._fullOrigValue === undefined || (node._lastTranslatedValue !== undefined && node.nodeValue !== node._lastTranslatedValue)) {
         node._fullOrigValue = node.nodeValue;
       }
       const fullOrig = node._fullOrigValue;
       if (isEn) {
-        if (node.nodeValue !== fullOrig) node.nodeValue = fullOrig;
+        const cleanEn = window.civicNormalizeMixedTextForEnglish(fullOrig);
+        node._fullOrigValue = cleanEn;
+        if (node.nodeValue !== cleanEn) node.nodeValue = cleanEn;
+        node._lastTranslatedValue = cleanEn;
         continue;
       }
 
@@ -5227,8 +5321,10 @@ function translateDOM(targetLang) {
         const trailing = trailingMatch ? trailingMatch[0] : '';
         const nextVal = leading + translated.trim() + trailing;
         if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
-      } else if (node.nodeValue !== fullOrig) {
-        node.nodeValue = fullOrig;
+        node._lastTranslatedValue = nextVal;
+      } else {
+        if (node.nodeValue !== fullOrig) node.nodeValue = fullOrig;
+        node._lastTranslatedValue = fullOrig;
       }
     }
 
@@ -5279,23 +5375,36 @@ function translateDOM(targetLang) {
  */
 window.setCivicLanguage = function(langCode) {
   if (!langCode) return;
-  localStorage.setItem('civic_lang', langCode);
-  translateDOM(langCode);
+  const normalizedCode = CIVIC_VALID_LANG_CODES.includes(String(langCode).trim().toLowerCase())
+    ? String(langCode).trim().toLowerCase()
+    : 'en';
+  localStorage.setItem('civic_lang', normalizedCode);
+  translateDOM(normalizedCode);
 
   // Dispatch custom event for pages with specialized reactive dynamic UI
-  window.dispatchEvent(new CustomEvent('civicLanguageChanged', { detail: { lang: langCode } }));
+  window.dispatchEvent(new CustomEvent('civicLanguageChanged', { detail: { lang: normalizedCode } }));
 };
 
 // Auto-run on DOM ready and observe dynamic DOM updates (OTP banners, Supabase cards, etc.)
 document.addEventListener('DOMContentLoaded', () => {
-  const savedLang = localStorage.getItem('civic_lang') || 'en';
+  const savedLang = window.getCivicLanguage();
+  localStorage.setItem('civic_lang', savedLang);
   translateDOM(savedLang);
 
   let _debounceTimer = null;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((mutations) => {
     if (_civicTranslating) return;
-    const activeLang = localStorage.getItem('civic_lang') || 'en';
-    if (activeLang === 'en') return;
+    const activeLang = window.getCivicLanguage();
+    if (activeLang === 'en') {
+      const hasAddedMixed = mutations.some(m =>
+        Array.from(m.addedNodes || []).some(n => {
+          if (n.nodeType === 1 && n.closest && n.closest('.civic-lang-switcher, #header-lang-select, #lang-select, [data-no-i18n]')) return false;
+          const txt = n.textContent || n.nodeValue || '';
+          return CIVIC_NON_LATIN_SCRIPT_RX.test(txt);
+        })
+      );
+      if (!hasAddedMixed) return;
+    }
     clearTimeout(_debounceTimer);
     _debounceTimer = setTimeout(() => {
       translateDOM(activeLang);

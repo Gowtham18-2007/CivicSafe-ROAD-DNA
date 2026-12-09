@@ -1461,16 +1461,40 @@
     { key: 'bengaluru bangalore', lat: 12.9716, lng: 77.5946, city: 'Bengaluru', title: 'Bengaluru, Karnataka', sector: 'Bengaluru Metropolitan Corridor' }
   ];
 
+  function getReportActiveLanguage() {
+    if (typeof window.getCivicLanguage === 'function') return window.getCivicLanguage();
+    try { return localStorage.getItem('civic_lang') || 'en'; } catch { return 'en'; }
+  }
+
+  function formatAddressSingleLanguage(rawDisplayName, addrObj) {
+    const lang = getReportActiveLanguage();
+    if (typeof window.civicNormalizeAddressForLang === 'function') {
+      return window.civicNormalizeAddressForLang(rawDisplayName, lang, addrObj);
+    }
+    if (lang === 'en') {
+      return String(rawDisplayName || '')
+        .replace(/[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF]+/g, ' ')
+        .replace(/,\s*,+/g, ',')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/^[\s,]+|[\s,]+$/g, '')
+        .trim() || String(rawDisplayName || '');
+    }
+    return String(rawDisplayName || '').trim();
+  }
+
   function extractCityFromDisplay(displayName, addrObj) {
+    const lang = getReportActiveLanguage();
     if (addrObj) {
       const candidate = addrObj.city || addrObj.town || addrObj.village || addrObj.suburb || addrObj.county || addrObj.state_district || '';
-      if (candidate) return candidate.replace(/\s*District$/i, '').trim();
+      const cleanCandidate = formatAddressSingleLanguage(candidate, null).replace(/\s*District$/i, '').trim();
+      if (cleanCandidate && (lang !== 'en' || /[A-Za-z]/.test(cleanCandidate))) return cleanCandidate;
     }
-    const lower = String(displayName || '').toLowerCase();
+    const cleanDisplay = formatAddressSingleLanguage(displayName, addrObj);
+    const lower = String(cleanDisplay || '').toLowerCase();
     for (const item of KNOWN_LOCATIONS) {
       if (lower.includes(item.city.toLowerCase())) return item.city;
     }
-    const parts = String(displayName || '').split(',').map(s => s.trim()).filter(Boolean);
+    const parts = String(cleanDisplay || '').split(',').map(s => s.trim()).filter(Boolean);
     return parts[1] || parts[0] || '';
   }
 
@@ -1547,9 +1571,15 @@
       renderAreaSearchOptions(results, trimmed);
     }
 
-    // 2. Live OpenStreetMap Nominatim multiple area options
+    // 2. Live OpenStreetMap Nominatim multiple area options (strictly matching user's active language)
+    const activeLang = getReportActiveLanguage();
     try {
-      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&q=' + encodeURIComponent(trimmed));
+      const resp = await fetch(
+        'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&accept-language=' +
+        encodeURIComponent(activeLang) +
+        '&q=' +
+        encodeURIComponent(trimmed)
+      );
       if (resp.ok) {
         const data = await resp.json();
         if (Array.isArray(data)) {
@@ -1557,8 +1587,8 @@
             const lat = parseFloat(d.lat);
             const lng = parseFloat(d.lon);
             if (isNaN(lat) || isNaN(lng)) return;
-            const title = d.display_name;
-            if (seenTitle.has(title)) return;
+            const title = formatAddressSingleLanguage(d.display_name, d.address) || d.display_name;
+            if (!title || seenTitle.has(title)) return;
             seenTitle.add(title);
             const city = extractCityFromDisplay(title, d.address);
             results.push({
@@ -1594,17 +1624,19 @@
   }
 
   async function reverseGeocodeAndApply(lat, lng, fallbackLabel) {
+    const activeLang = getReportActiveLanguage();
     const coordsOnly = `${fallbackLabel || 'Selected Map Spot'} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
     applyNewLocation(lat, lng, coordsOnly, 'Map Pin Selected — Resolving Area...', true);
     try {
-      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`);
+      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&accept-language=${encodeURIComponent(activeLang)}&lat=${lat}&lon=${lng}`);
       if (resp.ok) {
         const d = await resp.json();
         if (d && d.display_name) {
-          const city = extractCityFromDisplay(d.display_name, d.address);
+          const cleanAddress = formatAddressSingleLanguage(d.display_name, d.address) || d.display_name;
+          const city = extractCityFromDisplay(cleanAddress, d.address);
           const cityInput = document.getElementById('city-place-input');
           if (cityInput && city) cityInput.value = city;
-          applyNewLocation(lat, lng, d.display_name, city ? `Verified Pin Area: ${city}` : 'Verified Map Location', true);
+          applyNewLocation(lat, lng, cleanAddress, city ? `Verified Pin Area: ${city}` : 'Verified Map Location', true);
         }
       }
     } catch {}

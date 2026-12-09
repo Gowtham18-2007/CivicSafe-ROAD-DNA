@@ -104,10 +104,124 @@ function writeReviewsMap(map) {
   } catch {}
 }
 
+const CIVIC_NON_LATIN_RX = /[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF]/;
+const CIVIC_EN_GEO_CACHE_KEY = 'civic_en_geo_cache_v1';
+
+function getDbActiveLanguage() {
+  if (typeof window.getCivicLanguage === 'function') return window.getCivicLanguage();
+  try {
+    const c = String(localStorage.getItem('civic_lang') || 'en').trim().toLowerCase();
+    return ['en', 'ta', 'hi', 'es', 'de', 'ja'].includes(c) ? c : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+function readEnGeoCache() {
+  try { return JSON.parse(localStorage.getItem(CIVIC_EN_GEO_CACHE_KEY) || '{}') || {}; } catch { return {}; }
+}
+
+function writeEnGeoCache(coordKey, cleanAddr) {
+  if (!coordKey || !cleanAddr) return;
+  try {
+    const cache = readEnGeoCache();
+    cache[coordKey] = cleanAddr;
+    localStorage.setItem(CIVIC_EN_GEO_CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+
+function sanitizeStringSingleLanguage(rawStr, targetLang) {
+  const lang = targetLang || getDbActiveLanguage();
+  const text = String(rawStr || '').trim();
+  if (!text) return '';
+  if (lang === 'en' && CIVIC_NON_LATIN_RX.test(text)) {
+    if (typeof window.civicNormalizeMixedTextForEnglish === 'function') {
+      return window.civicNormalizeMixedTextForEnglish(text);
+    }
+    if (text.includes(',')) {
+      const parts = text.split(',').map(p => p.trim()).filter(Boolean);
+      const out = [];
+      const seen = new Set();
+      for (const part of parts) {
+        const clean = part
+          .replace(/[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF]+/g, ' ')
+          .replace(/\s{2,}/g, ' ')
+          .replace(/^[\s\-–—/|,]+|[\s\-–—/|,]+$/g, '')
+          .trim();
+        if (!clean || seen.has(clean.toLowerCase())) continue;
+        seen.add(clean.toLowerCase());
+        out.push(clean);
+      }
+      if (out.length > 0) return out.join(', ');
+    }
+    if (/[A-Za-z]/.test(text)) {
+      return text
+        .replace(/[\u0B80-\u0BFF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF]+/g, ' ')
+        .replace(/,\s*,+/g, ',')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/^[\s,]+|[\s,]+$/g, '')
+        .trim() || text;
+    }
+  }
+  return text;
+}
+
+function normalizeReportForActiveLanguage(r, targetLang) {
+  if (!r || typeof r !== 'object') return r;
+  const lang = targetLang || getDbActiveLanguage();
+  if (lang !== 'en') return r;
+
+  let nextAddr = String(r.address || '');
+  const lat = Number(r.latitude);
+  const lng = Number(r.longitude);
+  const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+  const coordKey = hasCoords ? `${lat.toFixed(4)},${lng.toFixed(4)}` : '';
+
+  if (nextAddr && CIVIC_NON_LATIN_RX.test(nextAddr)) {
+    const cache = readEnGeoCache();
+    if (coordKey && cache[coordKey] && !CIVIC_NON_LATIN_RX.test(cache[coordKey])) {
+      nextAddr = cache[coordKey];
+    } else {
+      nextAddr = sanitizeStringSingleLanguage(nextAddr, 'en');
+      if (coordKey) {
+        window.__civicEnGeoPending = window.__civicEnGeoPending || new Set();
+        if (!window.__civicEnGeoPending.has(coordKey)) {
+          window.__civicEnGeoPending.add(coordKey);
+          fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&accept-language=en&lat=${lat}&lon=${lng}`)
+            .then(res => res.ok ? res.json() : null)
+            .then(d => {
+              if (!d || !d.display_name) return;
+              const resolved = (typeof window.civicNormalizeAddressForLang === 'function')
+                ? window.civicNormalizeAddressForLang(d.display_name, 'en', d.address)
+                : sanitizeStringSingleLanguage(d.display_name, 'en');
+              if (resolved && !CIVIC_NON_LATIN_RX.test(resolved)) {
+                writeEnGeoCache(coordKey, resolved);
+              }
+            })
+            .catch(() => {});
+        }
+      }
+    }
+  }
+
+  let nextCity = sanitizeStringSingleLanguage(r.city_name || '', 'en');
+  let nextDesc = String(r.description || '');
+  if (nextDesc && CIVIC_NON_LATIN_RX.test(nextDesc)) {
+    nextDesc = sanitizeStringSingleLanguage(nextDesc, 'en');
+  }
+
+  return {
+    ...r,
+    address: nextAddr || r.address,
+    city_name: nextCity || r.city_name,
+    description: nextDesc || r.description
+  };
+}
+
 function readLocalReports() {
   try {
     const list = JSON.parse(localStorage.getItem(CIVIC_LOCAL_REPORTS_KEY) || '[]');
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? list.map(item => normalizeReportForActiveLanguage(item)) : [];
   } catch {
     return [];
   }
@@ -394,10 +508,13 @@ function saveLocalReportRecord(report) {
  */
 async function submitReport(opts = {}) {
   const { category, description, photoFile, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList } = opts || {};
+  const activeLang = getDbActiveLanguage();
+  const cleanAddress = sanitizeStringSingleLanguage(address || '', activeLang);
+  const cleanPassedCity = sanitizeStringSingleLanguage(cityName || '', activeLang);
   const session = await getSession();
   const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
-  const resolvedRoute = resolveAuthorityByCityOrPlace({ cityText: cityName || '', addressText: address || '' });
-  const finalCity = (cityName || resolvedRoute.cityName || '').trim();
+  const resolvedRoute = resolveAuthorityByCityOrPlace({ cityText: cleanPassedCity || '', addressText: cleanAddress || '' });
+  const finalCity = (cleanPassedCity || resolvedRoute.cityName || '').trim();
   const reportRef = String(passedRef || ('REP-' + String(Date.now()).slice(-5) + Math.floor(10 + Math.random() * 89)));
   const reporterName = activeProf?.full_name || session?.user?.user_metadata?.full_name || activeProf?.email || session?.user?.email || activeProf?.phone || 'Citizen Reporter';
   const reporterEmail = activeProf?.email || session?.user?.email || '';
@@ -422,8 +539,8 @@ async function submitReport(opts = {}) {
     } catch {}
   }
 
-  const baseMetaSummary = `[Location: ${address || finalCity || 'Verified Location'}${finalCity ? ' | City: ' + finalCity : ''}] [Reporter: ${reporterName}${reporterEmail ? ' / ' + reporterEmail : ''}${reporterPhone ? ' / ' + reporterPhone : ''}]`;
-  const cleanDescription = String(description || '').trim();
+  const baseMetaSummary = `[Location: ${cleanAddress || finalCity || 'Verified Location'}${finalCity ? ' | City: ' + finalCity : ''}] [Reporter: ${reporterName}${reporterEmail ? ' / ' + reporterEmail : ''}${reporterPhone ? ' / ' + reporterPhone : ''}]`;
+  const cleanDescription = sanitizeStringSingleLanguage(String(description || '').trim(), activeLang);
 
   const payload = {
     user_id: session?.user?.id || null,
@@ -434,7 +551,7 @@ async function submitReport(opts = {}) {
     photo_url: photoUrl,
     latitude: latitude || null,
     longitude: longitude || null,
-    address: address || finalCity || '',
+    address: cleanAddress || finalCity || '',
     severity: severity || 'medium',
     status: 'submitted'
   };
@@ -480,7 +597,7 @@ async function submitReport(opts = {}) {
       photo_url: null,
       latitude: latitude || null,
       longitude: longitude || null,
-      address: address || finalCity || '',
+      address: cleanAddress || finalCity || '',
       city_name: finalCity,
       routed_authority: resolvedRoute.authorityName,
       routed_city_key: resolvedRoute.cityKey,
@@ -874,7 +991,7 @@ async function getMyReports() {
     console.error('Error fetching reports:', error.message);
     return [];
   }
-  return (data || []).filter(r => doesReportBelongToUser(r, activeProf, session));
+  return (data || []).filter(r => doesReportBelongToUser(r, activeProf, session)).map(r => normalizeReportForActiveLanguage(r));
 }
 
 /**
@@ -919,7 +1036,7 @@ async function getAllReports(filters = {}) {
       );
       const { data, error } = await q;
       if (!error && Array.isArray(data)) {
-        return data;
+        return data.map(r => normalizeReportForActiveLanguage(r));
       }
       if (error) lastErrMsg = error.message || String(error);
     }
@@ -1391,8 +1508,9 @@ async function getModerationQueueReports() {
   const seen = new Set();
   const merged = [];
 
-  [...remoteReports, ...localReports, ...seedReports].forEach(r => {
-    if (!r) return;
+  [...remoteReports, ...localReports, ...seedReports].forEach(rawR => {
+    if (!rawR) return;
+    const r = normalizeReportForActiveLanguage(rawR);
     const key = String(r.report_ref || r.id || '');
     if (!key || seen.has(key)) return;
     seen.add(key);
@@ -1697,7 +1815,9 @@ window.civicDb = {
   syncSingleReportReviewFromCloud,
   retryReportCloudSync,
   doesReportBelongToUser,
-  getUserScopedReports
+  getUserScopedReports,
+  normalizeReportForActiveLanguage,
+  sanitizeStringSingleLanguage
 };
 
 // Auto-hydrate pages from live Supabase data & active logged-in user on load
