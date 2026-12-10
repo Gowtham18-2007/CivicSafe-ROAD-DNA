@@ -37,9 +37,9 @@
             <span class="material-symbols-outlined text-[16px] text-blue-600">assignment</span>
             <span>Assigned Reports</span>
           </a>
-          <a id="topbar-mod-archive" href="maintenance.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
-            <span class="material-symbols-outlined text-[16px]">inventory_2</span>
-            <span>Inspection Archive</span>
+          <a id="topbar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+            <span class="material-symbols-outlined text-[16px] text-orange-500">handyman</span>
+            <span>Maintenance &amp; Audit</span>
           </a>
         </nav>
 
@@ -395,8 +395,8 @@
                   <p class="text-[11px] text-green-700">Assigned to maintenance crew.</p>
                 </div>
               </div>
-              <button type="button" onclick="window.location.href='maintenance.html'" class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer">
-                <span>Inspection Archive</span>
+              <button type="button" onclick="window.location.href='maintenance.html?module=audit'" class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer">
+                <span>Maintenance &amp; Audit</span>
                 <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
               </button>
             </div>
@@ -562,7 +562,7 @@
                   <span>Proceed to Next Report</span>
                   <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
                 </button>
-                <a id="btn-close-next" href="maintenance.html" class="hidden items-center justify-center gap-1 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-2.5 py-1.5 rounded-lg shadow transition-colors">
+                <a id="btn-close-next" href="maintenance.html?module=audit" class="hidden items-center justify-center gap-1 bg-slate-800 hover:bg-slate-900 text-white font-semibold text-xs px-2.5 py-1.5 rounded-lg shadow transition-colors">
                   <span>Audit</span>
                   <span class="material-symbols-outlined text-[13px]">open_in_new</span>
                 </a>
@@ -1733,10 +1733,10 @@ function handleAuthSubmitReinspection() {
           <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">assignment</span>
           <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Assigned Reports</span>
         </a>
-        <a id="sidebar-mod-archive" href="maintenance.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <a id="sidebar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
           <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">3</span>
           <span class="material-symbols-outlined text-[20px] text-orange-500 shrink-0">handyman</span>
-          <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Inspection Archive</span>
+          <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Maintenance &amp; Audit</span>
         </a>
       </div>
     </div>
@@ -1862,9 +1862,20 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   } catch {}
   switchAuthorityModule(initialMod);
-  // Keep sidebar module badges 1, 2, 3 intact after auth.js RBAC runs
+  // Keep sidebar module badges 1, 2, 3 intact across any async auth.js updates
   setTimeout(() => syncAuthorityNavActiveState(window.__activeAuthorityModule || initialMod), 80);
   setTimeout(() => syncAuthorityNavActiveState(window.__activeAuthorityModule || initialMod), 350);
+  const navPanelEl = document.getElementById('civic-nav-panel');
+  if (navPanelEl && typeof MutationObserver === 'function') {
+    let lockObs = false;
+    const obs = new MutationObserver(() => {
+      if (lockObs) return;
+      lockObs = true;
+      syncAuthorityNavActiveState(window.__activeAuthorityModule || initialMod);
+      setTimeout(() => { lockObs = false; }, 0);
+    });
+    obs.observe(navPanelEl, { childList: true, subtree: true });
+  }
 });
 </script>
 <script src="i18n.js"></script>

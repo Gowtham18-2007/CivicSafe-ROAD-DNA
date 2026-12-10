@@ -34,9 +34,9 @@
             <span class="material-symbols-outlined text-[16px] text-blue-600">assignment</span>
             <span>Assigned Reports</span>
           </a>
-          <a id="topbar-mod-archive" href="maintenance.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap">
-            <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">inventory_2</span>
-            <span>Inspection Archive</span>
+          <a id="topbar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">handyman</span>
+            <span>Maintenance &amp; Audit</span>
           </a>
         </nav>
 
@@ -625,10 +625,10 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">assignment</span>
           <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Assigned Reports</span>
         </a>
-        <a id="sidebar-mod-archive" href="maintenance.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
+        <a id="sidebar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
           <span class="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
           <span class="material-symbols-outlined text-[20px] text-white shrink-0">handyman</span>
-          <span class="flex-1 font-medium truncate text-white">Inspection Archive</span>
+          <span class="flex-1 font-medium truncate text-white">Maintenance &amp; Audit</span>
         </a>
       </div>
     </div>
@@ -697,6 +697,17 @@ window.addEventListener('DOMContentLoaded', () => {
   syncAuditAuthoritySidebarBadges();
   setTimeout(syncAuditAuthoritySidebarBadges, 80);
   setTimeout(syncAuditAuthoritySidebarBadges, 350);
+  const navPanelEl = document.getElementById('civic-nav-panel');
+  if (navPanelEl && typeof MutationObserver === 'function') {
+    let lockObs = false;
+    const obs = new MutationObserver(() => {
+      if (lockObs) return;
+      lockObs = true;
+      syncAuditAuthoritySidebarBadges();
+      setTimeout(() => { lockObs = false; }, 0);
+    });
+    obs.observe(navPanelEl, { childList: true, subtree: true });
+  }
 });
 </script>
 <script src="i18n.js"></script>
