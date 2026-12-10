@@ -439,6 +439,51 @@ function extractRemoteReportExtras(r) {
   return meta || {};
 }
 
+const CIVIC_VOICE_NOTES_KEY = 'civic_report_voice_notes_v1';
+
+function readVoiceNotesMap() {
+  try { return JSON.parse(localStorage.getItem(CIVIC_VOICE_NOTES_KEY) || '{}') || {}; } catch { return {}; }
+}
+
+function saveReportVoiceNoteRecord(ref, voiceObj) {
+  if (!ref || !voiceObj) return;
+  try {
+    const map = readVoiceNotesMap();
+    map[String(ref)] = voiceObj;
+    localStorage.setItem(CIVIC_VOICE_NOTES_KEY, JSON.stringify(map));
+  } catch {}
+}
+
+function extractVoiceNote(report) {
+  if (!report || typeof report !== 'object') return null;
+  const extras = extractRemoteReportExtras(report);
+  const refKey = String(report.report_ref || report.id || '');
+  const localMap = readVoiceNotesMap();
+  const vn = (report.voice_note && typeof report.voice_note === 'object')
+    ? report.voice_note
+    : ((extras.voice_note && typeof extras.voice_note === 'object') ? extras.voice_note : (refKey ? localMap[refKey] : null));
+
+  let audioUrl = vn && vn.audioUrl ? String(vn.audioUrl) : '';
+  let duration = vn && vn.duration ? String(vn.duration) : '';
+  let transcript = vn && vn.transcript ? String(vn.transcript) : '';
+
+  const desc = String(report.description || '');
+  const m = desc.match(/\[VoiceNote:\s*([^\]]+)\]/i);
+  if (m && m[1]) {
+    const raw = m[1].trim();
+    const dashIdx = raw.indexOf(' - ');
+    if (dashIdx !== -1) {
+      if (!duration) duration = raw.slice(0, dashIdx).trim();
+      if (!transcript) transcript = raw.slice(dashIdx + 3).trim();
+    } else if (!duration) {
+      duration = raw;
+    }
+  }
+
+  if (!audioUrl && !duration && !transcript) return null;
+  return { audioUrl, duration: duration || 'Recorded', transcript };
+}
+
 function extractSiteTriage(report) {
   if (!report || typeof report !== 'object') {
     return { issueDuration: '', trafficImpact: '', roadType: '', surfaceCondition: '', landmark: '' };
@@ -543,7 +588,7 @@ function saveLocalReportRecord(report) {
  * Submit a new road damage report
  */
 async function submitReport(opts = {}) {
-  const { category, description, photoFile, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList, siteTriage } = opts || {};
+  const { category, description, photoFile, voiceFile, voiceDataUrl, voiceDuration, voiceTranscript, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList, siteTriage } = opts || {};
   const cleanTriage = {
     issueDuration: String(siteTriage?.issueDuration || '').trim(),
     trafficImpact: String(siteTriage?.trafficImpact || '').trim(),
@@ -582,6 +627,33 @@ async function submitReport(opts = {}) {
     } catch {}
   }
 
+  let voiceCloudUrl = '';
+  if (voiceFile && session) {
+    try {
+      const voiceFileName = `reports/${session.user.id}/voice_${Date.now()}.webm`;
+      const { error: vErr } = await supabase.storage
+        .from('report-photos')
+        .upload(voiceFileName, voiceFile, { upsert: true, contentType: voiceFile.type || 'audio/webm' });
+      if (!vErr) {
+        voiceCloudUrl = supabase.storage
+          .from('report-photos')
+          .getPublicUrl(voiceFileName).data.publicUrl;
+      }
+    } catch {}
+  }
+  const hasVoiceNote = Boolean(voiceFile || voiceCloudUrl || voiceDataUrl);
+  const safeInlineAudio = voiceDataUrl && String(voiceDataUrl).length < 750000 ? String(voiceDataUrl) : '';
+  const voiceNoteRecord = hasVoiceNote
+    ? {
+        audioUrl: voiceCloudUrl || safeInlineAudio || '',
+        duration: String(voiceDuration || '0:05'),
+        transcript: String(voiceTranscript || '').trim()
+      }
+    : null;
+  if (voiceNoteRecord) {
+    saveReportVoiceNoteRecord(reportRef, voiceNoteRecord);
+  }
+
   const triageParts = [];
   if (cleanTriage.issueDuration) triageParts.push(`Duration: ${cleanTriage.issueDuration}`);
   if (cleanTriage.trafficImpact) triageParts.push(`Impact: ${cleanTriage.trafficImpact}`);
@@ -589,7 +661,10 @@ async function submitReport(opts = {}) {
   if (cleanTriage.surfaceCondition) triageParts.push(`Surface: ${cleanTriage.surfaceCondition}`);
   if (cleanTriage.landmark) triageParts.push(`Landmark: ${cleanTriage.landmark}`);
   const triageBracket = triageParts.length > 0 ? ` [Triage: ${triageParts.join(' | ')}]` : '';
-  const baseMetaSummary = `[Location: ${cleanAddress || finalCity || 'Verified Location'}${finalCity ? ' | City: ' + finalCity : ''}] [Reporter: ${reporterName}${reporterEmail ? ' / ' + reporterEmail : ''}${reporterPhone ? ' / ' + reporterPhone : ''}]${triageBracket}`;
+  const voiceBracket = voiceNoteRecord
+    ? ` [VoiceNote: ${voiceNoteRecord.duration}${voiceNoteRecord.transcript ? ' - ' + voiceNoteRecord.transcript : ''}]`
+    : '';
+  const baseMetaSummary = `[Location: ${cleanAddress || finalCity || 'Verified Location'}${finalCity ? ' | City: ' + finalCity : ''}] [Reporter: ${reporterName}${reporterEmail ? ' / ' + reporterEmail : ''}${reporterPhone ? ' / ' + reporterPhone : ''}]${triageBracket}${voiceBracket}`;
   const cleanDescription = sanitizeStringSingleLanguage(String(description || '').trim(), activeLang);
 
   const payload = {
@@ -597,7 +672,7 @@ async function submitReport(opts = {}) {
     road_id: null,
     report_ref: reportRef,
     category: category || 'Pothole',
-    description: session ? ((cleanDescription || `${category || 'Road Issue'} reported`) + triageBracket) : `${cleanDescription || (category || 'Road Issue') + ' reported'} — ${baseMetaSummary}`,
+    description: session ? ((cleanDescription || `${category || 'Road Issue'} reported`) + triageBracket + voiceBracket) : `${cleanDescription || (category || 'Road Issue') + ' reported'} — ${baseMetaSummary}`,
     photo_url: photoUrl,
     latitude: latitude || null,
     longitude: longitude || null,
@@ -660,6 +735,7 @@ async function submitReport(opts = {}) {
       submitted_user_id: activeProf?.id || activeProf?.email || activeProf?.phone || '',
       problems_list: Array.isArray(problemsList) ? problemsList : [],
       site_triage: cleanTriage,
+      voice_note: voiceNoteRecord,
       cloud_synced: false,
       sync_error: window.__lastReportCloudErr
     });
@@ -690,7 +766,9 @@ async function submitReport(opts = {}) {
         submitted_by: reporterName,
         submitted_email: reporterEmail,
         submitted_phone: reporterPhone,
-        problems_list: Array.isArray(problemsList) ? problemsList : []
+        problems_list: Array.isArray(problemsList) ? problemsList : [],
+        site_triage: cleanTriage,
+        voice_note: voiceNoteRecord
       }
     });
   } catch {}
@@ -706,6 +784,8 @@ async function submitReport(opts = {}) {
     submitted_ward: activeProf?.ward || '',
     submitted_user_id: activeProf?.id || session?.user?.id || '',
     problems_list: Array.isArray(problemsList) ? problemsList : [],
+    site_triage: cleanTriage,
+    voice_note: voiceNoteRecord,
     cloud_synced: true,
     sync_error: ''
   });
@@ -1875,6 +1955,7 @@ window.civicDb = {
   doesReportBelongToUser,
   getUserScopedReports,
   extractSiteTriage,
+  extractVoiceNote,
   normalizeReportForActiveLanguage,
   sanitizeStringSingleLanguage
 };

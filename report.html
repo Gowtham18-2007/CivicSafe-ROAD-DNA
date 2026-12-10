@@ -1088,6 +1088,9 @@
   let recordedDurationSecs = 0;
   let meterCtx = null;
   let meterRaf = null;
+  window.__latestRecordedVoiceDataUrl = null;
+  window.__recordedVoiceTranscript = '';
+  let voiceSpeechRec = null;
 
   function formatVoiceTime(totalSecs) {
     const s = Math.max(0, Math.floor(totalSecs || 0));
@@ -1217,15 +1220,17 @@
           audioPlayer.load();
         }
 
-        // Persist small recordings in sessionStorage for AI analysis view
+        // Persist recordings cleanly so Report Submission, Admin, Authority & AI Analysis receive playable audio
         try {
-          if (recordedAudioBlob.size < 2 * 1024 * 1024) {
+          if (recordedAudioBlob.size < 1500000) {
             const reader = new FileReader();
             reader.onloadend = () => {
+              window.__latestRecordedVoiceDataUrl = typeof reader.result === 'string' ? reader.result : null;
               try {
                 sessionStorage.setItem('civic_latest_voice_note', JSON.stringify({
                   dataUrl: reader.result,
-                  duration: timeStr
+                  duration: timeStr,
+                  transcript: window.__recordedVoiceTranscript || ''
                 }));
               } catch {}
             };
@@ -1266,8 +1271,28 @@
 
       isRecording = true;
       recordSeconds = 0;
+      window.__latestRecordedVoiceDataUrl = null;
+      window.__recordedVoiceTranscript = '';
       mediaRecorder.start(250);
       startLiveMicMeter(mediaStream);
+      try {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRec) {
+          voiceSpeechRec = new SpeechRec();
+          voiceSpeechRec.continuous = true;
+          voiceSpeechRec.interimResults = false;
+          voiceSpeechRec.lang = (typeof window.getCivicLanguage === 'function' && window.getCivicLanguage() === 'ta') ? 'ta-IN' : 'en-IN';
+          voiceSpeechRec.onresult = (ev) => {
+            const chunks = [];
+            for (let i = 0; i < ev.results.length; i++) {
+              if (ev.results[i][0] && ev.results[i][0].transcript) chunks.push(ev.results[i][0].transcript.trim());
+            }
+            window.__recordedVoiceTranscript = chunks.join(' ').trim();
+          };
+          voiceSpeechRec.onerror = () => {};
+          voiceSpeechRec.start();
+        }
+      } catch {}
 
       if (btn) {
         btn.classList.add('bg-error', 'text-white', 'animate-pulse');
@@ -1297,6 +1322,7 @@
     } else {
       isRecording = false;
       clearInterval(recordTimer);
+      try { if (voiceSpeechRec) { voiceSpeechRec.stop(); voiceSpeechRec = null; } } catch {}
       if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
       } else {
@@ -1327,6 +1353,9 @@
       recordedAudioUrl = null;
     }
     recordedAudioBlob = null;
+    window.__latestRecordedVoiceDataUrl = null;
+    window.__recordedVoiceTranscript = '';
+    try { if (voiceSpeechRec) { voiceSpeechRec.stop(); voiceSpeechRec = null; } } catch {}
     try { sessionStorage.removeItem('civic_latest_voice_note'); } catch {}
 
     const btn = document.getElementById('voice-record-btn');
@@ -2217,11 +2246,42 @@
       } catch {}
     }
 
+    let voiceDataUrl = window.__latestRecordedVoiceDataUrl || null;
+    let voiceDuration = recordedDurationSecs ? formatVoiceTime(recordedDurationSecs) : '';
+    let voiceTranscript = (window.__recordedVoiceTranscript || '').trim();
+    if (!voiceDataUrl && recordedAudioBlob) {
+      try {
+        voiceDataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' && reader.result.length < 1500000 ? reader.result : null);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(recordedAudioBlob);
+        });
+      } catch {}
+    }
+    if (!voiceDataUrl) {
+      try {
+        const cachedVn = JSON.parse(sessionStorage.getItem('civic_latest_voice_note') || 'null');
+        if (cachedVn && cachedVn.dataUrl) {
+          voiceDataUrl = cachedVn.dataUrl;
+          voiceDuration = voiceDuration || cachedVn.duration || '0:05';
+          voiceTranscript = voiceTranscript || cachedVn.transcript || '';
+        }
+      } catch {}
+    }
+    const voicePayload = (voiceDataUrl || recordedAudioBlob)
+      ? { audioUrl: voiceDataUrl || '', duration: voiceDuration || '0:05', transcript: voiceTranscript || '' }
+      : null;
+
     if (window.civicDb && typeof window.civicDb.submitReport === 'function') {
       const res = await window.civicDb.submitReport({
         category,
         description,
         photoFile,
+        voiceFile: recordedAudioBlob,
+        voiceDataUrl,
+        voiceDuration: voiceDuration || (recordedAudioBlob ? '0:05' : ''),
+        voiceTranscript,
         latitude: coords.lat,
         longitude: coords.lng,
         address,
@@ -2251,6 +2311,7 @@
                 routed_city_key: routed.cityKey,
                 routed_authority: routed.authorityName,
                 site_triage: siteTriage,
+                voice_note: voicePayload,
                 adminReview: {
                   reportId: savedReport.id,
                   reportRef: savedReport.report_ref || savedReport.id,
@@ -2270,6 +2331,7 @@
               ...savedReport,
               ...submitterDetails,
               photo_url: savedReport.photo_url || localPhotoPreview,
+              voice_note: savedReport.voice_note || voicePayload,
               city_name: routed.cityName,
               routed_city_key: routed.cityKey,
               routed_authority: routed.authorityName,
@@ -2292,8 +2354,9 @@
         id: localRef,
         report_ref: localRef,
         category,
-        description: description || 'Road hazard reported via CivicSafe portal',
+        description: (description || 'Road hazard reported via CivicSafe portal') + (voicePayload ? ` [VoiceNote: ${voicePayload.duration}${voicePayload.transcript ? ' - ' + voicePayload.transcript : ''}]` : ''),
         photo_url: localPhotoPreview,
+        voice_note: voicePayload,
         latitude: coords.lat,
         longitude: coords.lng,
         city_name: routed.cityName,
@@ -2359,6 +2422,7 @@
     });
     const lmEl = document.getElementById('triage-landmark-input');
     if (lmEl) lmEl.value = '';
+    if (typeof discardVoiceRecording === 'function') discardVoiceRecording();
     syncSiteContextSummary();
     window.__locationVerified = false;
     setLocationVerificationUI(false);

@@ -218,6 +218,14 @@
             <div class="flex flex-col gap-1">
               <p id="detail-ref-desc" class="text-xs sm:text-sm text-slate-700 leading-relaxed">No approved report selected yet.</p>
               <div id="detail-ref-triage" class="hidden flex flex-wrap gap-1.5 py-0.5"></div>
+              <div id="detail-ref-voice-wrap" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 flex flex-col gap-1.5 my-1">
+                <div class="flex items-center justify-between gap-2 text-xs font-bold text-indigo-900">
+                  <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-indigo-600">mic</span>Citizen Voice Note</span>
+                  <span id="detail-ref-voice-duration" class="text-[10px] font-mono bg-white border border-indigo-200 px-2 py-0.5 rounded-full">0:00</span>
+                </div>
+                <audio id="detail-ref-voice-player" controls preload="metadata" class="w-full h-8"></audio>
+                <p id="detail-ref-voice-transcript" class="hidden text-[11px] text-slate-700 italic"></p>
+              </div>
               <p id="detail-ref-loc" class="text-xs text-slate-700"><strong>Location:</strong> &mdash;</p>
               <p class="text-xs text-slate-600"><strong class="text-slate-700">Admin Note:</strong> <span id="detail-ref-admin-note" class="font-medium">Awaiting real user complaints</span></p>
             </div>
@@ -1038,6 +1046,40 @@ function selectReport(id, el) {
         triEl.classList.add('hidden');
       }
     }
+    const vWrap = document.getElementById('detail-ref-voice-wrap');
+    const vPlayer = document.getElementById('detail-ref-voice-player');
+    const vDur = document.getElementById('detail-ref-voice-duration');
+    const vTr = document.getElementById('detail-ref-voice-transcript');
+    if (vWrap) {
+      const vn = d.voiceNote || ((d.report && window.civicDb && typeof window.civicDb.extractVoiceNote === 'function')
+        ? window.civicDb.extractVoiceNote(d.report)
+        : null);
+      if (vn) {
+        if (vDur) vDur.textContent = vn.duration || 'Recorded';
+        if (vPlayer) {
+          if (vn.audioUrl) {
+            vPlayer.src = vn.audioUrl;
+            vPlayer.classList.remove('hidden');
+          } else {
+            vPlayer.removeAttribute('src');
+            vPlayer.classList.add('hidden');
+          }
+        }
+        if (vTr) {
+          if (vn.transcript) {
+            vTr.textContent = `"${vn.transcript}"`;
+            vTr.classList.remove('hidden');
+          } else {
+            vTr.textContent = '';
+            vTr.classList.add('hidden');
+          }
+        }
+        vWrap.classList.remove('hidden');
+      } else {
+        if (vPlayer) { try { vPlayer.pause(); } catch {} vPlayer.removeAttribute('src'); }
+        vWrap.classList.add('hidden');
+      }
+    }
   }
   window.__civicActiveReportId = id;
   syncAuthorityDetailState(id);
@@ -1362,11 +1404,18 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild, preserveRe
     const triObj = (window.civicDb && typeof window.civicDb.extractSiteTriage === 'function')
       ? window.civicDb.extractSiteTriage(r)
       : (r.site_triage || {});
-    const cleanDescTxt = String(r.description || 'Submitted via CivicSafe Citizen Portal').replace(/\s*\[Triage:[^\]]+\]/gi, '').trim();
+    const vnObj = (window.civicDb && typeof window.civicDb.extractVoiceNote === 'function')
+      ? window.civicDb.extractVoiceNote(r)
+      : (r.voice_note || null);
+    const cleanDescTxt = String(r.description || 'Submitted via CivicSafe Citizen Portal')
+      .replace(/\s*\[Triage:[^\]]+\]/gi, '')
+      .replace(/\s*\[VoiceNote:[^\]]+\]/gi, '')
+      .trim();
 
     window.__authorityDynamicReportsMap[repRef] = {
       report: r,
       triage: triObj,
+      voiceNote: vnObj,
       title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
       meta: `City: ${city} • Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}`,
       urgency: (r.severity ? String(r.severity).toUpperCase() : 'HIGH') + ' Priority',
@@ -1383,6 +1432,7 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild, preserveRe
         <div class="flex items-center justify-between gap-1.5 flex-wrap">
           <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
           <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${esc(city)}</span>
+          ${vnObj ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">🎙️ Voice (${esc(vnObj.duration || 'Recorded')})</span>` : ''}
           <span class="text-[10px] font-bold ${statusChipCls} px-2 py-0.5 rounded-full">${esc(statusLabel)}</span>
         </div>
         <div>
