@@ -706,35 +706,47 @@
   </div>
 </section>
 
-<!-- ADDITIONAL SPACED MODULE B: Optional Spot & Road Context (Fast Extra Help for Crews — Not Compulsory) -->
+<!-- ADDITIONAL SPACED MODULE B: Road & Spot Context (Road Type & Landmark Compulsory, Surface Optional) -->
 <section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="report-context-module">
   <div class="flex items-start justify-between gap-4 mb-4">
     <div>
       <div class="flex items-center gap-2">
-        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-label-sm text-label-sm">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">
           <span class="material-symbols-outlined text-[14px]">tune</span>
         </span>
         <h2 class="font-headline-sm text-headline-sm text-on-surface">Road &amp; Spot Context</h2>
       </div>
-      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Optional quick details so field crews find the exact lane &amp; bring the right repair material</p>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Select Road Type &amp; Nearest Landmark (Compulsory) so field crews locate the exact spot fast</p>
     </div>
-    <span class="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">Optional</span>
+    <span id="context-compulsory-badge" class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">* Road &amp; Landmark (0/2)</span>
   </div>
 
   <div class="pl-0 sm:pl-8 grid grid-cols-1 lg:grid-cols-3 gap-4">
-    <!-- Q3: Road Type (Optional) -->
+    <!-- Q3: Road Type (Compulsory) -->
     <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
-      <label class="text-xs font-bold text-slate-800">Road Type <span class="text-[10px] font-normal text-slate-500">(Optional)</span></label>
+      <div class="flex items-center justify-between gap-2">
+        <label class="text-xs font-bold text-slate-900">3. Road Type <span class="text-rose-600">*</span></label>
+        <span id="roadtype-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Select 1</span>
+      </div>
       <input type="hidden" id="triage-roadtype-value" value=""/>
       <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="selectTriageOption('roadtype', 'Highway', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Highway</button>
-        <button type="button" onclick="selectTriageOption('roadtype', 'Main City Road', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Main City Road</button>
-        <button type="button" onclick="selectTriageOption('roadtype', 'Residential Street', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Residential Street</button>
-        <button type="button" onclick="selectTriageOption('roadtype', 'Bridge / Junction', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Bridge / Junction</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Highway', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Highway</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Main City Road', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Main City Road</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Residential Street', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Residential Street</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Bridge / Junction', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Bridge / Junction</button>
       </div>
     </div>
 
-    <!-- Q4: Surface Condition (Optional) -->
+    <!-- Q4: Nearest Landmark / Side (Compulsory) -->
+    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <label for="triage-landmark-input" class="text-xs font-bold text-slate-900">4. Nearest Landmark / Lane <span class="text-rose-600">*</span></label>
+        <span id="landmark-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Required</span>
+      </div>
+      <input id="triage-landmark-input" type="text" required oninput="syncSiteContextSummary(); updateReportStepChecklist();" placeholder="Compulsory: e.g., Opposite Bus Stop, Left lane" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+    </div>
+
+    <!-- Q5: Surface Condition (Optional) -->
     <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
       <label class="text-xs font-bold text-slate-800">Surface Condition <span class="text-[10px] font-normal text-slate-500">(Optional)</span></label>
       <input type="hidden" id="triage-surface-value" value=""/>
@@ -743,12 +755,6 @@
         <button type="button" onclick="selectTriageOption('surface', 'Rainwater pooling', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Rainwater pooling</button>
         <button type="button" onclick="selectTriageOption('surface', 'Mud / Loose gravel', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Mud / Loose gravel</button>
       </div>
-    </div>
-
-    <!-- Q5: Nearest Landmark / Side (Optional) -->
-    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
-      <label for="triage-landmark-input" class="text-xs font-bold text-slate-800">Nearest Landmark / Lane <span class="text-[10px] font-normal text-slate-500">(Optional)</span></label>
-      <input id="triage-landmark-input" type="text" oninput="syncSiteContextSummary()" placeholder="e.g., Opposite Bus Stop, Left lane" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
     </div>
   </div>
 </section>
@@ -905,7 +911,7 @@
     </div>
     <div id="chk-step-4" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
       <span class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
-      <span>4. Safety Triage (0/2)</span>
+      <span>4. Safety &amp; Road Info (0/4)</span>
     </div>
   </div>
 </div>
@@ -1894,11 +1900,13 @@
     if (t.surfaceCondition) parts.push(`Surface: ${t.surfaceCondition}`);
     if (t.landmark) parts.push(`Landmark: ${t.landmark}`);
     const el = document.getElementById('summary-site-context');
+    const landmarkOk = t.landmark.length >= 3;
+    const allCompulsoryDone = !!(t.issueDuration && t.trafficImpact && t.roadType && landmarkOk);
     if (el) {
       el.textContent = parts.length > 0
         ? `Site Triage: ${parts.join(' • ')}`
-        : 'Site Triage: Complete the 2 compulsory quick questions above';
-      el.className = (t.issueDuration && t.trafficImpact)
+        : 'Site Triage: Complete the compulsory Safety, Road Type & Landmark questions above';
+      el.className = allCompulsoryDone
         ? 'text-xs font-semibold text-emerald-700 mt-1 block'
         : 'text-xs text-slate-600 mt-1 block';
     }
@@ -1913,6 +1921,27 @@
         badge.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
       }
     }
+    const lmPill = document.getElementById('landmark-selected-pill');
+    if (lmPill) {
+      if (landmarkOk) {
+        lmPill.textContent = 'Entered ✓';
+        lmPill.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full';
+      } else {
+        lmPill.textContent = 'Required';
+        lmPill.className = 'text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full';
+      }
+    }
+    const ctxBadge = document.getElementById('context-compulsory-badge');
+    const ctxCnt = (t.roadType ? 1 : 0) + (landmarkOk ? 1 : 0);
+    if (ctxBadge) {
+      if (ctxCnt === 2) {
+        ctxBadge.textContent = 'Completed (2/2) ✓';
+        ctxBadge.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      } else {
+        ctxBadge.textContent = `* Road & Landmark (${ctxCnt}/2)`;
+        ctxBadge.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      }
+    }
   }
 
   function selectTriageOption(group, value, btnEl, allowToggle) {
@@ -1924,7 +1953,8 @@
     };
     const pillIdMap = {
       duration: 'duration-selected-pill',
-      impact: 'impact-selected-pill'
+      impact: 'impact-selected-pill',
+      roadtype: 'roadtype-selected-pill'
     };
     const btnCls = `triage-${group}-btn`;
     const hiddenEl = document.getElementById(hiddenIdMap[group]);
@@ -1965,8 +1995,11 @@
     const locVal = document.getElementById('location-input')?.value?.trim() || '';
     const locOk = !!window.__locationVerified || (locVal.length >= 3 && cityVal.length >= 2);
     const t = getSiteTriageValues();
-    const triageDone = (t.issueDuration ? 1 : 0) + (t.trafficImpact ? 1 : 0);
-    const triageOk = triageDone === 2;
+    const safetyOk = !!(t.issueDuration && t.trafficImpact);
+    const roadTypeOk = !!t.roadType;
+    const landmarkOk = t.landmark.length >= 3;
+    const triageDone = (t.issueDuration ? 1 : 0) + (t.trafficImpact ? 1 : 0) + (roadTypeOk ? 1 : 0) + (landmarkOk ? 1 : 0);
+    const triageOk = triageDone === 4;
 
     const setBadge = (id, ok, text) => {
       const el = document.getElementById(id);
@@ -1979,13 +2012,13 @@
     setBadge('chk-step-1', probCount >= 1 && probCount <= 3, `1. Problem(s): ${probCount}/3`);
     setBadge('chk-step-2', descOk, descOk ? '2. Description Ready' : '2. Description (Required)');
     setBadge('chk-step-3', locOk, locOk ? '3. Area Verified' : '3. Verify Area & City');
-    setBadge('chk-step-4', triageOk, triageOk ? '4. Safety Triage (2/2)' : `4. Safety Triage (${triageDone}/2)`);
+    setBadge('chk-step-4', triageOk, triageOk ? '4. Safety & Road Info (4/4)' : `4. Safety & Road Info (${triageDone}/4)`);
 
     if (probCount >= 1 && descOk && locOk && triageOk) {
       const errBox = document.getElementById('submit-validation-error');
       if (errBox) errBox.classList.add('hidden');
     }
-    return { probOk: probCount >= 1 && probCount <= 3, descOk, locOk, triageOk };
+    return { probOk: probCount >= 1 && probCount <= 3, descOk, locOk, safetyOk, roadTypeOk, landmarkOk, triageOk };
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
@@ -2093,9 +2126,17 @@
         missing.push('Search & select a verified area (plus city/place name) in Step 3');
         scrollTarget = scrollTarget || document.getElementById('step-3-section');
       }
-      if (!check.triageOk) {
+      if (!check.safetyOk) {
         missing.push('Answer both compulsory Quick Site & Safety Questions (Duration & Traffic Impact)');
         scrollTarget = scrollTarget || document.getElementById('report-triage-module');
+      }
+      if (!check.roadTypeOk) {
+        missing.push('Select Road Type in Road & Spot Context');
+        scrollTarget = scrollTarget || document.getElementById('report-context-module');
+      }
+      if (!check.landmarkOk) {
+        missing.push('Enter Nearest Landmark / Lane (at least 3 characters)');
+        scrollTarget = scrollTarget || document.getElementById('report-context-module');
       }
       if (errText) errText.textContent = 'Compulsory fields missing: ' + missing.join(' • ');
       if (errBox) errBox.classList.remove('hidden');
@@ -2298,7 +2339,7 @@
         b.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
       });
     });
-    ['duration-selected-pill', 'impact-selected-pill'].forEach(pid => {
+    ['duration-selected-pill', 'impact-selected-pill', 'roadtype-selected-pill'].forEach(pid => {
       const pEl = document.getElementById(pid);
       if (pEl) {
         pEl.textContent = 'Select 1';
