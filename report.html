@@ -658,102 +658,109 @@
 </div>
 </section>
 
-<!-- ADDITIONAL SPACED MODULE A: Quick Site Safety Questions (2 Compulsory 1-Tap Choices Wanted by Authority & Admin) -->
+<!-- ADDITIONAL SPACED MODULE A: Quick Site & Safety Questions (Formal Card Grid) -->
 <section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="report-triage-module">
-  <div class="flex items-start justify-between gap-4 mb-4">
+  <div class="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
     <div>
       <div class="flex items-center gap-2">
-        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">
-          <span class="material-symbols-outlined text-[14px]">quiz</span>
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shadow-2xs">
+          <span class="material-symbols-outlined text-[14px]">fact_check</span>
         </span>
-        <h2 class="font-headline-sm text-headline-sm text-on-surface">Quick Site &amp; Safety Questions</h2>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">Site Urgency &amp; Safety Assessment</h2>
       </div>
-      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Answer these 2 quick 1-tap questions so Admin &amp; Authority know how urgent the repair is</p>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Select duration and safety impact so Civic authorities prioritize dispatch accurately</p>
     </div>
     <span id="triage-compulsory-badge" class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">* Compulsory (0/2)</span>
   </div>
 
   <div class="pl-0 sm:pl-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
     <!-- Q1: Issue Duration (Compulsory) -->
-    <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4 flex flex-col gap-2.5">
+    <div class="bg-gradient-to-br from-white via-sky-50/35 to-slate-50/80 rounded-xl p-4 ring-1 ring-inset ring-slate-200/90 shadow-xs hover:ring-blue-300/80 transition-all duration-200 flex flex-col justify-between gap-3">
       <div class="flex items-center justify-between gap-2">
-        <label class="text-xs font-bold text-slate-900">1. How long has this road problem existed? <span class="text-rose-600">*</span></label>
+        <label class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px] text-primary">schedule</span>
+          <span>1. Problem Duration <span class="text-rose-600">*</span></span>
+        </label>
         <span id="duration-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Select 1</span>
       </div>
       <input type="hidden" id="triage-duration-value" value=""/>
-      <div class="flex flex-wrap gap-2" id="triage-duration-pills">
-        <button type="button" onclick="selectTriageOption('duration', 'Just noticed today', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Just noticed today</button>
-        <button type="button" onclick="selectTriageOption('duration', '2–7 days', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">2–7 days</button>
-        <button type="button" onclick="selectTriageOption('duration', 'More than 1 week', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">More than 1 week</button>
-        <button type="button" onclick="selectTriageOption('duration', 'Recurring / Chronic', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Recurring / Chronic</button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="triage-duration-pills">
+        <button type="button" onclick="selectTriageOption('duration', 'Just noticed today', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Just noticed today</button>
+        <button type="button" onclick="selectTriageOption('duration', '2–7 days', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">2–7 days</button>
+        <button type="button" onclick="selectTriageOption('duration', 'More than 1 week', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">More than 1 week</button>
+        <button type="button" onclick="selectTriageOption('duration', 'Recurring / Chronic', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Recurring / Chronic</button>
       </div>
     </div>
 
     <!-- Q2: Safety & Traffic Impact (Compulsory) -->
-    <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4 flex flex-col gap-2.5">
+    <div class="bg-gradient-to-br from-white via-sky-50/35 to-slate-50/80 rounded-xl p-4 ring-1 ring-inset ring-slate-200/90 shadow-xs hover:ring-blue-300/80 transition-all duration-200 flex flex-col justify-between gap-3">
       <div class="flex items-center justify-between gap-2">
-        <label class="text-xs font-bold text-slate-900">2. What is the traffic or safety impact? <span class="text-rose-600">*</span></label>
+        <label class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px] text-primary">traffic</span>
+          <span>2. Traffic &amp; Safety Impact <span class="text-rose-600">*</span></span>
+        </label>
         <span id="impact-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Select 1</span>
       </div>
       <input type="hidden" id="triage-impact-value" value=""/>
-      <div class="flex flex-wrap gap-2" id="triage-impact-pills">
-        <button type="button" onclick="selectTriageOption('impact', 'Blocking lane / Accident risk', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Blocking lane / Accident risk</button>
-        <button type="button" onclick="selectTriageOption('impact', 'Vehicles slowing down', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Vehicles slowing down</button>
-        <button type="button" onclick="selectTriageOption('impact', 'Two-wheeler / Pedestrian hazard', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Two-wheeler / Pedestrian hazard</button>
-        <button type="button" onclick="selectTriageOption('impact', 'Near School / Hospital', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Near School / Hospital</button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="triage-impact-pills">
+        <button type="button" onclick="selectTriageOption('impact', 'Blocking lane / Accident risk', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Blocking lane / Accident risk</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Vehicles slowing down', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Vehicles slowing down</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Two-wheeler / Pedestrian hazard', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Two-wheeler / Pedestrian</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Near School / Hospital', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Near School / Hospital</button>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ADDITIONAL SPACED MODULE B: Road & Spot Context (Road Type & Landmark Compulsory, Surface Optional) -->
+<!-- ADDITIONAL SPACED MODULE B: Road & Landmark Identification (Balanced 2-Col Formal Grid) -->
 <section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="report-context-module">
-  <div class="flex items-start justify-between gap-4 mb-4">
+  <div class="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-slate-100">
     <div>
       <div class="flex items-center gap-2">
-        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">
-          <span class="material-symbols-outlined text-[14px]">tune</span>
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shadow-2xs">
+          <span class="material-symbols-outlined text-[14px]">alt_route</span>
         </span>
-        <h2 class="font-headline-sm text-headline-sm text-on-surface">Road &amp; Spot Context</h2>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">Road Classification &amp; Exact Landmark</h2>
       </div>
-      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Select Road Type &amp; Nearest Landmark (Compulsory) so field crews locate the exact spot fast</p>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Specify the road category and nearest landmark so field inspection teams locate the defect directly</p>
     </div>
-    <span id="context-compulsory-badge" class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">* Road &amp; Landmark (0/2)</span>
+    <span id="context-compulsory-badge" class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">* Compulsory (0/2)</span>
   </div>
 
-  <div class="pl-0 sm:pl-8 grid grid-cols-1 lg:grid-cols-3 gap-4">
+  <div class="pl-0 sm:pl-8 grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
     <!-- Q3: Road Type (Compulsory) -->
-    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
+    <div class="bg-gradient-to-br from-white via-sky-50/35 to-slate-50/80 rounded-xl p-4 ring-1 ring-inset ring-slate-200/90 shadow-xs hover:ring-blue-300/80 transition-all duration-200 flex flex-col justify-between gap-3">
       <div class="flex items-center justify-between gap-2">
-        <label class="text-xs font-bold text-slate-900">3. Road Type <span class="text-rose-600">*</span></label>
+        <label class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px] text-primary">add_road</span>
+          <span>3. Road Classification <span class="text-rose-600">*</span></span>
+        </label>
         <span id="roadtype-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Select 1</span>
       </div>
       <input type="hidden" id="triage-roadtype-value" value=""/>
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="selectTriageOption('roadtype', 'Highway', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Highway</button>
-        <button type="button" onclick="selectTriageOption('roadtype', 'Main City Road', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Main City Road</button>
-        <button type="button" onclick="selectTriageOption('roadtype', 'Residential Street', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Residential Street</button>
-        <button type="button" onclick="selectTriageOption('roadtype', 'Bridge / Junction', this)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Bridge / Junction</button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button type="button" onclick="selectTriageOption('roadtype', 'Highway', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Highway / Expressway</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Main City Road', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Main City Road</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Residential Street', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Residential Street</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Bridge / Junction', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Bridge / Junction</button>
       </div>
     </div>
 
     <!-- Q4: Nearest Landmark / Side (Compulsory) -->
-    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
+    <div class="bg-gradient-to-br from-white via-sky-50/35 to-slate-50/80 rounded-xl p-4 ring-1 ring-inset ring-slate-200/90 shadow-xs hover:ring-blue-300/80 transition-all duration-200 flex flex-col justify-between gap-3">
       <div class="flex items-center justify-between gap-2">
-        <label for="triage-landmark-input" class="text-xs font-bold text-slate-900">4. Nearest Landmark / Lane <span class="text-rose-600">*</span></label>
+        <label for="triage-landmark-input" class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[16px] text-primary">pin_drop</span>
+          <span>4. Nearest Landmark &amp; Lane Position <span class="text-rose-600">*</span></span>
+        </label>
         <span id="landmark-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Required</span>
       </div>
-      <input id="triage-landmark-input" type="text" required oninput="syncSiteContextSummary(); updateReportStepChecklist();" placeholder="Compulsory: e.g., Opposite Bus Stop, Left lane" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
-    </div>
-
-    <!-- Q5: Surface Condition (Optional) -->
-    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
-      <label class="text-xs font-bold text-slate-800">Surface Condition <span class="text-[10px] font-normal text-slate-500">(Optional)</span></label>
-      <input type="hidden" id="triage-surface-value" value=""/>
-      <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="selectTriageOption('surface', 'Dry surface', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Dry surface</button>
-        <button type="button" onclick="selectTriageOption('surface', 'Rainwater pooling', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Rainwater pooling</button>
-        <button type="button" onclick="selectTriageOption('surface', 'Mud / Loose gravel', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Mud / Loose gravel</button>
+      <div class="flex flex-col gap-1.5">
+        <div class="relative">
+          <span class="material-symbols-outlined text-slate-400 text-[16px] absolute left-3 top-2.5 pointer-events-none">signpost</span>
+          <input id="triage-landmark-input" type="text" required oninput="syncSiteContextSummary(); updateReportStepChecklist();" placeholder="e.g., Opposite Central Bus Stand, Left lane towards junction" class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"/>
+        </div>
+        <p class="text-[11px] text-slate-500">Include a nearby shop, school, bus stop, or lane side (minimum 3 characters).</p>
       </div>
     </div>
   </div>
@@ -1886,7 +1893,7 @@
       issueDuration: (document.getElementById('triage-duration-value')?.value || '').trim(),
       trafficImpact: (document.getElementById('triage-impact-value')?.value || '').trim(),
       roadType: (document.getElementById('triage-roadtype-value')?.value || '').trim(),
-      surfaceCondition: (document.getElementById('triage-surface-value')?.value || '').trim(),
+      surfaceCondition: '',
       landmark: (document.getElementById('triage-landmark-input')?.value || '').trim()
     };
   }
@@ -1897,7 +1904,6 @@
     if (t.issueDuration) parts.push(`Duration: ${t.issueDuration}`);
     if (t.trafficImpact) parts.push(`Impact: ${t.trafficImpact}`);
     if (t.roadType) parts.push(`Road: ${t.roadType}`);
-    if (t.surfaceCondition) parts.push(`Surface: ${t.surfaceCondition}`);
     if (t.landmark) parts.push(`Landmark: ${t.landmark}`);
     const el = document.getElementById('summary-site-context');
     const landmarkOk = t.landmark.length >= 3;
@@ -1938,7 +1944,7 @@
         ctxBadge.textContent = 'Completed (2/2) ✓';
         ctxBadge.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
       } else {
-        ctxBadge.textContent = `* Road & Landmark (${ctxCnt}/2)`;
+        ctxBadge.textContent = `* Compulsory (${ctxCnt}/2)`;
         ctxBadge.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
       }
     }
@@ -1948,8 +1954,7 @@
     const hiddenIdMap = {
       duration: 'triage-duration-value',
       impact: 'triage-impact-value',
-      roadtype: 'triage-roadtype-value',
-      surface: 'triage-surface-value'
+      roadtype: 'triage-roadtype-value'
     };
     const pillIdMap = {
       duration: 'duration-selected-pill',
@@ -2331,7 +2336,7 @@
     if (locEl) locEl.value = '';
     const cityEl = document.getElementById('city-place-input');
     if (cityEl) cityEl.value = '';
-    ['duration', 'impact', 'roadtype', 'surface'].forEach(grp => {
+    ['duration', 'impact', 'roadtype'].forEach(grp => {
       const h = document.getElementById(`triage-${grp}-value`);
       if (h) h.value = '';
       document.querySelectorAll(`.triage-${grp}-btn`).forEach(b => {
