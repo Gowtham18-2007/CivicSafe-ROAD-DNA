@@ -657,6 +657,102 @@
 </div>
 </div>
 </section>
+
+<!-- ADDITIONAL SPACED MODULE A: Quick Site Safety Questions (2 Compulsory 1-Tap Choices Wanted by Authority & Admin) -->
+<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="report-triage-module">
+  <div class="flex items-start justify-between gap-4 mb-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">
+          <span class="material-symbols-outlined text-[14px]">quiz</span>
+        </span>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">Quick Site &amp; Safety Questions</h2>
+      </div>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Answer these 2 quick 1-tap questions so Admin &amp; Authority know how urgent the repair is</p>
+    </div>
+    <span id="triage-compulsory-badge" class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">* Compulsory (0/2)</span>
+  </div>
+
+  <div class="pl-0 sm:pl-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Q1: Issue Duration (Compulsory) -->
+    <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <label class="text-xs font-bold text-slate-900">1. How long has this road problem existed? <span class="text-rose-600">*</span></label>
+        <span id="duration-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Select 1</span>
+      </div>
+      <input type="hidden" id="triage-duration-value" value=""/>
+      <div class="flex flex-wrap gap-2" id="triage-duration-pills">
+        <button type="button" onclick="selectTriageOption('duration', 'Just noticed today', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Just noticed today</button>
+        <button type="button" onclick="selectTriageOption('duration', '2–7 days', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">2–7 days</button>
+        <button type="button" onclick="selectTriageOption('duration', 'More than 1 week', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">More than 1 week</button>
+        <button type="button" onclick="selectTriageOption('duration', 'Recurring / Chronic', this)" class="triage-duration-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Recurring / Chronic</button>
+      </div>
+    </div>
+
+    <!-- Q2: Safety & Traffic Impact (Compulsory) -->
+    <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-4 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <label class="text-xs font-bold text-slate-900">2. What is the traffic or safety impact? <span class="text-rose-600">*</span></label>
+        <span id="impact-selected-pill" class="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Select 1</span>
+      </div>
+      <input type="hidden" id="triage-impact-value" value=""/>
+      <div class="flex flex-wrap gap-2" id="triage-impact-pills">
+        <button type="button" onclick="selectTriageOption('impact', 'Blocking lane / Accident risk', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Blocking lane / Accident risk</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Vehicles slowing down', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Vehicles slowing down</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Two-wheeler / Pedestrian hazard', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Two-wheeler / Pedestrian hazard</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Near School / Hospital', this)" class="triage-impact-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer">Near School / Hospital</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ADDITIONAL SPACED MODULE B: Optional Spot & Road Context (Fast Extra Help for Crews — Not Compulsory) -->
+<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="report-context-module">
+  <div class="flex items-start justify-between gap-4 mb-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 text-slate-700 font-label-sm text-label-sm">
+          <span class="material-symbols-outlined text-[14px]">tune</span>
+        </span>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">Road &amp; Spot Context</h2>
+      </div>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Optional quick details so field crews find the exact lane &amp; bring the right repair material</p>
+    </div>
+    <span class="text-[10px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">Optional</span>
+  </div>
+
+  <div class="pl-0 sm:pl-8 grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <!-- Q3: Road Type (Optional) -->
+    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
+      <label class="text-xs font-bold text-slate-800">Road Type <span class="text-[10px] font-normal text-slate-500">(Optional)</span></label>
+      <input type="hidden" id="triage-roadtype-value" value=""/>
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="selectTriageOption('roadtype', 'Highway', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Highway</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Main City Road', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Main City Road</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Residential Street', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Residential Street</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Bridge / Junction', this, true)" class="triage-roadtype-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Bridge / Junction</button>
+      </div>
+    </div>
+
+    <!-- Q4: Surface Condition (Optional) -->
+    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
+      <label class="text-xs font-bold text-slate-800">Surface Condition <span class="text-[10px] font-normal text-slate-500">(Optional)</span></label>
+      <input type="hidden" id="triage-surface-value" value=""/>
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="selectTriageOption('surface', 'Dry surface', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Dry surface</button>
+        <button type="button" onclick="selectTriageOption('surface', 'Rainwater pooling', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Rainwater pooling</button>
+        <button type="button" onclick="selectTriageOption('surface', 'Mud / Loose gravel', this, true)" class="triage-surface-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 cursor-pointer">Mud / Loose gravel</button>
+      </div>
+    </div>
+
+    <!-- Q5: Nearest Landmark / Side (Optional) -->
+    <div class="bg-slate-50/70 border border-slate-200/70 rounded-xl p-3.5 flex flex-col gap-2">
+      <label for="triage-landmark-input" class="text-xs font-bold text-slate-800">Nearest Landmark / Lane <span class="text-[10px] font-normal text-slate-500">(Optional)</span></label>
+      <input id="triage-landmark-input" type="text" oninput="syncSiteContextSummary()" placeholder="e.g., Opposite Bus Stop, Left lane" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+    </div>
+  </div>
+</section>
+
 <!-- STEP 4: REPORT DETAILS SUMMARY / REVIEW -->
 <section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm">
 <div class="flex items-start justify-between gap-4 mb-5">
@@ -722,6 +818,7 @@
 <div>
 <span class="font-label-sm text-label-sm text-on-surface-variant block">Assigned Geographic Dispatch</span>
 <span class="font-body-md text-body-md text-on-surface font-medium block" id="summary-location">No area verified yet &mdash; complete Step 3 above</span>
+<span class="text-xs text-slate-600 mt-1 block" id="summary-site-context">Site Triage: Complete the 2 compulsory quick questions above</span>
 <span class="text-xs font-bold text-amber-700 mt-0.5 inline-block" id="summary-routed-authority">City Authority Match: Waiting for verified area</span>
 </div>
 </div>
@@ -793,7 +890,7 @@
     <span class="material-symbols-outlined text-[16px] text-primary">fact_check</span>
     <span>Compulsory Checklist Before Submitting</span>
   </p>
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
     <div id="chk-step-1" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
       <span class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
       <span>1. Problem(s) (1–3)</span>
@@ -805,6 +902,10 @@
     <div id="chk-step-3" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
       <span class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
       <span>3. Verified Area &amp; City</span>
+    </div>
+    <div id="chk-step-4" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-semibold">
+      <span class="material-symbols-outlined text-[16px]">radio_button_unchecked</span>
+      <span>4. Safety Triage (0/2)</span>
     </div>
   </div>
 </div>
@@ -1774,6 +1875,88 @@
     return routed;
   }
 
+  function getSiteTriageValues() {
+    return {
+      issueDuration: (document.getElementById('triage-duration-value')?.value || '').trim(),
+      trafficImpact: (document.getElementById('triage-impact-value')?.value || '').trim(),
+      roadType: (document.getElementById('triage-roadtype-value')?.value || '').trim(),
+      surfaceCondition: (document.getElementById('triage-surface-value')?.value || '').trim(),
+      landmark: (document.getElementById('triage-landmark-input')?.value || '').trim()
+    };
+  }
+
+  function syncSiteContextSummary() {
+    const t = getSiteTriageValues();
+    const parts = [];
+    if (t.issueDuration) parts.push(`Duration: ${t.issueDuration}`);
+    if (t.trafficImpact) parts.push(`Impact: ${t.trafficImpact}`);
+    if (t.roadType) parts.push(`Road: ${t.roadType}`);
+    if (t.surfaceCondition) parts.push(`Surface: ${t.surfaceCondition}`);
+    if (t.landmark) parts.push(`Landmark: ${t.landmark}`);
+    const el = document.getElementById('summary-site-context');
+    if (el) {
+      el.textContent = parts.length > 0
+        ? `Site Triage: ${parts.join(' • ')}`
+        : 'Site Triage: Complete the 2 compulsory quick questions above';
+      el.className = (t.issueDuration && t.trafficImpact)
+        ? 'text-xs font-semibold text-emerald-700 mt-1 block'
+        : 'text-xs text-slate-600 mt-1 block';
+    }
+    const badge = document.getElementById('triage-compulsory-badge');
+    const doneCnt = (t.issueDuration ? 1 : 0) + (t.trafficImpact ? 1 : 0);
+    if (badge) {
+      if (doneCnt === 2) {
+        badge.textContent = 'Completed (2/2) ✓';
+        badge.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      } else {
+        badge.textContent = `* Compulsory (${doneCnt}/2)`;
+        badge.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      }
+    }
+  }
+
+  function selectTriageOption(group, value, btnEl, allowToggle) {
+    const hiddenIdMap = {
+      duration: 'triage-duration-value',
+      impact: 'triage-impact-value',
+      roadtype: 'triage-roadtype-value',
+      surface: 'triage-surface-value'
+    };
+    const pillIdMap = {
+      duration: 'duration-selected-pill',
+      impact: 'impact-selected-pill'
+    };
+    const btnCls = `triage-${group}-btn`;
+    const hiddenEl = document.getElementById(hiddenIdMap[group]);
+    if (!hiddenEl) return;
+
+    const alreadySame = allowToggle && hiddenEl.value === value;
+    hiddenEl.value = alreadySame ? '' : value;
+
+    document.querySelectorAll('.' + btnCls).forEach(b => {
+      b.classList.remove('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-xs');
+      b.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+    });
+    if (!alreadySame && btnEl) {
+      btnEl.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+      btnEl.classList.add('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-xs');
+    }
+
+    const statusPill = pillIdMap[group] ? document.getElementById(pillIdMap[group]) : null;
+    if (statusPill) {
+      if (hiddenEl.value) {
+        statusPill.textContent = 'Selected ✓';
+        statusPill.className = 'text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full';
+      } else {
+        statusPill.textContent = 'Select 1';
+        statusPill.className = 'text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full';
+      }
+    }
+
+    syncSiteContextSummary();
+    updateReportStepChecklist();
+  }
+
   function updateReportStepChecklist() {
     const problemsRaw = document.getElementById('problem-type-value')?.value?.trim() || '';
     const probCount = problemsRaw ? problemsRaw.split(',').map(s => s.trim()).filter(Boolean).length : 0;
@@ -1781,6 +1964,9 @@
     const cityVal = document.getElementById('city-place-input')?.value?.trim() || '';
     const locVal = document.getElementById('location-input')?.value?.trim() || '';
     const locOk = !!window.__locationVerified || (locVal.length >= 3 && cityVal.length >= 2);
+    const t = getSiteTriageValues();
+    const triageDone = (t.issueDuration ? 1 : 0) + (t.trafficImpact ? 1 : 0);
+    const triageOk = triageDone === 2;
 
     const setBadge = (id, ok, text) => {
       const el = document.getElementById(id);
@@ -1793,12 +1979,13 @@
     setBadge('chk-step-1', probCount >= 1 && probCount <= 3, `1. Problem(s): ${probCount}/3`);
     setBadge('chk-step-2', descOk, descOk ? '2. Description Ready' : '2. Description (Required)');
     setBadge('chk-step-3', locOk, locOk ? '3. Area Verified' : '3. Verify Area & City');
+    setBadge('chk-step-4', triageOk, triageOk ? '4. Safety Triage (2/2)' : `4. Safety Triage (${triageDone}/2)`);
 
-    if (probCount >= 1 && descOk && locOk) {
+    if (probCount >= 1 && descOk && locOk && triageOk) {
       const errBox = document.getElementById('submit-validation-error');
       if (errBox) errBox.classList.add('hidden');
     }
-    return { probOk: probCount >= 1 && probCount <= 3, descOk, locOk };
+    return { probOk: probCount >= 1 && probCount <= 3, descOk, locOk, triageOk };
   }
 
   window.addEventListener('DOMContentLoaded', async () => {
@@ -1887,8 +2074,9 @@
     const cityPlace = document.getElementById('city-place-input')?.value?.trim() || '';
     const rawAddress = document.getElementById('location-input')?.value?.trim() || '';
     const check = updateReportStepChecklist();
+    const siteTriage = getSiteTriageValues();
 
-    if (!check.probOk || !check.descOk || !check.locOk) {
+    if (!check.probOk || !check.descOk || !check.locOk || !check.triageOk) {
       const errBox = document.getElementById('submit-validation-error');
       const errText = document.getElementById('submit-validation-text');
       const missing = [];
@@ -1904,6 +2092,10 @@
       if (!check.locOk) {
         missing.push('Search & select a verified area (plus city/place name) in Step 3');
         scrollTarget = scrollTarget || document.getElementById('step-3-section');
+      }
+      if (!check.triageOk) {
+        missing.push('Answer both compulsory Quick Site & Safety Questions (Duration & Traffic Impact)');
+        scrollTarget = scrollTarget || document.getElementById('report-triage-module');
       }
       if (errText) errText.textContent = 'Compulsory fields missing: ' + missing.join(' • ');
       if (errBox) errBox.classList.remove('hidden');
@@ -1939,6 +2131,9 @@
       const s = severityMap[cat] || 'medium';
       if ((sevOrder[s] || 1) > (sevOrder[severity] || 1)) severity = s;
     });
+    if (/blocking lane|accident risk|near school|hospital/i.test(siteTriage.trafficImpact) || /more than 1 week|recurring|chronic/i.test(siteTriage.issueDuration)) {
+      if (severity === 'medium') severity = 'high';
+    }
 
     cta.disabled = true;
     cta.classList.add('opacity-75', 'cursor-wait');
@@ -1980,6 +2175,7 @@
         address,
         cityName: routed.cityName,
         problemsList: selectedCategories,
+        siteTriage,
         severity
       });
       if (res && res.report) {
@@ -2002,6 +2198,7 @@
                 city_name: routed.cityName,
                 routed_city_key: routed.cityKey,
                 routed_authority: routed.authorityName,
+                site_triage: siteTriage,
                 adminReview: {
                   reportId: savedReport.id,
                   reportRef: savedReport.report_ref || savedReport.id,
@@ -2024,6 +2221,7 @@
               city_name: routed.cityName,
               routed_city_key: routed.cityKey,
               routed_authority: routed.authorityName,
+              site_triage: siteTriage,
               cloud_synced: res.syncMode === 'cloud',
               sync_error: res.cloudError || ''
             });
@@ -2050,6 +2248,7 @@
         routed_city_key: routed.cityKey,
         routed_authority: routed.authorityName,
         address: address || routed.cityName || 'Location attached',
+        site_triage: siteTriage,
         severity,
         status: 'submitted',
         ...submitterDetails,
@@ -2091,6 +2290,24 @@
     if (locEl) locEl.value = '';
     const cityEl = document.getElementById('city-place-input');
     if (cityEl) cityEl.value = '';
+    ['duration', 'impact', 'roadtype', 'surface'].forEach(grp => {
+      const h = document.getElementById(`triage-${grp}-value`);
+      if (h) h.value = '';
+      document.querySelectorAll(`.triage-${grp}-btn`).forEach(b => {
+        b.classList.remove('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-xs');
+        b.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+      });
+    });
+    ['duration-selected-pill', 'impact-selected-pill'].forEach(pid => {
+      const pEl = document.getElementById(pid);
+      if (pEl) {
+        pEl.textContent = 'Select 1';
+        pEl.className = 'text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full';
+      }
+    });
+    const lmEl = document.getElementById('triage-landmark-input');
+    if (lmEl) lmEl.value = '';
+    syncSiteContextSummary();
     window.__locationVerified = false;
     setLocationVerificationUI(false);
     updateCityAuthorityMatch();

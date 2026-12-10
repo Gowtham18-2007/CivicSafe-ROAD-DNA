@@ -217,6 +217,7 @@
           <div id="auth-report-ref-box" class="lg:col-span-8 bg-slate-50/80 border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2.5">
             <div class="flex flex-col gap-1">
               <p id="detail-ref-desc" class="text-xs sm:text-sm text-slate-700 leading-relaxed">No approved report selected yet.</p>
+              <div id="detail-ref-triage" class="hidden flex flex-wrap gap-1.5 py-0.5"></div>
               <p id="detail-ref-loc" class="text-xs text-slate-700"><strong>Location:</strong> &mdash;</p>
               <p class="text-xs text-slate-600"><strong class="text-slate-700">Admin Note:</strong> <span id="detail-ref-admin-note" class="font-medium">Awaiting real user complaints</span></p>
             </div>
@@ -1017,6 +1018,26 @@ function selectReport(id, el) {
     if (noteEl) noteEl.textContent = d.adminNote;
     if (authEl) authEl.textContent = d.authorityName || 'Matched Authority';
     if (govtEl) govtEl.textContent = d.governmentManagement || 'Municipal Road Engineering Dept';
+    const triEl = document.getElementById('detail-ref-triage');
+    if (triEl) {
+      const escTri = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const tri = d.triage || ((d.report && window.civicDb && typeof window.civicDb.extractSiteTriage === 'function')
+        ? window.civicDb.extractSiteTriage(d.report)
+        : {});
+      const chips = [];
+      if (tri.issueDuration) chips.push(`<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">Duration: ${escTri(tri.issueDuration)}</span>`);
+      if (tri.trafficImpact) chips.push(`<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-[10px] font-bold">Impact: ${escTri(tri.trafficImpact)}</span>`);
+      if (tri.roadType) chips.push(`<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">${escTri(tri.roadType)}</span>`);
+      if (tri.surfaceCondition) chips.push(`<span class="px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200 text-[10px] font-bold">${escTri(tri.surfaceCondition)}</span>`);
+      if (tri.landmark) chips.push(`<span class="px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 text-[10px] font-bold">Landmark: ${escTri(tri.landmark)}</span>`);
+      if (chips.length > 0) {
+        triEl.innerHTML = chips.join('');
+        triEl.classList.remove('hidden');
+      } else {
+        triEl.innerHTML = '';
+        triEl.classList.add('hidden');
+      }
+    }
   }
   window.__civicActiveReportId = id;
   syncAuthorityDetailState(id);
@@ -1338,13 +1359,19 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild, preserveRe
       ? 'text-emerald-800 bg-emerald-100'
       : (r.review?.authorityStatus === 'not_completed' ? 'text-amber-800 bg-amber-100' : 'text-emerald-700 bg-emerald-100');
 
+    const triObj = (window.civicDb && typeof window.civicDb.extractSiteTriage === 'function')
+      ? window.civicDb.extractSiteTriage(r)
+      : (r.site_triage || {});
+    const cleanDescTxt = String(r.description || 'Submitted via CivicSafe Citizen Portal').replace(/\s*\[Triage:[^\]]+\]/gi, '').trim();
+
     window.__authorityDynamicReportsMap[repRef] = {
       report: r,
+      triage: triObj,
       title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
       meta: `City: ${city} • Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}`,
       urgency: (r.severity ? String(r.severity).toUpperCase() : 'HIGH') + ' Priority',
       score: r.ai_note || 'Admin Approved',
-      desc: `"${r.description || 'Submitted via CivicSafe Citizen Portal'}"`,
+      desc: `"${cleanDescTxt || 'Submitted via CivicSafe Citizen Portal'}"`,
       loc: r.address || city || 'Location attached',
       adminNote: r.review?.adminThought || 'Approved by Admin for authority action',
       authorityName: authName,

@@ -439,6 +439,42 @@ function extractRemoteReportExtras(r) {
   return meta || {};
 }
 
+function extractSiteTriage(report) {
+  if (!report || typeof report !== 'object') {
+    return { issueDuration: '', trafficImpact: '', roadType: '', surfaceCondition: '', landmark: '' };
+  }
+  const extras = extractRemoteReportExtras(report);
+  const direct = (report.site_triage && typeof report.site_triage === 'object')
+    ? report.site_triage
+    : ((extras.site_triage && typeof extras.site_triage === 'object') ? extras.site_triage : {});
+
+  const out = {
+    issueDuration: String(direct.issueDuration || '').trim(),
+    trafficImpact: String(direct.trafficImpact || '').trim(),
+    roadType: String(direct.roadType || '').trim(),
+    surfaceCondition: String(direct.surfaceCondition || '').trim(),
+    landmark: String(direct.landmark || '').trim()
+  };
+
+  const desc = String(report.description || '');
+  const m = desc.match(/\[Triage:\s*([^\]]+)\]/i);
+  if (m && m[1]) {
+    m[1].split('|').forEach(seg => {
+      const idx = seg.indexOf(':');
+      if (idx === -1) return;
+      const k = seg.slice(0, idx).trim().toLowerCase();
+      const v = seg.slice(idx + 1).trim();
+      if (!v) return;
+      if (k === 'duration' && !out.issueDuration) out.issueDuration = v;
+      if (k === 'impact' && !out.trafficImpact) out.trafficImpact = v;
+      if (k === 'road' && !out.roadType) out.roadType = v;
+      if (k === 'surface' && !out.surfaceCondition) out.surfaceCondition = v;
+      if (k === 'landmark' && !out.landmark) out.landmark = v;
+    });
+  }
+  return out;
+}
+
 function getReportReviewState(reportIdOrRef, fallbackStatus, remoteReport) {
   const map = readReviewsMap();
   const key = (reportIdOrRef || '').toString().trim();
@@ -507,7 +543,14 @@ function saveLocalReportRecord(report) {
  * Submit a new road damage report
  */
 async function submitReport(opts = {}) {
-  const { category, description, photoFile, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList } = opts || {};
+  const { category, description, photoFile, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList, siteTriage } = opts || {};
+  const cleanTriage = {
+    issueDuration: String(siteTriage?.issueDuration || '').trim(),
+    trafficImpact: String(siteTriage?.trafficImpact || '').trim(),
+    roadType: String(siteTriage?.roadType || '').trim(),
+    surfaceCondition: String(siteTriage?.surfaceCondition || '').trim(),
+    landmark: String(siteTriage?.landmark || '').trim()
+  };
   const activeLang = getDbActiveLanguage();
   const cleanAddress = sanitizeStringSingleLanguage(address || '', activeLang);
   const cleanPassedCity = sanitizeStringSingleLanguage(cityName || '', activeLang);
@@ -539,7 +582,14 @@ async function submitReport(opts = {}) {
     } catch {}
   }
 
-  const baseMetaSummary = `[Location: ${cleanAddress || finalCity || 'Verified Location'}${finalCity ? ' | City: ' + finalCity : ''}] [Reporter: ${reporterName}${reporterEmail ? ' / ' + reporterEmail : ''}${reporterPhone ? ' / ' + reporterPhone : ''}]`;
+  const triageParts = [];
+  if (cleanTriage.issueDuration) triageParts.push(`Duration: ${cleanTriage.issueDuration}`);
+  if (cleanTriage.trafficImpact) triageParts.push(`Impact: ${cleanTriage.trafficImpact}`);
+  if (cleanTriage.roadType) triageParts.push(`Road: ${cleanTriage.roadType}`);
+  if (cleanTriage.surfaceCondition) triageParts.push(`Surface: ${cleanTriage.surfaceCondition}`);
+  if (cleanTriage.landmark) triageParts.push(`Landmark: ${cleanTriage.landmark}`);
+  const triageBracket = triageParts.length > 0 ? ` [Triage: ${triageParts.join(' | ')}]` : '';
+  const baseMetaSummary = `[Location: ${cleanAddress || finalCity || 'Verified Location'}${finalCity ? ' | City: ' + finalCity : ''}] [Reporter: ${reporterName}${reporterEmail ? ' / ' + reporterEmail : ''}${reporterPhone ? ' / ' + reporterPhone : ''}]${triageBracket}`;
   const cleanDescription = sanitizeStringSingleLanguage(String(description || '').trim(), activeLang);
 
   const payload = {
@@ -547,7 +597,7 @@ async function submitReport(opts = {}) {
     road_id: null,
     report_ref: reportRef,
     category: category || 'Pothole',
-    description: session ? (cleanDescription || `${category || 'Road Issue'} reported`) : `${cleanDescription || (category || 'Road Issue') + ' reported'} — ${baseMetaSummary}`,
+    description: session ? ((cleanDescription || `${category || 'Road Issue'} reported`) + triageBracket) : `${cleanDescription || (category || 'Road Issue') + ' reported'} — ${baseMetaSummary}`,
     photo_url: photoUrl,
     latitude: latitude || null,
     longitude: longitude || null,
@@ -609,6 +659,7 @@ async function submitReport(opts = {}) {
       submitted_ward: activeProf?.ward || '',
       submitted_user_id: activeProf?.id || activeProf?.email || activeProf?.phone || '',
       problems_list: Array.isArray(problemsList) ? problemsList : [],
+      site_triage: cleanTriage,
       cloud_synced: false,
       sync_error: window.__lastReportCloudErr
     });
@@ -1633,12 +1684,19 @@ function computeRealisticReportMetrics(report, allReports = []) {
     penalty += (problems.length - 1) * 5;
   }
 
-  // AI description urgency signal adjustment (severity & hazard cues in reporter text)
+  // AI description & structured site triage urgency signal adjustment
   const descLower = String(report.description || '').toLowerCase();
+  const triageData = extractSiteTriage(report);
   const urgentCueMatches = (descLower.match(/\b(deep|severe|huge|accident|flood|collapse|critical|urgent|broken|dangerous|blocked|sinkhole)\b/g) || []).length;
   if (urgentCueMatches > 0) {
     penalty += Math.min(10, urgentCueMatches * 3);
   }
+  if (/blocking lane|accident risk/i.test(triageData.trafficImpact)) penalty += 8;
+  else if (/near school|hospital/i.test(triageData.trafficImpact)) penalty += 6;
+  else if (/two-wheeler|pedestrian/i.test(triageData.trafficImpact)) penalty += 4;
+  if (/more than 1 week|recurring|chronic/i.test(triageData.issueDuration)) penalty += 5;
+  if (/highway/i.test(triageData.roadType)) penalty += 3;
+  if (/rainwater|flooding/i.test(triageData.surfaceCondition)) penalty += 3;
 
   // Repeat-incident pressure on same city/corridor
   const cityKey = String(report.city_name || report.routed_city_key || '').toLowerCase();
@@ -1816,6 +1874,7 @@ window.civicDb = {
   retryReportCloudSync,
   doesReportBelongToUser,
   getUserScopedReports,
+  extractSiteTriage,
   normalizeReportForActiveLanguage,
   sanitizeStringSingleLanguage
 };
