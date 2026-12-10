@@ -547,7 +547,7 @@
 <div class="flex flex-col sm:flex-row gap-3">
 <div class="relative flex-1">
 <span class="material-symbols-outlined absolute left-3.5 top-3 text-primary text-[20px]">search</span>
-<input class="w-full pl-10 pr-24 py-2.5 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" id="location-input" autocomplete="off" placeholder="Search area, street, or city (e.g., Gandhipuram, RS Puram, Anna Nagar, Erode)..." type="text" value="" oninput="queueAreaSearch(this.value)" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchAreaOptions(this.value, true); }"/>
+<input class="w-full pl-10 pr-24 py-2.5 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" id="location-input" autocomplete="off" placeholder="Search area, street, or city (e.g., Gandhipuram, RS Puram, Anna Nagar, Erode)..." type="text" value="" oninput="queueAreaSearch(this.value); updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchAreaOptions(this.value, true); }"/>
 <!-- Search Action Button inside Input -->
 <div class="absolute right-2 top-1.5 flex items-center gap-1">
   <button type="button" onclick="searchAreaOptions(document.getElementById('location-input').value, true)" class="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer" title="Search matching area options">
@@ -755,71 +755,76 @@
 </section>
 
 <!-- STEP 4: REPORT DETAILS SUMMARY / REVIEW -->
-<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm">
+<section class="bg-surface-container-lowest rounded-xl p-5 sm:p-7 shadow-sm border border-slate-100" id="step-4-section">
 <div class="flex items-start justify-between gap-4 mb-5">
 <div>
 <div class="flex items-center gap-2">
 <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">4</span>
 <h2 class="font-headline-sm text-headline-sm text-on-surface">Report Summary</h2>
 </div>
-<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Review the assembled incident dossier before final submission</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8" id="summary-subtitle">Live incident dossier &mdash; updates automatically as you complete each option</p>
 </div>
-<span class="font-label-sm text-label-sm text-secondary bg-secondary-container/40 px-2.5 py-1 rounded-full uppercase tracking-wider">Ready</span>
+<span id="summary-status-badge" class="font-label-sm text-label-sm text-amber-800 bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">Draft &bull; 0/4 Compulsory</span>
 </div>
 <div class="pl-0 sm:pl-8">
 <div class="bg-surface-container-low rounded-xl p-5 shadow-sm space-y-4">
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-outline-variant/30">
 <!-- Summary Item 1 -->
 <div>
 <span class="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Problem Classification</span>
-<div class="inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed rounded-lg text-on-primary-fixed font-label-md text-label-md">
-<span class="material-symbols-outlined text-[16px]">warning</span>
-<span id="summary-problem-type">Not selected yet</span>
+<div class="flex flex-wrap items-center gap-2">
+  <div id="summary-problem-pill" class="inline-flex items-center gap-2 px-3 py-1 bg-slate-200/70 rounded-lg text-slate-700 font-label-md text-label-md">
+    <span class="material-symbols-outlined text-[16px]" id="summary-problem-icon">warning</span>
+    <span id="summary-problem-type">Not selected yet</span>
+  </div>
+  <span id="summary-priority-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 uppercase tracking-wider">PENDING</span>
 </div>
 </div>
 <!-- Summary Item 2 -->
 <div>
-<span class="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1">Timestamp</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider mb-1" id="summary-timestamp-label">Date &amp; Time (Live)</span>
 <div class="font-body-md text-body-md text-on-surface flex items-center gap-1.5">
-<span class="material-symbols-outlined text-[16px] text-on-surface-variant">schedule</span>
-<span id="summary-timestamp">Generated on submit</span>
+<span class="material-symbols-outlined text-[16px] text-primary" id="summary-timestamp-icon">schedule</span>
+<span id="summary-timestamp" class="font-medium">Updating live...</span>
 </div>
+<span class="text-[11px] text-slate-500 mt-0.5 block" id="summary-meta-line">Compulsory completed: 0/4 &bull; Updates automatically on every selection</span>
 </div>
 </div>
 <!-- Summary Item 3: Attachments Breakdown -->
-<div class="pt-4 space-y-2">
+<div class="pt-1 space-y-2">
 <span class="font-label-sm text-label-sm text-on-surface-variant block uppercase tracking-wider">Evidence Dossier</span>
 <div class="flex flex-wrap items-center gap-3">
 <!-- Photo Snippet Badge -->
-<div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm" id="summary-photo-badge">
+<div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/80" id="summary-photo-badge">
 <div class="w-6 h-6 rounded bg-surface-container flex items-center justify-center text-primary">
 <span class="material-symbols-outlined text-[14px]">photo_camera</span>
 </div>
 <span class="font-label-sm text-label-sm text-on-surface-variant" id="summary-photo-text">No photo attached</span>
 </div>
 <!-- Voice Note Snippet Badge -->
-<div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm" id="summary-voice-badge">
+<div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/80" id="summary-voice-badge">
 <div class="w-6 h-6 rounded bg-surface-container flex items-center justify-center text-primary">
 <span class="material-symbols-outlined text-[14px]">graphic_eq</span>
 </div>
 <span class="font-label-sm text-label-sm text-on-surface-variant" id="summary-voice-text">No voice note</span>
 </div>
 <!-- Written Description Snippet Badge -->
-<div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm">
+<div class="flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/80" id="summary-desc-badge">
 <div class="w-6 h-6 rounded bg-surface-container flex items-center justify-center text-primary">
 <span class="material-symbols-outlined text-[14px]">notes</span>
 </div>
-<span class="font-label-sm text-label-sm text-on-surface-variant truncate max-w-xs" id="summary-desc-snippet">No written description</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate max-w-xs" id="summary-desc-snippet">Required: Write description (min 5 chars)</span>
 </div>
 </div>
 </div>
 <!-- Summary Item 4: Location -->
-<div class="pt-3 flex items-start gap-2">
+<div class="pt-3 border-t border-outline-variant/30 flex items-start gap-2">
 <span class="material-symbols-outlined text-[18px] text-secondary mt-0.5">place</span>
-<div>
+<div class="min-w-0 flex-1">
 <span class="font-label-sm text-label-sm text-on-surface-variant block">Assigned Geographic Dispatch</span>
 <span class="font-body-md text-body-md text-on-surface font-medium block" id="summary-location">No area verified yet &mdash; complete Step 3 above</span>
-<span class="text-xs text-slate-600 mt-1 block" id="summary-site-context">Site Triage: Complete the 2 compulsory quick questions above</span>
+<span class="text-[11px] font-mono text-slate-500 mt-0.5 hidden" id="summary-gps-coords"></span>
+<span class="text-xs text-slate-600 mt-1 block" id="summary-site-context">Site Triage: Complete the compulsory Safety, Road Type &amp; Landmark questions above</span>
 <span class="text-xs font-bold text-amber-700 mt-0.5 inline-block" id="summary-routed-authority">City Authority Match: Waiting for verified area</span>
 </div>
 </div>
@@ -830,13 +835,23 @@
     <div class="flex items-center justify-between gap-2">
       <span class="font-label-md text-label-md text-on-surface flex items-center gap-1.5">
         <span class="material-symbols-outlined text-[18px] text-primary">visibility</span>
-        <span>Citizen Status View (Read-Only)</span>
+        <span>Citizen Status &amp; Next Checks</span>
       </span>
-      <span id="user-review-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Pending Admin Review</span>
+      <span id="user-review-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Drafting (0/4 Compulsory)</span>
     </div>
     <p class="text-xs text-slate-600 leading-relaxed" id="user-review-thought">
-      <strong>Admin's Thought:</strong> Awaiting Admin screening to verify authenticity. Once approved by Admin, this report is sent to Authorities for verification.
+      Complete all compulsory fields above, then click <strong>Submit Report</strong> to send this dossier to <strong>Admin Screening</strong>, <strong>AI Road Analysis</strong>, <strong>Road DNA Diagnostics</strong>, and <strong>Local Authority Verification</strong>.
     </p>
+    <div id="summary-post-submit-actions" class="hidden flex-wrap items-center gap-2 pt-1">
+      <a id="summary-ai-link" href="ai-analysis.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-[11px] font-bold transition-colors">
+        <span class="material-symbols-outlined text-[14px]">psychology</span>
+        <span>Open AI Analysis</span>
+      </a>
+      <a id="summary-dna-link" href="road-dna.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold transition-colors">
+        <span class="material-symbols-outlined text-[14px]">fingerprint</span>
+        <span>Open Road DNA</span>
+      </a>
+    </div>
     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
       <span class="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
         <span class="material-symbols-outlined text-[14px] text-slate-400">lock</span>
@@ -949,20 +964,9 @@
   // Character counter for description textarea
   function updateCharCount(textarea) {
     const counter = document.getElementById('char-counter');
-    const snippet = document.getElementById('summary-desc-snippet');
     const val = textarea.value.trim();
     if (counter) counter.textContent = textarea.value.length + '/500';
-    if (snippet) {
-      if (val.length > 0) {
-        snippet.textContent = '"' + val.substring(0, 36) + (val.length > 36 ? '...' : '') + '"';
-        snippet.classList.remove('text-on-surface-variant');
-        snippet.classList.add('text-on-surface');
-      } else {
-        snippet.textContent = 'No written description';
-        snippet.classList.remove('text-on-surface');
-        snippet.classList.add('text-on-surface-variant');
-      }
-    }
+    if (typeof syncReportSummary === 'function') syncReportSummary();
   }
 
   // --- Image Upload Handling ---
@@ -994,10 +998,11 @@
         badge.className = 'font-label-sm text-label-sm text-secondary bg-secondary-container/40 px-2 py-0.5 rounded';
       }
       if (summaryPhoto) {
-        summaryPhoto.textContent = file.name.length > 20 ? file.name.substring(0, 18) + '...' : file.name;
+        summaryPhoto.textContent = file.name.length > 22 ? file.name.substring(0, 19) + '...' : file.name;
         summaryPhoto.classList.remove('text-on-surface-variant');
-        summaryPhoto.classList.add('text-on-surface', 'font-medium');
+        summaryPhoto.classList.add('text-emerald-800', 'font-semibold');
       }
+      if (typeof syncReportSummary === 'function') syncReportSummary();
     };
     reader.readAsDataURL(file);
   }
@@ -1028,9 +1033,10 @@
     }
     if (summaryPhoto) {
       summaryPhoto.textContent = 'No photo attached';
-      summaryPhoto.classList.remove('text-on-surface', 'font-medium');
+      summaryPhoto.classList.remove('text-on-surface', 'text-emerald-800', 'font-medium', 'font-semibold');
       summaryPhoto.classList.add('text-on-surface-variant');
     }
+    if (typeof syncReportSummary === 'function') syncReportSummary();
   }
 
   // Drag and Drop Support for Image Box
@@ -1229,10 +1235,12 @@
           badge.className = 'font-label-sm text-label-sm text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded font-semibold';
         }
         if (summaryVoice) {
-          summaryVoice.textContent = `Voice Note (${timeStr}) • Recorded`;
+          const vt = (window.__recordedVoiceTranscript || '').trim();
+          summaryVoice.textContent = `Voice Note (${timeStr})${vt ? ' + Transcript' : ' • Recorded'}`;
           summaryVoice.classList.remove('text-on-surface-variant');
-          summaryVoice.classList.add('text-on-surface', 'font-medium');
+          summaryVoice.classList.add('text-indigo-800', 'font-semibold');
         }
+        if (typeof syncReportSummary === 'function') syncReportSummary();
 
         if (waveform) {
           const heights = [4, 7, 10, 6, 11, 8, 12, 9, 11, 7, 5, 8, 4, 3, 5, 8, 6];
@@ -1372,9 +1380,10 @@
     }
     if (summaryVoice) {
       summaryVoice.textContent = 'No voice note';
-      summaryVoice.classList.remove('text-on-surface', 'font-medium');
+      summaryVoice.classList.remove('text-on-surface', 'text-indigo-800', 'font-medium', 'font-semibold');
       summaryVoice.classList.add('text-on-surface-variant');
     }
+    if (typeof syncReportSummary === 'function') syncReportSummary();
   }
 
   // --- Real Google Maps Tiles & Interface for Sathyamangalam ---
@@ -1902,6 +1911,7 @@
         ? `${cityText} — ${addressText}`
         : addressText;
     }
+    if (typeof syncReportSummary === 'function') syncReportSummary();
     return routed;
   }
 
@@ -1944,6 +1954,7 @@
         badge.className = 'text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
       }
     }
+    if (typeof syncReportSummary === 'function') syncReportSummary();
     const lmPill = document.getElementById('landmark-selected-pill');
     if (lmPill) {
       if (landmarkOk) {
@@ -2009,6 +2020,259 @@
     updateReportStepChecklist();
   }
 
+  function formatSummaryDateTime(dateInput, includeSeconds) {
+    const d = dateInput ? new Date(dateInput) : new Date();
+    if (isNaN(d.getTime())) return String(dateInput || '');
+    const datePart = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const timePart = d.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: includeSeconds ? '2-digit' : undefined,
+      hour12: true
+    });
+    return `${datePart} • ${timePart}`;
+  }
+
+  function computeSummaryPriorityLabel(problemsRaw, siteTriage) {
+    const probs = (problemsRaw || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (!probs.length) return { label: 'PENDING', cls: 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 uppercase tracking-wider' };
+    const severityMap = {
+      'Pothole': 'high',
+      'Road Crack': 'medium',
+      'Waterlogging': 'high',
+      'Damaged Road': 'high',
+      'Faded Lane Marking': 'low',
+      'Missing / Damaged Sign': 'medium',
+      'Poor Street Lighting': 'medium',
+      'Traffic Problem': 'high',
+      'Other Road Hazard': 'low'
+    };
+    const rank = { high: 3, medium: 2, low: 1 };
+    let maxLvl = 'low';
+    probs.forEach(p => {
+      const l = severityMap[p] || 'medium';
+      if (rank[l] > rank[maxLvl]) maxLvl = l;
+    });
+    if (/blocking lane|accident risk|near school|hospital|night visibility|skid risk/i.test(siteTriage.trafficImpact || '') ||
+        /more than 1 week|over 1 month|recurring|chronic/i.test(siteTriage.issueDuration || '') ||
+        /school|hospital/i.test(siteTriage.roadType || '')) {
+      if (maxLvl === 'medium' || maxLvl === 'low') maxLvl = 'high';
+    }
+    if (maxLvl === 'high') return { label: 'HIGH PRIORITY', cls: 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 uppercase tracking-wider' };
+    if (maxLvl === 'medium') return { label: 'MEDIUM PRIORITY', cls: 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 uppercase tracking-wider' };
+    return { label: 'LOW PRIORITY', cls: 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 uppercase tracking-wider' };
+  }
+
+  function syncReportSummary() {
+    const problemsRaw = document.getElementById('problem-type-value')?.value?.trim() || '';
+    const probs = problemsRaw ? problemsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const probOk = probs.length >= 1 && probs.length <= 3;
+
+    const descVal = document.getElementById('problem-desc')?.value?.trim() || '';
+    const descOk = descVal.length >= 5;
+
+    const cityVal = document.getElementById('city-place-input')?.value?.trim() || '';
+    const locVal = document.getElementById('location-input')?.value?.trim() || '';
+    const locOk = !!window.__locationVerified || (locVal.length >= 3 && cityVal.length >= 2);
+
+    const t = getSiteTriageValues();
+    const landmarkOk = t.landmark.length >= 3;
+    const triageOk = !!(t.issueDuration && t.trafficImpact && t.roadType && landmarkOk);
+
+    const compulsoryCount = (probOk ? 1 : 0) + (descOk ? 1 : 0) + (locOk ? 1 : 0) + (triageOk ? 1 : 0);
+    const allReady = compulsoryCount === 4;
+
+    const activeRef = localStorage.getItem('civic_active_report_ref') || '';
+    const submittedMeta = window.__submittedSummaryMeta && (!activeRef || String(window.__submittedSummaryMeta.ref || '').toUpperCase() === activeRef.toUpperCase())
+      ? window.__submittedSummaryMeta
+      : null;
+
+    // 1. Problem classification + priority
+    const probPill = document.getElementById('summary-problem-pill');
+    const probText = document.getElementById('summary-problem-type');
+    const prioPill = document.getElementById('summary-priority-pill');
+    if (probText) probText.textContent = probOk ? probs.join(', ') : 'Not selected yet';
+    if (probPill) {
+      probPill.className = probOk
+        ? 'inline-flex items-center gap-2 px-3 py-1 bg-primary-fixed rounded-lg text-on-primary-fixed font-label-md text-label-md'
+        : 'inline-flex items-center gap-2 px-3 py-1 bg-slate-200/70 rounded-lg text-slate-700 font-label-md text-label-md';
+    }
+    const prio = computeSummaryPriorityLabel(problemsRaw, t);
+    if (prioPill) {
+      prioPill.textContent = prio.label;
+      prioPill.className = prio.cls;
+    }
+
+    // 2. Date & Time + live reporter/progress metadata
+    const tsLabel = document.getElementById('summary-timestamp-label');
+    const tsEl = document.getElementById('summary-timestamp');
+    const tsIcon = document.getElementById('summary-timestamp-icon');
+    const metaEl = document.getElementById('summary-meta-line');
+    const reporterTag = window.__activeSummaryReporterLabel ? `Reporter: ${window.__activeSummaryReporterLabel} • ` : '';
+    if (submittedMeta) {
+      if (tsLabel) tsLabel.textContent = 'Submitted Date & Time';
+      if (tsEl) tsEl.textContent = `${formatSummaryDateTime(submittedMeta.submittedAt, true)} • Ticket #${submittedMeta.ref}`;
+      if (tsIcon) { tsIcon.textContent = 'event_available'; tsIcon.className = 'material-symbols-outlined text-[16px] text-emerald-600'; }
+      if (metaEl) metaEl.textContent = `${reporterTag}Forwarded for Admin Screening, AI Analysis & Authority Check`;
+    } else {
+      if (tsLabel) tsLabel.textContent = 'Date & Time (Live)';
+      if (tsEl) tsEl.textContent = `${formatSummaryDateTime(new Date(), true)}`;
+      if (tsIcon) { tsIcon.textContent = 'schedule'; tsIcon.className = 'material-symbols-outlined text-[16px] text-primary'; }
+      if (metaEl) {
+        metaEl.textContent = allReady
+          ? `${reporterTag}All 4 compulsory sections completed • Ready to submit`
+          : `${reporterTag}Compulsory completed: ${compulsoryCount}/4 • Updates live as you edit`;
+      }
+    }
+
+    // 3. Evidence Dossier styling & snippet
+    const photoInput = document.getElementById('report-photo-input');
+    const hasPhoto = !!(photoInput && photoInput.files && photoInput.files[0]);
+    const photoBadge = document.getElementById('summary-photo-badge');
+    if (photoBadge) {
+      photoBadge.className = hasPhoto
+        ? 'flex items-center gap-2 bg-emerald-50/70 px-3 py-1.5 rounded-lg shadow-sm border border-emerald-200'
+        : 'flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/80';
+    }
+
+    const hasVoice = !!(recordedAudioBlob || window.__latestRecordedVoiceDataUrl);
+    const voiceBadge = document.getElementById('summary-voice-badge');
+    if (voiceBadge) {
+      voiceBadge.className = hasVoice
+        ? 'flex items-center gap-2 bg-indigo-50/70 px-3 py-1.5 rounded-lg shadow-sm border border-indigo-200'
+        : 'flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/80';
+    }
+
+    const descBadge = document.getElementById('summary-desc-badge');
+    const descSnippet = document.getElementById('summary-desc-snippet');
+    if (descSnippet) {
+      if (descVal.length > 0) {
+        descSnippet.textContent = `"${descVal.substring(0, 36)}${descVal.length > 36 ? '...' : ''}" (${descVal.length}/500)`;
+        descSnippet.className = descOk
+          ? 'font-label-sm text-label-sm text-emerald-800 font-semibold truncate max-w-xs'
+          : 'font-label-sm text-label-sm text-amber-800 font-medium truncate max-w-xs';
+      } else {
+        descSnippet.textContent = 'Required: Write description (min 5 chars)';
+        descSnippet.className = 'font-label-sm text-label-sm text-on-surface-variant truncate max-w-xs';
+      }
+    }
+    if (descBadge) {
+      descBadge.className = descOk
+        ? 'flex items-center gap-2 bg-emerald-50/70 px-3 py-1.5 rounded-lg shadow-sm border border-emerald-200'
+        : 'flex items-center gap-2 bg-surface-container-lowest px-3 py-1.5 rounded-lg shadow-sm border border-slate-200/80';
+    }
+
+    // 4. Location, GPS coordinates & Compulsory Triage Context
+    const locEl = document.getElementById('summary-location');
+    const gpsEl = document.getElementById('summary-gps-coords');
+    const missingTriage = [];
+    if (!t.issueDuration) missingTriage.push('Duration');
+    if (!t.trafficImpact) missingTriage.push('Traffic Impact');
+    if (!t.roadType) missingTriage.push('Road Type');
+    if (!landmarkOk) missingTriage.push('Landmark');
+
+    if (locEl && !locVal && !cityVal) {
+      locEl.textContent = 'No area verified yet — complete Step 3 above';
+    } else if (locEl) {
+      locEl.textContent = locVal && cityVal && !locVal.toLowerCase().includes(cityVal.toLowerCase())
+        ? `${cityVal} — ${locVal}`
+        : (locVal || cityVal);
+    }
+    if (gpsEl) {
+      if (window.__verifiedCoords && (window.__locationVerified || locVal || cityVal)) {
+        gpsEl.textContent = `Verified GPS: ${Number(window.__verifiedCoords.lat).toFixed(4)}° N, ${Number(window.__verifiedCoords.lng).toFixed(4)}° E`;
+        gpsEl.classList.remove('hidden');
+      } else {
+        gpsEl.classList.add('hidden');
+      }
+    }
+
+    const triageSummaryEl = document.getElementById('summary-site-context');
+    if (triageSummaryEl) {
+      const doneParts = [];
+      if (t.issueDuration) doneParts.push(`Duration: ${t.issueDuration}`);
+      if (t.trafficImpact) doneParts.push(`Impact: ${t.trafficImpact}`);
+      if (t.roadType) doneParts.push(`Road: ${t.roadType}`);
+      if (landmarkOk) doneParts.push(`Landmark: ${t.landmark}`);
+      if (allReady || triageOk) {
+        triageSummaryEl.textContent = `Site Triage (4/4 ✓): ${doneParts.join(' • ')}`;
+        triageSummaryEl.className = 'text-xs font-semibold text-emerald-700 mt-1 block';
+      } else if (doneParts.length > 0) {
+        triageSummaryEl.textContent = `Site Triage: ${doneParts.join(' • ')} (Missing: ${missingTriage.join(', ')})`;
+        triageSummaryEl.className = 'text-xs text-amber-800 font-medium mt-1 block';
+      } else {
+        triageSummaryEl.textContent = `Site Triage: Required — select ${missingTriage.join(', ')}`;
+        triageSummaryEl.className = 'text-xs text-slate-600 mt-1 block';
+      }
+    }
+
+    // 5. Top Status Badge & Post-Submit Pipeline Preview
+    const statusBadge = document.getElementById('summary-status-badge');
+    const subtitleEl = document.getElementById('summary-subtitle');
+    const revState = activeRef && window.civicDb && typeof window.civicDb.getReportReviewState === 'function'
+      ? window.civicDb.getReportReviewState(activeRef, 'submitted')
+      : null;
+
+    if (statusBadge) {
+      if (activeRef && revState) {
+        if (revState.adminStatus === 'approved') {
+          statusBadge.textContent = 'Approved • Sent to Authority ✓';
+          statusBadge.className = 'font-label-sm text-label-sm text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+        } else if (revState.adminStatus === 'rejected') {
+          statusBadge.textContent = 'Rejected by Admin';
+          statusBadge.className = 'font-label-sm text-label-sm text-rose-800 bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+        } else {
+          statusBadge.textContent = 'Submitted • Sent for Checks';
+          statusBadge.className = 'font-label-sm text-label-sm text-blue-800 bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+        }
+      } else if (allReady) {
+        statusBadge.textContent = 'Ready to Submit (4/4) ✓';
+        statusBadge.className = 'font-label-sm text-label-sm text-emerald-800 bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      } else {
+        statusBadge.textContent = `Draft • ${compulsoryCount}/4 Compulsory`;
+        statusBadge.className = 'font-label-sm text-label-sm text-amber-800 bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0';
+      }
+    }
+
+    if (subtitleEl) {
+      if (activeRef) {
+        subtitleEl.textContent = `Submitted dossier #${activeRef} — synced live with Admin Screening, AI Analysis & Authority checks`;
+      } else if (allReady) {
+        subtitleEl.textContent = 'All compulsory fields verified — click Submit Report below to send for checking';
+      } else {
+        subtitleEl.textContent = 'Live incident dossier — updates automatically as you complete each option';
+      }
+    }
+
+    if (!activeRef) {
+      const reviewBadge = document.getElementById('user-review-badge');
+      const reviewThought = document.getElementById('user-review-thought');
+      const postActions = document.getElementById('summary-post-submit-actions');
+      if (postActions) {
+        postActions.classList.add('hidden');
+        postActions.classList.remove('flex');
+      }
+      if (reviewBadge) {
+        reviewBadge.textContent = allReady ? 'Ready to Send for Checking' : `Drafting (${compulsoryCount}/4 Compulsory)`;
+        reviewBadge.className = allReady
+          ? 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200'
+          : 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+      }
+      if (reviewThought) {
+        if (allReady) {
+          reviewThought.innerHTML = 'All compulsory details are complete. Submitting sends this report to <strong>Admin Screening</strong>, <strong>AI Road Analysis</strong>, <strong>Road DNA Diagnostics</strong>, and <strong>Local Authority Verification</strong>.';
+        } else {
+          const pending = [];
+          if (!probOk) pending.push('Problem Type(s)');
+          if (!descOk) pending.push('Description');
+          if (!locOk) pending.push('Verified Area & City');
+          if (!triageOk) pending.push('Safety, Road Type & Landmark');
+          reviewThought.innerHTML = `Remaining compulsory checks: <strong>${pending.join(', ')}</strong>. Once completed and submitted, this report automatically proceeds for Admin, AI & Authority checks.`;
+        }
+      }
+    }
+  }
+
   function updateReportStepChecklist() {
     const problemsRaw = document.getElementById('problem-type-value')?.value?.trim() || '';
     const probCount = problemsRaw ? problemsRaw.split(',').map(s => s.trim()).filter(Boolean).length : 0;
@@ -2040,6 +2304,7 @@
       const errBox = document.getElementById('submit-validation-error');
       if (errBox) errBox.classList.add('hidden');
     }
+    syncReportSummary();
     return { probOk: probCount >= 1 && probCount <= 3, descOk, locOk, safetyOk, roadTypeOk, landmarkOk, triageOk };
   }
 
@@ -2047,6 +2312,8 @@
     initSathyamangalamMap();
     try {
       const s = typeof getSession === 'function' ? await getSession() : null;
+      const p = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+      window.__activeSummaryReporterLabel = p?.full_name || s?.user?.user_metadata?.full_name || p?.email || s?.user?.email || '';
       const warn = document.getElementById('report-cloud-sync-warning');
       if (warn) {
         if (!s) warn.classList.remove('hidden');
@@ -2056,7 +2323,14 @@
     setTimeout(() => {
       updateCityAuthorityMatch();
       updateReportStepChecklist();
+      syncReportSummary();
     }, 80);
+    setInterval(() => {
+      if (!window.__submittedSummaryMeta && !localStorage.getItem('civic_active_report_ref')) {
+        const tsEl = document.getElementById('summary-timestamp');
+        if (tsEl) tsEl.textContent = formatSummaryDateTime(new Date(), true);
+      }
+    }, 1000);
   });
 
   // Real audio playback synced with #voice-audio-player
@@ -2361,6 +2635,11 @@
     }
 
     const repRef = savedReport.report_ref || savedReport.id;
+    window.__submittedSummaryMeta = {
+      ref: repRef,
+      id: savedReport.id,
+      submittedAt: savedReport.created_at || new Date().toISOString()
+    };
     try {
       sessionStorage.setItem('latestReportId', savedReport.id);
       sessionStorage.setItem('latestReportRef', repRef);
@@ -2369,9 +2648,11 @@
     } catch (e) {}
 
     await syncSubmitButtonWithAdminState();
+    if (typeof syncReportSummary === 'function') syncReportSummary();
   }
 
   function startFreshReportSubmission() {
+    window.__submittedSummaryMeta = null;
     try {
       localStorage.removeItem('civic_active_report_ref');
       localStorage.removeItem('civic_latest_report_ref');
@@ -2381,6 +2662,7 @@
     const banner = document.getElementById('processing-banner');
     if (banner) banner.classList.add('hidden');
     if (typeof window.__resetProblemSelection === 'function') window.__resetProblemSelection();
+    if (typeof resetImageUpload === 'function') resetImageUpload();
     const descEl = document.getElementById('problem-desc');
     if (descEl) { descEl.value = ''; updateCharCount(descEl); }
     const locEl = document.getElementById('location-input');
@@ -2441,8 +2723,23 @@
         }
       }
     }
-    const previewRef = activeRef || localStorage.getItem('civic_latest_report_ref') || sessionStorage.getItem('latestReportRef') || '';
+    const previewRef = activeRef || '';
+    if (activeRef && !window.__submittedSummaryMeta) {
+      let knownDate = new Date().toISOString();
+      let knownId = sessionStorage.getItem('latestReportId') || activeRef;
+      try {
+        const locals = window.civicDb && typeof window.civicDb.readLocalReports === 'function' ? window.civicDb.readLocalReports() : [];
+        const match = locals.find(r => String(r.report_ref || r.id).toUpperCase() === activeRef.toUpperCase());
+        if (match) {
+          knownDate = match.created_at || knownDate;
+          knownId = match.id || knownId;
+        }
+      } catch {}
+      window.__submittedSummaryMeta = { ref: activeRef, id: knownId, submittedAt: knownDate };
+    }
+    if (!activeRef) window.__submittedSummaryMeta = null;
     await refreshUserAdminStatusPreview(previewRef, 'submitted');
+    if (typeof syncReportSummary === 'function') syncReportSummary();
 
     if (!activeRef || !window.civicDb || typeof window.civicDb.getReportReviewState !== 'function') {
       cta.disabled = false;
@@ -2620,11 +2917,21 @@
   async function refreshUserAdminStatusPreview(reportRefOrId, fallbackStatus) {
     const badge = document.getElementById('user-review-badge');
     const thoughtEl = document.getElementById('user-review-thought');
-    const targetRef = reportRefOrId || localStorage.getItem('civic_latest_report_ref') || sessionStorage.getItem('latestReportRef') || '';
+    const postActions = document.getElementById('summary-post-submit-actions');
+    const aiLink = document.getElementById('summary-ai-link');
+    const dnaLink = document.getElementById('summary-dna-link');
+    const targetRef = reportRefOrId || '';
     if (!badge || !thoughtEl) return;
 
     if (targetRef && window.civicDb && typeof window.civicDb.getReportReviewState === 'function') {
       const rev = window.civicDb.getReportReviewState(targetRef, fallbackStatus || 'submitted');
+      const repId = (window.__submittedSummaryMeta && window.__submittedSummaryMeta.id) || sessionStorage.getItem('latestReportId') || targetRef;
+      if (aiLink) aiLink.href = `ai-analysis.html?id=${encodeURIComponent(repId)}`;
+      if (dnaLink) dnaLink.href = `road-dna.html?id=${encodeURIComponent(repId)}`;
+      if (postActions) {
+        postActions.classList.remove('hidden');
+        postActions.classList.add('flex');
+      }
       if (rev.adminStatus === 'rejected') {
         badge.textContent = `Rejected by Admin (${targetRef})`;
         badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200';
@@ -2632,12 +2939,18 @@
       } else if (rev.adminStatus === 'approved') {
         badge.textContent = `Approved → Sent to Authorities (${targetRef})`;
         badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
-        thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> "${String(rev.adminThought || '').replace(/</g, '&lt;')}" <span class="block text-[11px] text-emerald-700 mt-1 font-semibold">Forwarded to ${String(rev.assignedAuthority || 'Municipal Authority').replace(/</g, '&lt;')} for verification.</span>`;
+        thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> "${String(rev.adminThought || '').replace(/</g, '&lt;')}" <span class="block text-[11px] text-emerald-700 mt-1 font-semibold">Forwarded to ${String(rev.assignedAuthority || 'Municipal Authority').replace(/</g, '&lt;')} &amp; further checks unlocked.</span>`;
       } else {
-        badge.textContent = `Pending Admin Review (${targetRef})`;
-        badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
-        thoughtEl.innerHTML = `<strong>Admin's Thought:</strong> ${String(rev.adminThought || '').replace(/</g, '&lt;')}`;
+        badge.textContent = `Sent for Checking (${targetRef})`;
+        badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+        thoughtEl.innerHTML = `<strong>Sent for Further Checking:</strong> ${String(rev.adminThought || 'Awaiting Admin screening before dispatching to Authorities.').replace(/</g, '&lt;')} <span class="block text-[11px] text-blue-700 mt-1 font-semibold">Queued for Admin Screening, AI Road Analysis &amp; Road DNA checks.</span>`;
       }
+    } else if (typeof syncReportSummary === 'function') {
+      if (postActions) {
+        postActions.classList.add('hidden');
+        postActions.classList.remove('flex');
+      }
+      syncReportSummary();
     }
   }
 
