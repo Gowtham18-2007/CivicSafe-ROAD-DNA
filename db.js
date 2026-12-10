@@ -1692,10 +1692,10 @@ function computeRealisticReportMetrics(report, allReports = []) {
     penalty += Math.min(10, urgentCueMatches * 3);
   }
   if (/blocking lane|accident risk/i.test(triageData.trafficImpact)) penalty += 8;
-  else if (/near school|hospital/i.test(triageData.trafficImpact)) penalty += 6;
-  else if (/two-wheeler|pedestrian/i.test(triageData.trafficImpact)) penalty += 4;
-  if (/more than 1 week|recurring|chronic/i.test(triageData.issueDuration)) penalty += 5;
-  if (/highway/i.test(triageData.roadType)) penalty += 3;
+  else if (/near school|hospital|night visibility/i.test(triageData.trafficImpact)) penalty += 6;
+  else if (/two-wheeler|pedestrian|skid risk|water splash/i.test(triageData.trafficImpact)) penalty += 4;
+  if (/over 1 month|more than 1 week|recurring|chronic/i.test(triageData.issueDuration)) penalty += 5;
+  if (/highway|school|hospital/i.test(triageData.roadType)) penalty += 3;
   if (/rainwater|flooding/i.test(triageData.surfaceCondition)) penalty += 3;
 
   // Repeat-incident pressure on same city/corridor

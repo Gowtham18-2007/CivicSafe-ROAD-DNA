@@ -688,6 +688,8 @@
         <button type="button" onclick="selectTriageOption('duration', 'Just noticed today', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Just noticed today</button>
         <button type="button" onclick="selectTriageOption('duration', '2–7 days', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">2–7 days</button>
         <button type="button" onclick="selectTriageOption('duration', 'More than 1 week', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">More than 1 week</button>
+        <button type="button" onclick="selectTriageOption('duration', 'Over 1 month', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Over 1 month</button>
+        <button type="button" onclick="selectTriageOption('duration', 'After recent rain', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">After recent rain</button>
         <button type="button" onclick="selectTriageOption('duration', 'Recurring / Chronic', this)" class="triage-duration-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Recurring / Chronic</button>
       </div>
     </div>
@@ -707,6 +709,8 @@
         <button type="button" onclick="selectTriageOption('impact', 'Vehicles slowing down', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Vehicles slowing down</button>
         <button type="button" onclick="selectTriageOption('impact', 'Two-wheeler / Pedestrian hazard', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Two-wheeler / Pedestrian</button>
         <button type="button" onclick="selectTriageOption('impact', 'Near School / Hospital', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Near School / Hospital</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Water splash / Skid risk', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Water splash / Skid risk</button>
+        <button type="button" onclick="selectTriageOption('impact', 'Night visibility danger', this)" class="triage-impact-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Night visibility danger</button>
       </div>
     </div>
   </div>
@@ -743,6 +747,8 @@
         <button type="button" onclick="selectTriageOption('roadtype', 'Main City Road', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Main City Road</button>
         <button type="button" onclick="selectTriageOption('roadtype', 'Residential Street', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Residential Street</button>
         <button type="button" onclick="selectTriageOption('roadtype', 'Bridge / Junction', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Bridge / Junction</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'Service / Market Road', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">Service / Market Road</button>
+        <button type="button" onclick="selectTriageOption('roadtype', 'School / Hospital Zone', this)" class="triage-roadtype-btn w-full text-left px-3 py-2 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:border-blue-400 hover:bg-blue-50/60 transition-all cursor-pointer shadow-2xs">School / Hospital Zone</button>
       </div>
     </div>
 
@@ -2177,7 +2183,7 @@
       const s = severityMap[cat] || 'medium';
       if ((sevOrder[s] || 1) > (sevOrder[severity] || 1)) severity = s;
     });
-    if (/blocking lane|accident risk|near school|hospital/i.test(siteTriage.trafficImpact) || /more than 1 week|recurring|chronic/i.test(siteTriage.issueDuration)) {
+    if (/blocking lane|accident risk|near school|hospital|night visibility|skid risk/i.test(siteTriage.trafficImpact) || /more than 1 week|over 1 month|recurring|chronic/i.test(siteTriage.issueDuration) || /school|hospital/i.test(siteTriage.roadType)) {
       if (severity === 'medium') severity = 'high';
     }
 
