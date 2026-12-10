@@ -131,187 +131,169 @@
   </a>
 </div>
 <!-- STEP 1: SELECT PROBLEM TYPE -->
-<section class="rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-100 bg-white" id="step-1-section">
-<div class="flex items-start justify-between gap-4 mb-5">
+<section class="rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 bg-white" id="step-1-section">
+<div class="flex items-start justify-between gap-4 mb-3.5">
   <div>
     <div class="flex items-center gap-2.5">
       <span class="flex items-center justify-center w-7 h-7 rounded-xl bg-blue-600 text-white text-xs font-bold shadow-md shadow-blue-500/25">1</span>
       <h2 class="text-lg font-bold text-slate-900 tracking-tight">Select Problem Type(s)</h2>
     </div>
-    <p class="text-sm text-slate-600 mt-1.5 pl-9">Choose <strong>1 to 3</strong> problems that describe the road condition</p>
+    <p class="text-xs sm:text-sm text-slate-600 mt-1 pl-9">Choose <strong>1 to 3</strong> problems that describe the road condition</p>
   </div>
   <span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-widest shrink-0">* Compulsory (1–3)</span>
 </div>
 
 <!-- Selected preview bar -->
-<div id="problem-preview" class="mb-2 pl-0 sm:pl-9 flex items-center gap-2.5 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 transition-all">
-  <span class="material-symbols-outlined text-[18px] text-amber-600">checklist</span>
+<div id="problem-preview" class="mb-2.5 sm:ml-9 flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2 transition-all">
+  <span class="material-symbols-outlined text-[17px] text-amber-600">checklist</span>
   <span id="problem-preview-text">Selected (0/3) &mdash; Tap 1 to 3 problems below</span>
-  <span class="ml-auto text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full border border-slate-200" id="problem-severity">NOT SELECTED</span>
+  <span class="ml-auto text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full border border-slate-200 shrink-0" id="problem-severity">NOT SELECTED</span>
 </div>
-<p id="problem-limit-msg" class="hidden mb-3 pl-0 sm:pl-9 text-xs font-semibold text-rose-600">Maximum 3 problems can be selected at once. Tap a selected option to remove it first.</p>
+<p id="problem-limit-msg" class="hidden mb-2.5 pl-0 sm:pl-9 text-xs font-semibold text-rose-600">Maximum 3 problems can be selected at once. Tap a selected option to remove it first.</p>
 
-<div class="grid grid-cols-3 gap-2.5 sm:gap-3 pl-0 sm:pl-9" id="problem-grid">
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 pl-0 sm:pl-9" id="problem-grid">
 
   <!-- 1: Pothole -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-orange-50/50 hover:bg-orange-50 hover:border-orange-400 hover:-translate-y-0.5 shadow-xs relative group active:scale-[0.98]" data-val="Pothole" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="warning" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-orange-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">warning</span>
-        </div>
-        <span class="check-icon flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-orange-50/50 hover:bg-orange-50 hover:border-orange-400 hover:-translate-y-0.5 shadow-xs relative group active:scale-[0.98]" data-val="Pothole" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="warning" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-orange-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">warning</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-orange-950 leading-tight">Pothole</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-orange-950 leading-tight truncate">Pothole</span>
         <span class="block text-[10px] sm:text-[11px] text-orange-800/80 mt-0.5 font-medium truncate">Road surface hole</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 2: Road Crack -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-amber-50/40 hover:bg-amber-50 hover:border-amber-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Road Crack" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="grain" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">grain</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-amber-50/40 hover:bg-amber-50 hover:border-amber-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Road Crack" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="grain" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">grain</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-amber-950 leading-tight">Road Crack</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-amber-950 leading-tight truncate">Road Crack</span>
         <span class="block text-[10px] sm:text-[11px] text-amber-800/80 mt-0.5 font-medium truncate">Surface fractures</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 3: Waterlogging -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Waterlogging" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="water_drop" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-blue-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">water_drop</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-blue-50/40 hover:bg-blue-50 hover:border-blue-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Waterlogging" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="water_drop" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-blue-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">water_drop</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-blue-950 leading-tight">Waterlogging</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-blue-950 leading-tight truncate">Waterlogging</span>
         <span class="block text-[10px] sm:text-[11px] text-blue-800/80 mt-0.5 font-medium truncate">Flooding / drainage</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 4: Damaged Road -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-rose-50/40 hover:bg-rose-50 hover:border-rose-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Damaged Road" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="construction" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-rose-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">construction</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-rose-50/40 hover:bg-rose-50 hover:border-rose-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Damaged Road" data-severity="HIGH PRIORITY" data-sev-class="bg-red-100 text-red-700 border-red-200" data-icon="construction" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-rose-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">construction</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-rose-950 leading-tight">Damaged Road</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-rose-950 leading-tight truncate">Damaged Road</span>
         <span class="block text-[10px] sm:text-[11px] text-rose-800/80 mt-0.5 font-medium truncate">Structural damage</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 5: Faded Lane Marking -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-teal-50/40 hover:bg-teal-50 hover:border-teal-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Faded Lane Marking" data-severity="LOW PRIORITY" data-sev-class="bg-green-100 text-green-700 border-green-200" data-icon="linear_scale" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-teal-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">linear_scale</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-teal-50/40 hover:bg-teal-50 hover:border-teal-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Faded Lane Marking" data-severity="LOW PRIORITY" data-sev-class="bg-green-100 text-green-700 border-green-200" data-icon="linear_scale" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-teal-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">linear_scale</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-teal-950 leading-tight">Faded Marking</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-teal-950 leading-tight truncate">Faded Marking</span>
         <span class="block text-[10px] sm:text-[11px] text-teal-800/80 mt-0.5 font-medium truncate">Lane line visibility</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 6: Damaged Sign -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-violet-50/40 hover:bg-violet-50 hover:border-violet-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Missing / Damaged Sign" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="signpost" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-violet-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">signpost</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-violet-50/40 hover:bg-violet-50 hover:border-violet-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Missing / Damaged Sign" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="signpost" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-violet-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">signpost</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-violet-950 leading-tight">Damaged Sign</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-violet-950 leading-tight truncate">Damaged Sign</span>
         <span class="block text-[10px] sm:text-[11px] text-violet-800/80 mt-0.5 font-medium truncate">Missing signage</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 7: Street Lighting -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-yellow-50/40 hover:bg-yellow-50 hover:border-yellow-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Poor Street Lighting" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="lightbulb" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-400 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">lightbulb</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-yellow-50/40 hover:bg-yellow-50 hover:border-yellow-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Poor Street Lighting" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="lightbulb" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-400 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">lightbulb</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-amber-950 leading-tight">Street Lighting</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-amber-950 leading-tight truncate">Street Lighting</span>
         <span class="block text-[10px] sm:text-[11px] text-amber-800/80 mt-0.5 font-medium truncate">Dim / broken lights</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 8: Traffic Problem -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-emerald-50/40 hover:bg-emerald-50 hover:border-emerald-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Traffic Problem" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="traffic" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">traffic</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-emerald-50/40 hover:bg-emerald-50 hover:border-emerald-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Traffic Problem" data-severity="MEDIUM PRIORITY" data-sev-class="bg-yellow-100 text-yellow-700 border-yellow-200" data-icon="traffic" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">traffic</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-emerald-950 leading-tight">Traffic Problem</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-emerald-950 leading-tight truncate">Traffic Problem</span>
         <span class="block text-[10px] sm:text-[11px] text-emerald-800/80 mt-0.5 font-medium truncate">Signal / congestion</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
   <!-- 9: Other Hazard -->
-  <button class="problem-card text-left rounded-xl transition-all duration-200 flex flex-col overflow-hidden border border-slate-200/90 bg-slate-50/70 hover:bg-slate-100 hover:border-slate-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Other Road Hazard" data-severity="LOW PRIORITY" data-sev-class="bg-green-100 text-green-700 border-green-200" data-icon="more_horiz" type="button">
-    <div class="p-2.5 sm:p-3 flex flex-col gap-2 w-full">
-      <div class="flex items-center justify-between">
-        <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-500 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[18px]">more_horiz</span>
-        </div>
-        <span class="check-icon hidden items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs">
-          <span class="material-symbols-outlined text-[11px] font-bold">check</span>
-        </span>
+  <button class="problem-card text-left rounded-xl transition-all duration-200 flex items-center overflow-hidden border border-slate-200/90 bg-slate-50/70 hover:bg-slate-100 hover:border-slate-400 hover:-translate-y-0.5 hover:shadow-xs relative group active:scale-[0.98]" data-val="Other Road Hazard" data-severity="LOW PRIORITY" data-sev-class="bg-green-100 text-green-700 border-green-200" data-icon="more_horiz" type="button">
+    <div class="px-3 py-2.5 flex items-center gap-2.5 w-full">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-500 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[18px]">more_horiz</span>
       </div>
-      <div>
-        <span class="block text-xs sm:text-[13px] font-bold text-slate-900 leading-tight">Other Hazard</span>
+      <div class="min-w-0 flex-1">
+        <span class="block text-xs sm:text-[13px] font-bold text-slate-900 leading-tight truncate">Other Hazard</span>
         <span class="block text-[10px] sm:text-[11px] text-slate-600 mt-0.5 font-medium truncate">Unlisted issue</span>
       </div>
+      <span class="check-icon items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white shadow-xs shrink-0">
+        <span class="material-symbols-outlined text-[11px] font-bold">check</span>
+      </span>
     </div>
   </button>
 
@@ -346,12 +328,12 @@
     if (hiddenInput) hiddenInput.value = joined;
 
     if (count === 0) {
-      if (previewBox) previewBox.className = 'mb-2 pl-0 sm:pl-9 flex items-center gap-2.5 text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 transition-all';
+      if (previewBox) previewBox.className = 'mb-2.5 sm:ml-9 flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2 transition-all';
       if (preview) preview.textContent = 'Selected (0/3) — Tap 1 to 3 problems below';
-      if (previewIcon) { previewIcon.textContent = 'checklist'; previewIcon.className = 'material-symbols-outlined text-[18px] text-amber-600'; }
+      if (previewIcon) { previewIcon.textContent = 'checklist'; previewIcon.className = 'material-symbols-outlined text-[17px] text-amber-600'; }
       if (sevBadge) {
         sevBadge.textContent = 'NOT SELECTED';
-        sevBadge.className = 'ml-auto text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full border border-slate-200';
+        sevBadge.className = 'ml-auto text-[10px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded-full border border-slate-200 shrink-0';
       }
       if (summaryProblemType) summaryProblemType.textContent = 'Not selected yet';
       if (pinHazardTitle) pinHazardTitle.textContent = 'Road Hazard';
@@ -362,12 +344,12 @@
       selectedList.forEach(item => {
         if ((sevRank[item.sev] || 1) > (sevRank[top.sev] || 1)) top = item;
       });
-      if (previewBox) previewBox.className = 'mb-2 pl-0 sm:pl-9 flex items-center gap-2.5 text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-4 py-2.5 transition-all';
+      if (previewBox) previewBox.className = 'mb-2.5 sm:ml-9 flex items-center gap-2 text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2 transition-all';
       if (preview) preview.textContent = `Selected (${count}/${MAX_PROBLEMS}): ${joined}`;
-      if (previewIcon) { previewIcon.textContent = top.icon || 'warning'; previewIcon.className = 'material-symbols-outlined text-[18px] text-blue-600'; }
+      if (previewIcon) { previewIcon.textContent = top.icon || 'warning'; previewIcon.className = 'material-symbols-outlined text-[17px] text-blue-600'; }
       if (sevBadge) {
         sevBadge.textContent = top.sev;
-        sevBadge.className = 'ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full border ' + top.sevClass;
+        sevBadge.className = 'ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ' + top.sevClass;
       }
       if (summaryProblemType) summaryProblemType.textContent = joined;
       if (pinHazardTitle) pinHazardTitle.textContent = selectedList[0].val + (count > 1 ? ` +${count - 1}` : ' Hazard');
