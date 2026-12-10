@@ -29,18 +29,18 @@
       <div class="flex items-center gap-3 shrink-0 ml-auto">
         <!-- Option bar -->
         <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  <a href="authority.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap">
-          <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">shield_person</span>
-          <span>Authority Dashboard</span>
-        </a>
-        <a href="authority.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
-          <span class="material-symbols-outlined text-[16px] text-blue-600">assignment</span>
-          <span>Assigned Reports</span>
-        </a>
-        <a href="maintenance.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
-          <span class="material-symbols-outlined text-[16px]">inventory_2</span>
-          <span>Inspection Archive</span>
-        </a>
+          <a id="topbar-mod-dashboard" href="authority.html?module=dashboard" onclick="return switchAuthorityModule('dashboard', event)" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">shield_person</span>
+            <span>Authority Dashboard</span>
+          </a>
+          <a id="topbar-mod-assigned" href="authority.html?module=assigned" onclick="return switchAuthorityModule('assigned', event)" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+            <span class="material-symbols-outlined text-[16px] text-blue-600">assignment</span>
+            <span>Assigned Reports</span>
+          </a>
+          <a id="topbar-mod-archive" href="maintenance.html" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+            <span class="material-symbols-outlined text-[16px]">inventory_2</span>
+            <span>Inspection Archive</span>
+          </a>
         </nav>
 
         <span class="hidden sm:block w-px h-5 bg-slate-200 shrink-0"></span>
@@ -118,53 +118,69 @@
     </div>
   </div>
 
-  <!-- Live Admin Control Notifications Inbox & Assignment Matrix (Horizontal Elaborated Cards) -->
-  <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-stretch my-1">
-  <section id="authority-admin-notifications-box" class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-indigo-100 overflow-hidden flex flex-col">
-    <div class="bg-indigo-50/80 border-b border-indigo-100 px-4 py-2.5 flex items-center justify-between gap-2.5 shrink-0">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[16px]">notifications_active</span>
+  <!-- AUTHORITY MODULE 1: Dashboard (Admin Dispatches & City Routing Matrix) -->
+  <div id="auth-module-dashboard" class="flex flex-col gap-3">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-stretch my-1">
+    <section id="authority-admin-notifications-box" class="xl:col-span-5 bg-white rounded-2xl shadow-sm border border-indigo-100 overflow-hidden flex flex-col">
+      <div class="bg-indigo-50/80 border-b border-indigo-100 px-4 py-3 flex items-center justify-between gap-2.5 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]">notifications_active</span>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900 truncate">Alerts &amp; Dispatches from Admin</h2>
+            <p class="text-[11px] text-slate-500 truncate">Real-time dispatches routed from Admin Control</p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <h2 class="text-xs sm:text-sm font-bold text-slate-900 truncate">Alerts &amp; Dispatches from Admin</h2>
-          <p class="text-[11px] text-slate-500 truncate">Real-time dispatches routed from Admin Control</p>
-        </div>
+        <span id="authority-unread-count-badge" class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full shrink-0">0 Unread</span>
       </div>
-      <span id="authority-unread-count-badge" class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full shrink-0">0 Unread</span>
-    </div>
-    <div id="authority-notifications-list" class="p-3.5 grid grid-cols-1 gap-2.5 min-h-[190px] max-h-60 overflow-y-auto content-start">
-      <div class="text-xs text-slate-400 py-4 text-center">Loading Admin alerts...</div>
-    </div>
-  </section>
+      <div id="authority-notifications-list" class="p-4 grid grid-cols-1 gap-2.5 min-h-[340px] max-h-[540px] overflow-y-auto content-start">
+        <div class="text-xs text-slate-400 py-4 text-center">Loading Admin alerts...</div>
+      </div>
+    </section>
 
-  <!-- Place-Matched Authority & Government Management Assignment Table -->
-  <section id="authority-assignment-matrix-section" class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-blue-200/80 overflow-hidden flex flex-col">
-    <div class="bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border-b border-blue-100 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[16px]">account_balance</span>
+    <!-- Place-Matched Authority & Government Management Assignment Table -->
+    <section id="authority-assignment-matrix-section" class="xl:col-span-7 bg-white rounded-2xl shadow-sm border border-blue-200/80 overflow-hidden flex flex-col">
+      <div class="bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border-b border-blue-100 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]">account_balance</span>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-xs sm:text-sm font-bold text-slate-900 truncate">Accepted Reports by Place &rarr; Authority &amp; Govt. Management</h2>
+            <p class="text-[11px] text-slate-600 truncate">City &amp; place verification routing across departments</p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <h2 class="text-xs sm:text-sm font-bold text-slate-900 truncate">Accepted Reports by Place &rarr; Authority &amp; Govt. Management</h2>
-          <p class="text-[11px] text-slate-600 truncate">City &amp; place verification routing across departments</p>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <label for="auth-city-filter" class="text-[10px] font-bold text-slate-500 uppercase">Place:</label>
+          <select id="auth-city-filter" onchange="filterAuthorityByCity(this.value)" class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+            <option value="all">All Places / Cities</option>
+          </select>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <label for="auth-city-filter" class="text-[10px] font-bold text-slate-500 uppercase">Place:</label>
-        <select id="auth-city-filter" onchange="filterAuthorityByCity(this.value)" class="px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
-          <option value="all">All Places / Cities</option>
-        </select>
+      <div id="authority-place-assignment-body" class="p-2 overflow-x-auto min-h-[340px] max-h-[540px] overflow-y-auto [&_th]:px-2.5 [&_th]:py-2.5 [&_td]:px-2.5 [&_td]:py-3">
+        <div class="p-6 text-xs text-slate-400 text-center">No accepted reports assigned yet.</div>
       </div>
+    </section>
     </div>
-    <div id="authority-place-assignment-body" class="p-1.5 overflow-x-auto min-h-[190px] max-h-60 overflow-y-auto [&_th]:px-2.5 [&_th]:py-2 [&_td]:px-2.5 [&_td]:py-2.5">
-      <div class="p-6 text-xs text-slate-400 text-center">No accepted reports assigned yet.</div>
+
+    <div class="bg-white border border-blue-100 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-blue-600 text-[20px]">assignment_turned_in</span>
+        <div>
+          <p class="text-xs sm:text-sm font-bold text-slate-900">Ready to inspect complaints, notify citizens &amp; update repair status?</p>
+          <p class="text-[11px] text-slate-500">Switch to Module 2 (Assigned Reports) or click <strong>Inspect</strong> on any assigned complaint above.</p>
+        </div>
+      </div>
+      <button type="button" onclick="switchAuthorityModule('assigned')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer transition-colors">
+        <span>Open Assigned Reports &amp; Inspection</span>
+        <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+      </button>
     </div>
-  </section>
   </div>
 
-  <!-- Main Workspace: Compact Sticky Left Queue + Horizontal Right Grid -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+  <!-- AUTHORITY MODULE 2: Assigned Reports Queue & Field Inspection Workspace -->
+  <div id="auth-module-assigned" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
     <!-- LEFT: Report List (Compact & Sticky) -->
     <div class="lg:col-span-4 xl:col-span-3 flex flex-col gap-2 lg:sticky lg:top-16">
@@ -1264,7 +1280,7 @@ function renderAuthorityPlaceMatrix(items) {
               <td class="px-4 py-3 font-bold text-indigo-800">${esc(authName)}</td>
               <td class="px-4 py-3 font-semibold text-emerald-800">${esc(govtMgmt)}</td>
               <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stCls}">${esc(stTxt)}</span></td>
-              <td class="px-4 py-3 text-right"><button type="button" onclick="selectReport('${esc(ref)}', document.querySelector('[data-id=\\'${esc(ref)}\\']')); document.getElementById('auth-report-ref-box')?.scrollIntoView({behavior:'smooth', block:'center'});" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 text-[11px] font-bold cursor-pointer transition-colors">Inspect</button></td>
+              <td class="px-4 py-3 text-right"><button type="button" onclick="selectReport('${esc(ref)}', document.querySelector('[data-id=\\'${esc(ref)}\\']')); switchAuthorityModule('assigned');" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 text-[11px] font-bold cursor-pointer transition-colors">Inspect</button></td>
             </tr>
           `;
         }).join('')}
@@ -1716,54 +1732,28 @@ function handleAuthSubmitReinspection() {
       </div>
     </div>
 
-    <!-- 10 Screen Options -->
-    <div class="flex flex-col gap-1 flex-1">
+    <!-- 3 Authority Portal Modules -->
+    <div class="flex flex-col gap-1.5 flex-1">
       <div class="flex items-center justify-between px-1 mb-1">
-        <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">All 10 Screens</span>
-        <span class="text-[11px] text-slate-400 font-medium">1-Click Jump</span>
+        <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Authority Portal</span>
+        <span class="text-[11px] text-slate-400 font-medium">3 Modules</span>
       </div>
-      <div class="flex flex-col gap-0.5">
-              <a href="login.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">1</span>
-        <span class="material-symbols-outlined text-[20px] text-slate-500 shrink-0">login</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Login & Verification</span>
-      </a>      <a href="home.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">2</span>
-        <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">home</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Citizen Dashboard</span>
-      </a>      <a href="report.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">3</span>
-        <span class="material-symbols-outlined text-[20px] text-amber-500 shrink-0">warning</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Report a Problem</span>
-      </a>      <a href="ai-analysis.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">4</span>
-        <span class="material-symbols-outlined text-[20px] text-cyan-600 shrink-0">neurology</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">AI Diagnostics</span>
-      </a>      <a href="road-dna.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">5</span>
-        <span class="material-symbols-outlined text-[20px] text-indigo-600 shrink-0">fingerprint</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Road DNA Record</span>
-      </a>      <a href="authority.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
-        <span class="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0">6</span>
-        <span class="material-symbols-outlined text-[20px] text-white shrink-0">shield_person</span>
-        <span class="flex-1 font-medium truncate text-white">Authority Portal</span>
-      </a>      <a href="maintenance.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">7</span>
-        <span class="material-symbols-outlined text-[20px] text-orange-500 shrink-0">handyman</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Maintenance & Audit</span>
-      </a>      <a href="my-reports.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">8</span>
-        <span class="material-symbols-outlined text-[20px] text-emerald-600 shrink-0">receipt_long</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Citizen My Reports</span>
-      </a>      <a href="profile.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">9</span>
-        <span class="material-symbols-outlined text-[20px] text-purple-600 shrink-0">person</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">User Profile</span>
-      </a>      <a href="admin.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
-        <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">10</span>
-        <span class="material-symbols-outlined text-[20px] text-rose-600 shrink-0">admin_panel_settings</span>
-        <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Admin Console</span>
-      </a>
+      <div class="flex flex-col gap-1">
+        <a id="sidebar-mod-dashboard" href="authority.html?module=dashboard" onclick="return switchAuthorityModule('dashboard', event)" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
+          <span class="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
+          <span class="material-symbols-outlined text-[20px] text-white shrink-0">shield_person</span>
+          <span class="flex-1 font-medium truncate text-white">Authority Dashboard</span>
+        </a>
+        <a id="sidebar-mod-assigned" href="authority.html?module=assigned" onclick="return switchAuthorityModule('assigned', event)" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+          <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">2</span>
+          <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">assignment</span>
+          <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Assigned Reports</span>
+        </a>
+        <a id="sidebar-mod-archive" href="maintenance.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+          <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">3</span>
+          <span class="material-symbols-outlined text-[20px] text-orange-500 shrink-0">handyman</span>
+          <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Inspection Archive</span>
+        </a>
       </div>
     </div>
 
@@ -1790,6 +1780,72 @@ function handleAuthSubmitReinspection() {
 </style>
 
 <script>
+function syncAuthorityNavActiveState(activeMod) {
+  const isAssigned = activeMod === 'assigned';
+  const topActive = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap';
+  const topIdle = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs';
+  const topDash = document.getElementById('topbar-mod-dashboard');
+  const topAssn = document.getElementById('topbar-mod-assigned');
+  if (topDash && topAssn) {
+    topDash.className = isAssigned ? topIdle : topActive;
+    topAssn.className = isAssigned ? topActive : topIdle;
+    const iconDash = topDash.querySelector('.material-symbols-outlined');
+    const iconAssn = topAssn.querySelector('.material-symbols-outlined');
+    if (iconDash) iconDash.className = isAssigned ? 'material-symbols-outlined text-[16px] text-blue-600' : 'material-symbols-outlined text-[16px]';
+    if (iconAssn) iconAssn.className = isAssigned ? 'material-symbols-outlined text-[16px]' : 'material-symbols-outlined text-[16px] text-blue-600';
+  }
+
+  const sideActive = 'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group';
+  const sideIdle = 'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group';
+  const applySideState = (el, active, numStr, iconColorCls) => {
+    if (!el) return;
+    el.className = active ? sideActive : sideIdle;
+    const badge = el.querySelector('span.w-6.h-6');
+    const icon = el.querySelector('.material-symbols-outlined');
+    const label = el.querySelector('span.flex-1');
+    if (badge) {
+      badge.textContent = numStr;
+      badge.className = active
+        ? 'w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0'
+        : 'w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0';
+    }
+    if (icon) {
+      icon.className = active
+        ? 'material-symbols-outlined text-[20px] text-white shrink-0'
+        : `material-symbols-outlined text-[20px] ${iconColorCls} shrink-0`;
+    }
+    if (label) {
+      label.className = active
+        ? 'flex-1 font-medium truncate text-white'
+        : 'flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900';
+    }
+  };
+  applySideState(document.getElementById('sidebar-mod-dashboard'), !isAssigned, '1', 'text-blue-600');
+  applySideState(document.getElementById('sidebar-mod-assigned'), isAssigned, '2', 'text-blue-600');
+  applySideState(document.getElementById('sidebar-mod-archive'), false, '3', 'text-orange-500');
+}
+
+function switchAuthorityModule(moduleName, ev) {
+  if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+  const target = moduleName === 'assigned' ? 'assigned' : 'dashboard';
+  window.__activeAuthorityModule = target;
+
+  const modDash = document.getElementById('auth-module-dashboard');
+  const modAssn = document.getElementById('auth-module-assigned');
+  if (modDash) modDash.classList.toggle('hidden', target !== 'dashboard');
+  if (modAssn) modAssn.classList.toggle('hidden', target !== 'assigned');
+
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('module', target);
+    history.replaceState(null, '', url.toString());
+  } catch {}
+
+  syncAuthorityNavActiveState(target);
+  try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
+  return false;
+}
+
 function toggleStandaloneNav(open) {
   const panel = document.getElementById('civic-nav-panel');
   const trigger = document.getElementById('civic-nav-trigger');
@@ -1813,6 +1869,18 @@ window.addEventListener('DOMContentLoaded', () => {
   } else {
     toggleStandaloneNav(true);
   }
+
+  let initialMod = 'dashboard';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('module') === 'assigned' || window.location.hash === '#assigned') {
+      initialMod = 'assigned';
+    }
+  } catch {}
+  switchAuthorityModule(initialMod);
+  // Keep sidebar module badges 1, 2, 3 intact after auth.js RBAC runs
+  setTimeout(() => syncAuthorityNavActiveState(window.__activeAuthorityModule || initialMod), 80);
+  setTimeout(() => syncAuthorityNavActiveState(window.__activeAuthorityModule || initialMod), 350);
 });
 </script>
 <script src="i18n.js"></script>
