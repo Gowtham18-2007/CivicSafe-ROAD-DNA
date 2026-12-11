@@ -176,6 +176,7 @@
       <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Filter:</span>
       <button onclick="filterReports('all',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-blue-600 text-white transition-colors">All Reports</button>
       <button onclick="filterReports('pending',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition-colors">Pending Admin</button>
+      <button onclick="filterReports('needs_info',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-700 transition-colors">More Info Requested</button>
       <button onclick="filterReports('approved',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors">Approved &rarr; Authorities</button>
       <button onclick="filterReports('rejected',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700 transition-colors">Rejected by Admin</button>
       <button onclick="filterReports('resolved',this)" class="filter-btn text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">Resolved</button>
@@ -247,7 +248,7 @@ function filterReports(type, btn) {
   btn.classList.add('bg-blue-600','text-white');
   document.querySelectorAll('.report-card').forEach(card => {
     const st = card.dataset.status;
-    const show = type === 'all' || st === type || (type === 'progress' && (st === 'approved' || st === 'pending' || st === 'progress'));
+    const show = type === 'all' || st === type || (type === 'pending' && st === 'needs_info') || (type === 'progress' && (st === 'approved' || st === 'pending' || st === 'needs_info' || st === 'progress'));
     card.style.display = show ? '' : 'none';
   });
 }

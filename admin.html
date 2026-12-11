@@ -331,6 +331,7 @@ CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL T
         <div class="flex flex-wrap items-center gap-1.5">
           <button id="filter-btn-all" type="button" onclick="setAdminModFilter('all', this)" class="admin-mod-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white cursor-pointer">All (<span id="cnt-filter-all">0</span>)</button>
           <button id="filter-btn-pending" type="button" onclick="setAdminModFilter('pending', this)" class="admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 cursor-pointer"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Pending Review (<span id="cnt-filter-pending">0</span>)</button>
+          <button id="filter-btn-needs_info" type="button" onclick="setAdminModFilter('needs_info', this)" class="admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-50 text-violet-900 border border-violet-300 hover:bg-violet-100 cursor-pointer"><span class="w-2 h-2 rounded-full bg-violet-600"></span>Info Requested (<span id="cnt-filter-needs_info">0</span>)</button>
           <button id="filter-btn-approved" type="button" onclick="setAdminModFilter('approved', this)" class="admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 cursor-pointer"><span class="w-2 h-2 rounded-full bg-blue-600"></span>Accepted &rarr; Sent (<span id="cnt-filter-approved">0</span>)</button>
           <button id="filter-btn-resolved" type="button" onclick="setAdminModFilter('resolved', this)" class="admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100 cursor-pointer"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Resolved / Completed (<span id="cnt-filter-resolved">0</span>)</button>
           <button id="filter-btn-rejected" type="button" onclick="setAdminModFilter('rejected', this)" class="admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 cursor-pointer"><span class="w-2 h-2 rounded-full bg-rose-600"></span>Rejected / Fake (<span id="cnt-filter-rejected">0</span>)</button>
@@ -344,6 +345,7 @@ CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL T
       <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-200/70 text-[11px] font-semibold text-slate-600">
         <span class="text-slate-500 uppercase tracking-wider text-[10px] font-bold">Color Guide:</span>
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-100/80 text-amber-900 border border-amber-300"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Amber = Pending Review</span>
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-violet-100/80 text-violet-900 border border-violet-300"><span class="w-2 h-2 rounded-full bg-violet-600"></span>Purple = Info Requested / Re-Verify</span>
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-blue-100/80 text-blue-900 border border-blue-200"><span class="w-2 h-2 rounded-full bg-blue-600"></span>Blue = Accepted &amp; Sent</span>
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-100/80 text-emerald-900 border border-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Green = Resolved / Completed</span>
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-100/80 text-rose-900 border border-rose-200"><span class="w-2 h-2 rounded-full bg-rose-600"></span>Red = Rejected / Fake</span>
@@ -535,6 +537,7 @@ function setAdminModFilter(filterKey, btn) {
   const idleMap = {
     'filter-btn-all': 'admin-mod-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 cursor-pointer',
     'filter-btn-pending': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 cursor-pointer',
+    'filter-btn-needs_info': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-50 text-violet-900 border border-violet-300 hover:bg-violet-100 cursor-pointer',
     'filter-btn-approved': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-50 text-blue-900 border border-blue-200 hover:bg-blue-100 cursor-pointer',
     'filter-btn-resolved': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100 cursor-pointer',
     'filter-btn-rejected': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 cursor-pointer'
@@ -542,6 +545,7 @@ function setAdminModFilter(filterKey, btn) {
   const activeMap = {
     'filter-btn-all': 'admin-mod-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white shadow-xs cursor-pointer',
     'filter-btn-pending': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white shadow-xs cursor-pointer',
+    'filter-btn-needs_info': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-violet-600 text-white shadow-xs cursor-pointer',
     'filter-btn-approved': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-xs cursor-pointer',
     'filter-btn-resolved': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs cursor-pointer',
     'filter-btn-rejected': 'admin-mod-filter inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-xs cursor-pointer'
@@ -559,6 +563,50 @@ function setAdminModFilter(filterKey, btn) {
 function setModThoughtPreset(inputId, presetText) {
   const inp = document.getElementById(inputId);
   if (inp) inp.value = presetText;
+}
+
+function setAdminInfoPreset(idx, presetText) {
+  const inp = document.getElementById('admin-info-input-' + idx);
+  if (inp) {
+    inp.value = presetText;
+    inp.focus();
+  }
+}
+
+async function handleAdminInfoRequest(reportId, reportRef, idx) {
+  const infoEl = document.getElementById('admin-info-input-' + idx);
+  const authEl = document.getElementById('admin-auth-' + idx);
+  const requestMsg = infoEl ? infoEl.value.trim() : '';
+  if (!requestMsg) {
+    if (infoEl) {
+      infoEl.focus();
+      infoEl.classList.add('ring-2', 'ring-violet-500');
+      setTimeout(() => infoEl.classList.remove('ring-2', 'ring-violet-500'), 1800);
+    }
+    showModerationToast('Type what additional information you need from the user (Admin-only box above) before sending.', 'amber');
+    return;
+  }
+  const assignedAuthority = authEl ? authEl.value : 'Coimbatore Traffic Police';
+  const routedCity = authEl?.dataset?.routedCity || '';
+  const routedCityKey = authEl?.dataset?.routedCityKey || '';
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+
+  if (window.civicDb && typeof window.civicDb.reviewReportByAdmin === 'function') {
+    await window.civicDb.reviewReportByAdmin({
+      reportId,
+      reportRef,
+      decision: 'needs_info',
+      infoRequest: requestMsg,
+      adminThought: requestMsg,
+      assignedAuthority,
+      routedCity,
+      routedCityKey,
+      reviewerName: profile?.email || profile?.full_name || 'Admin (gowthambit18@gmail.com)'
+    });
+  }
+
+  showModerationToast(`Message sent to owner of ${reportRef} asking for additional info. Held from Authority & Road Score until you accept.`, 'blue');
+  await renderAdminModerationQueue(true);
 }
 
 async function handleAdminQueueDecision(reportId, reportRef, decision, idx) {
@@ -588,7 +636,7 @@ async function handleAdminQueueDecision(reportId, reportRef, decision, idx) {
   } else {
     showModerationToast(`Report ${reportRef} ACCEPTED & notified to ${assignedAuthority} for action.`, 'green');
   }
-  await renderAdminModerationQueue();
+  await renderAdminModerationQueue(true);
 }
 
 let _adminModRenderSeq = 0;
@@ -596,6 +644,9 @@ async function renderAdminModerationQueue(manualRefresh) {
   const mySeq = ++_adminModRenderSeq;
   const container = document.getElementById('admin-live-moderation-queue');
   if (!container) return;
+  if (!manualRefresh && container.contains(document.activeElement) && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+    return;
+  }
   if (!window.civicDb || typeof window.civicDb.getModerationQueueReports !== 'function') {
     setTimeout(() => renderAdminModerationQueue(manualRefresh), 120);
     return;
@@ -631,7 +682,9 @@ async function renderAdminModerationQueue(manualRefresh) {
   if (mySeq !== _adminModRenderSeq) return;
 
   const totalCount = queue.length;
-  const pendingCount = queue.filter(r => (r.review?.adminStatus || 'pending') === 'pending').length;
+  const needsInfoCount = queue.filter(r => r.review?.adminStatus === 'needs_info').length;
+  const purePendingCount = queue.filter(r => (r.review?.adminStatus || 'pending') === 'pending').length;
+  const pendingCount = purePendingCount + needsInfoCount;
   const approvedCount = queue.filter(r => r.review?.adminStatus === 'approved').length;
   const rejectedCount = queue.filter(r => r.review?.adminStatus === 'rejected').length;
   const verifiedCount = queue.filter(r => r.review?.authorityVerified && !r.review?.problemSolved).length;
@@ -646,6 +699,7 @@ async function renderAdminModerationQueue(manualRefresh) {
   setTxt('metric-resolved', resolvedCount);
   setTxt('cnt-filter-all', totalCount);
   setTxt('cnt-filter-pending', pendingCount);
+  setTxt('cnt-filter-needs_info', needsInfoCount);
   setTxt('cnt-filter-approved', approvedCount);
   setTxt('cnt-filter-resolved', resolvedCount);
   setTxt('cnt-filter-rejected', rejectedCount);
@@ -712,11 +766,13 @@ async function renderAdminModerationQueue(manualRefresh) {
     const isRes = Boolean(r.review?.problemSolved);
     if (activeAdminModFilter === 'resolved') {
       if (!isRes) return false;
+    } else if (activeAdminModFilter === 'pending') {
+      if (st !== 'pending' && st !== 'needs_info') return false;
     } else if (activeAdminModFilter !== 'all' && st !== activeAdminModFilter) {
       return false;
     }
     if (!searchTerm) return true;
-    const hay = `${r.report_ref || ''} ${r.id || ''} ${r.submitted_by || ''} ${r.submitted_email || ''} ${r.category || ''} ${r.city_name || ''} ${r.address || ''} ${r.description || ''}`.toLowerCase();
+    const hay = `${r.report_ref || ''} ${r.id || ''} ${r.submitted_by || ''} ${r.submitted_email || ''} ${r.category || ''} ${r.city_name || ''} ${r.address || ''} ${r.description || ''} ${r.review?.adminInfoRequest || ''} ${r.review?.userAdditionalInfo || ''}`.toLowerCase();
     return hay.includes(searchTerm);
   });
 
@@ -729,6 +785,8 @@ async function renderAdminModerationQueue(manualRefresh) {
     const rev = r.review || { adminStatus: 'pending', adminThought: '' };
     const isRejected = rev.adminStatus === 'rejected';
     const isApproved = rev.adminStatus === 'approved';
+    const isNeedsInfo = !isRejected && !isApproved && rev.adminStatus === 'needs_info';
+    const userReplied = isNeedsInfo && Boolean(rev.userRepliedForReview);
     const isResolved = isApproved && Boolean(rev.problemSolved);
     const isAuthVerified = isApproved && !isResolved && Boolean(rev.authorityVerified);
     const repRef = r.report_ref || r.id || ('REP-' + idx);
@@ -778,31 +836,43 @@ async function renderAdminModerationQueue(manualRefresh) {
         ? 'border-2 border-emerald-400 border-l-[6px] border-l-emerald-600 bg-emerald-50/45'
         : (isApproved
           ? 'border-2 border-blue-300 border-l-[6px] border-l-blue-600 bg-blue-50/40'
-          : 'border-2 border-amber-400 border-l-[6px] border-l-amber-500 bg-amber-50/55'));
+          : (isNeedsInfo
+            ? 'border-2 border-violet-400 border-l-[6px] border-l-violet-600 bg-violet-50/45'
+            : 'border-2 border-amber-400 border-l-[6px] border-l-amber-500 bg-amber-50/55')));
     const hdrBg = isRejected
       ? 'bg-rose-100/85'
       : (isResolved
         ? 'bg-emerald-100/90'
         : (isApproved
           ? 'bg-blue-100/85'
-          : 'bg-amber-100/90'));
+          : (isNeedsInfo
+            ? 'bg-violet-100/90'
+            : 'bg-amber-100/90')));
     const pill = isRejected
       ? `<span class="inline-flex items-center gap-1 text-xs font-bold text-white bg-rose-600 px-2.5 py-0.5 rounded-full shadow-2xs"><span class="material-symbols-outlined text-[13px]">cancel</span>Rejected (Fake)</span>`
       : (isResolved
         ? `<span class="inline-flex items-center gap-1 text-xs font-bold text-white bg-emerald-600 px-2.5 py-0.5 rounded-full shadow-2xs"><span class="material-symbols-outlined text-[13px]">verified</span>Resolved / Completed &bull; ${esc(rev.assignedAuthority || routedAuth)}</span>`
         : (isApproved
           ? `<span class="inline-flex items-center gap-1 text-xs font-bold text-white bg-blue-600 px-2.5 py-0.5 rounded-full shadow-2xs"><span class="material-symbols-outlined text-[13px]">send</span>Accepted &rarr; Sent to ${esc(rev.assignedAuthority || routedAuth)}</span>${isAuthVerified ? '<span class="text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded-full">Authority Verified</span>' : ''}`
-          : `<span class="inline-flex items-center gap-1 text-xs font-bold text-white bg-amber-500 px-2.5 py-0.5 rounded-full shadow-2xs"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>Pending Admin Review</span>`));
+          : (isNeedsInfo
+            ? (userReplied
+              ? `<span class="inline-flex items-center gap-1 text-xs font-bold text-white bg-violet-700 px-2.5 py-0.5 rounded-full shadow-2xs"><span class="material-symbols-outlined text-[13px]">mark_email_read</span>User Replied &mdash; Re-Verify</span>`
+              : `<span class="inline-flex items-center gap-1 text-xs font-bold text-white bg-violet-600 px-2.5 py-0.5 rounded-full shadow-2xs"><span class="material-symbols-outlined text-[13px]">help</span>More Info Requested (Held)</span>`)
+            : `<span class="inline-flex items-center gap-1 text-xs font-bold text-white bg-amber-500 px-2.5 py-0.5 rounded-full shadow-2xs"><span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>Pending Admin Review</span>`)));
+
+    const scoreChipHtml = isApproved
+      ? `<span class="text-[11px] font-bold text-slate-700 bg-white/90 border border-slate-200 px-2.5 py-0.5 rounded-full">Road Score ${m.scoreVal}/100 &bull; AI ${m.confidencePct}%</span>`
+      : `<span class="text-[11px] font-bold text-slate-600 bg-white/90 border border-slate-200 px-2.5 py-0.5 rounded-full">Road Score &amp; AI: Locked Until Accepted</span>`;
 
     return `
-      <div id="admin-report-card-${esc(repRef)}" data-review-state="${isRejected ? 'rejected' : (isResolved ? 'resolved' : (isApproved ? 'approved' : 'pending'))}" class="${cardTheme} rounded-2xl overflow-hidden shadow-sm transition-all">
+      <div id="admin-report-card-${esc(repRef)}" data-review-state="${isRejected ? 'rejected' : (isResolved ? 'resolved' : (isApproved ? 'approved' : (isNeedsInfo ? 'needs_info' : 'pending')))}" class="${cardTheme} rounded-2xl overflow-hidden shadow-sm transition-all">
         <!-- Card Top Strip -->
         <div class="${hdrBg} px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-extrabold text-slate-900 bg-white px-2.5 py-0.5 rounded-full border border-slate-200 font-mono">${esc(repRef)}</span>
             ${pill}
             <span class="text-[11px] font-bold text-blue-800 bg-blue-100/80 px-2.5 py-0.5 rounded-full">City: ${esc(routedCity)}</span>
-            <span class="text-[11px] font-bold text-slate-700 bg-white/90 border border-slate-200 px-2.5 py-0.5 rounded-full">Road Score ${m.scoreVal}/100 &bull; AI ${m.confidencePct}%</span>
+            ${scoreChipHtml}
           </div>
           <span class="text-[11px] font-medium text-slate-500">${new Date(r.created_at || Date.now()).toLocaleString()}</span>
         </div>
@@ -877,7 +947,7 @@ async function renderAdminModerationQueue(manualRefresh) {
                 </span>
                 <p class="text-slate-900 font-semibold">${esc(r.address || routedCity)}</p>
                 ${r.latitude ? `<p class="text-[10px] font-mono text-slate-500">GPS: ${Number(r.latitude).toFixed(4)}, ${Number(r.longitude).toFixed(4)}</p>` : ''}
-                <p class="text-[11px] text-indigo-700 font-semibold mt-0.5">Authority: ${esc(rev.assignedAuthority && !String(rev.assignedAuthority).includes('Pending') ? rev.assignedAuthority : routedAuth)}</p>
+                <p class="text-[11px] text-indigo-700 font-semibold mt-0.5">${isApproved ? 'Sent to Authority:' : 'Matched Authority (Held Until Accept):'} ${esc(rev.assignedAuthority && !String(rev.assignedAuthority).includes('Pending') && !String(rev.assignedAuthority).startsWith('Blocked') ? rev.assignedAuthority : routedAuth)}</p>
                 <p class="text-[10px] text-emerald-800 font-semibold">Department: ${esc(r.government_management || `${routedCity} Municipal Corp & Highways Dept`)}</p>
                 ${rev.authorityNote ? `<p class="text-[10px] text-blue-800 bg-blue-50 border border-blue-100 rounded px-2 py-1 mt-1"><strong>Authority Reply:</strong> ${esc(rev.authorityNote)}</p>` : ''}
               </div>
@@ -887,6 +957,20 @@ async function renderAdminModerationQueue(manualRefresh) {
               }
             </div>
           </div>
+
+          ${(isNeedsInfo || rev.adminInfoRequest || rev.userAdditionalInfo) ? `
+          <div class="bg-violet-50/90 border border-violet-200 rounded-xl p-3 flex flex-col gap-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[10px] font-extrabold text-violet-800 uppercase tracking-wider flex items-center gap-1">
+                <span class="material-symbols-outlined text-[14px]">forum</span>Additional Info Exchange (User &harr; Admin Re-Verification)
+              </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${userReplied ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-white text-violet-700 border border-violet-200'}">
+                ${userReplied ? 'User Replied — Re-Verify Now' : (isNeedsInfo ? 'Awaiting User Reply (Not Sent to Authority)' : 'Clarification History')}
+              </span>
+            </div>
+            ${rev.adminInfoRequest ? `<p class="text-violet-950"><strong>Admin Requested:</strong> "${esc(rev.adminInfoRequest)}"</p>` : ''}
+            ${rev.userAdditionalInfo ? `<div class="bg-white border border-violet-200 rounded-lg px-2.5 py-2 text-slate-800"><strong class="text-violet-800">User Submitted Additional Info:</strong> "${esc(rev.userAdditionalInfo)}"${rev.userAdditionalProblems ? ` <span class="inline-block ml-1 text-[10px] font-bold text-violet-700 bg-violet-50 border border-violet-200 px-2 py-0.5 rounded-full">${esc(rev.userAdditionalProblems)}</span>` : ''}</div>` : `<p class="text-[11px] text-violet-700 italic">Waiting for ${esc(reporterName)} to reply from My Reports before Authority dispatch or Road Score generation.</p>`}
+          </div>` : ''}
 
           <!-- Decision Row -->
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-2.5">
@@ -898,14 +982,33 @@ async function renderAdminModerationQueue(manualRefresh) {
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-              <input id="admin-thought-${idx}" type="text" value="${esc(rev.adminStatus !== 'pending' ? rev.adminThought : '')}" placeholder="Write reason (optional for accept, recommended when marking fake)..." class="md:col-span-7 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
+              <input id="admin-thought-${idx}" type="text" value="${esc(rev.adminStatus !== 'pending' && rev.adminStatus !== 'needs_info' ? rev.adminThought : '')}" placeholder="Write reason (optional for accept, recommended when marking fake)..." class="md:col-span-7 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"/>
               <select id="admin-auth-${idx}" data-routed-city="${esc(routedCity)}" data-routed-city-key="${esc(routedCityKey)}" class="md:col-span-5 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none">
                 ${presetAuthorities.map(a => `<option value="${esc(a)}" ${a === routedAuth ? 'selected' : ''}>${esc(a)}</option>`).join('')}
               </select>
             </div>
+
+            <!-- Admin-Only Space to Request Additional Information from Report Owner -->
+            <div id="admin-info-request-box-${idx}" class="bg-violet-50/70 border border-violet-200 rounded-xl p-2.5 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="admin-info-input-${idx}" class="text-[11px] font-bold text-violet-900 flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[15px] text-violet-700">admin_panel_settings</span>
+                  <span>Admin Only &mdash; Ask Report Owner for Additional Info / Related Problems</span>
+                </label>
+                <div class="flex flex-wrap gap-1">
+                  <button type="button" onclick="setAdminInfoPreset(${idx}, 'Please upload clearer close-up details, exact landmark, and related drainage/traffic issues.')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white text-violet-800 border border-violet-200 hover:bg-violet-100 cursor-pointer">Preset: Landmark &amp; Related Issues</button>
+                  <button type="button" onclick="setAdminInfoPreset(${idx}, 'Is there waterlogging, open drain, or streetlight failure connected to this road damage?')" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white text-violet-800 border border-violet-200 hover:bg-violet-100 cursor-pointer">Preset: Related Hazards</button>
+                </div>
+              </div>
+              <textarea id="admin-info-input-${idx}" rows="2" placeholder="Only Admin sees this composer: Type the exact additional information or related problem questions to send to the user..." class="w-full px-3 py-2 bg-white border border-violet-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none">${esc(isNeedsInfo ? (rev.adminInfoRequest || '') : '')}</textarea>
+            </div>
+
             <div class="flex flex-wrap items-center gap-2 pt-0.5">
               <button type="button" onclick="handleAdminQueueDecision('${esc(repId)}', '${esc(repRef)}', 'approved', ${idx})" class="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">check_circle</span>Accept &amp; Send to Authority
+              </button>
+              <button id="admin-ask-info-btn-${idx}" type="button" onclick="handleAdminInfoRequest('${esc(repId)}', '${esc(repRef)}', ${idx})" class="inline-flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">help</span>Ask Additional Info
               </button>
               <button type="button" onclick="handleAdminQueueDecision('${esc(repId)}', '${esc(repRef)}', 'rejected', ${idx})" class="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">cancel</span>Reject (Fake Report)
@@ -981,6 +1084,10 @@ function renderAdminAuthorityDispatchSummary(queue) {
             stTxt = 'Blocked (Rejected Fake)';
             stCls = 'bg-rose-100 text-rose-800 border-rose-300';
             rowTint = 'bg-rose-50/35 hover:bg-rose-50/70';
+          } else if (rev.adminStatus === 'needs_info') {
+            stTxt = rev.userRepliedForReview ? 'Info Sent — Re-Verify' : 'More Info Requested (Held)';
+            stCls = 'bg-violet-100 text-violet-900 border-violet-300';
+            rowTint = 'bg-violet-50/40 hover:bg-violet-50/75';
           } else if (rev.problemSolved) {
             stTxt = 'Resolved / Completed ✓';
             stCls = 'bg-emerald-100 text-emerald-800 border-emerald-300';
@@ -1083,7 +1190,10 @@ let _lastPopupPendingCount = 0;
 
 function updateAdminNotificationUI(queue, pendingCount, adminEmail) {
   const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
-  const pendingItems = (Array.isArray(queue) ? queue : []).filter(r => (r.review?.adminStatus || 'pending') === 'pending');
+  const pendingItems = (Array.isArray(queue) ? queue : []).filter(r => {
+    const st = r.review?.adminStatus || 'pending';
+    return st === 'pending' || (st === 'needs_info' && Boolean(r.review?.userRepliedForReview));
+  });
   window.__latestAdminPendingItems = pendingItems;
 
   document.title = pendingCount > 0
@@ -1116,7 +1226,7 @@ function updateAdminNotificationUI(queue, pendingCount, adminEmail) {
           <div class="p-3 hover:bg-blue-50/50 transition-colors flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono text-[11px] font-bold text-blue-700">${esc(ref)}</span>
-              <span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Pending Decision</span>
+              <span class="text-[10px] font-bold ${r.review?.userRepliedForReview ? 'text-violet-800 bg-violet-100' : 'text-amber-800 bg-amber-100'} px-2 py-0.5 rounded-full">${r.review?.userRepliedForReview ? 'User Replied — Re-Verify' : 'Pending Decision'}</span>
             </div>
             <p class="text-xs font-bold text-slate-900">${esc(r.category || 'Road Issue')} &bull; ${esc(city)}</p>
             <p class="text-[11px] text-slate-600 truncate">From: ${esc(user)} (${esc(r.submitted_email || r.submitted_phone || 'User')})</p>

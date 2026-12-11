@@ -547,6 +547,19 @@ function getReportReviewState(reportIdOrRef, fallbackStatus, remoteReport) {
       reviewedAt: null
     }, st);
   }
+  if (st === 'needs_info') {
+    return enrichReviewBooleans({
+      adminStatus: 'needs_info',
+      adminThought: 'Admin requested additional information before accepting or rejecting this report.',
+      adminInfoRequest: 'Admin requested additional information before accepting or rejecting this report.',
+      authorityStatus: 'awaiting_user_info',
+      assignedAuthority: 'Pending Admin Re-Verification (Info Requested)',
+      authorityVerified: false,
+      problemSolved: false,
+      reviewedBy: 'Admin',
+      reviewedAt: null
+    }, st);
+  }
   if (['ai_reviewed', 'assigned', 'in_progress', 'repaired', 'reinspected', 'closed'].includes(st)) {
     return enrichReviewBooleans({
       adminStatus: 'approved',
@@ -994,17 +1007,31 @@ async function syncSingleReportReviewFromCloud(reportRefOrId) {
     const remoteAdminRev = extras.adminReview && typeof extras.adminReview === 'object' ? extras.adminReview : null;
 
     if (remoteAdminRev || ['assigned', 'rejected', 'repaired', 'reinspected', 'closed'].includes(remoteStatus)) {
+      const mergedStatus = remoteAdminRev?.adminStatus || (remoteStatus === 'rejected' ? 'rejected' : 'approved');
+      const isPendingInfo = mergedStatus === 'needs_info';
+      const isRej = mergedStatus === 'rejected';
       const mergedRev = {
         reportId: row.id || key,
         reportRef: row.report_ref || key,
-        adminStatus: remoteAdminRev?.adminStatus || (remoteStatus === 'rejected' ? 'rejected' : 'approved'),
-        adminThought: remoteAdminRev?.adminThought || (remoteStatus === 'rejected' ? 'Rejected by Admin (Fake).' : 'Approved by Admin & forwarded to Authorities.'),
-        assignedAuthority: remoteAdminRev?.assignedAuthority || extras.routed_authority || 'City Road Authority',
+        adminStatus: mergedStatus,
+        adminThought: remoteAdminRev?.adminThought || (isRej ? 'Rejected by Admin (Fake).' : (isPendingInfo ? 'Admin requested additional information.' : 'Approved by Admin & forwarded to Authorities.')),
+        adminInfoRequest: remoteAdminRev?.adminInfoRequest || '',
+        adminInfoRequestedAt: remoteAdminRev?.adminInfoRequestedAt || null,
+        adminInfoRequestedBy: remoteAdminRev?.adminInfoRequestedBy || '',
+        userAdditionalInfo: remoteAdminRev?.userAdditionalInfo || '',
+        userAdditionalProblems: remoteAdminRev?.userAdditionalProblems || '',
+        userInfoSubmittedAt: remoteAdminRev?.userInfoSubmittedAt || null,
+        userInfoSubmittedBy: remoteAdminRev?.userInfoSubmittedBy || '',
+        userRepliedForReview: Boolean(remoteAdminRev?.userRepliedForReview),
+        infoThread: Array.isArray(remoteAdminRev?.infoThread) ? remoteAdminRev.infoThread : [],
+        assignedAuthority: isPendingInfo
+          ? 'Pending Admin Re-Verification (Info Requested)'
+          : (remoteAdminRev?.assignedAuthority || extras.routed_authority || 'City Road Authority'),
         routedCity: remoteAdminRev?.routedCity || extras.city_name || '',
         routedCityKey: remoteAdminRev?.routedCityKey || extras.routed_city_key || '',
-        authorityStatus: remoteAdminRev?.authorityStatus || (remoteStatus === 'rejected' ? 'blocked_fake' : remoteStatus),
-        authorityVerified: Boolean(remoteAdminRev?.authorityVerified || ['repaired', 'reinspected', 'closed'].includes(remoteStatus)),
-        problemSolved: Boolean(remoteAdminRev?.problemSolved || ['repaired', 'reinspected', 'closed'].includes(remoteStatus)),
+        authorityStatus: remoteAdminRev?.authorityStatus || (isRej ? 'blocked_fake' : (isPendingInfo ? 'awaiting_user_info' : remoteStatus)),
+        authorityVerified: Boolean(!isPendingInfo && (remoteAdminRev?.authorityVerified || ['repaired', 'reinspected', 'closed'].includes(remoteStatus))),
+        problemSolved: Boolean(!isPendingInfo && (remoteAdminRev?.problemSolved || ['repaired', 'reinspected', 'closed'].includes(remoteStatus))),
         authorityNote: remoteAdminRev?.authorityNote || '',
         reviewedBy: remoteAdminRev?.reviewedBy || 'Admin',
         reviewedAt: remoteAdminRev?.reviewedAt || new Date().toISOString()
@@ -1397,36 +1424,64 @@ async function reviewReportByAdmin(opts = {}) {
     reportRef,
     decision,
     adminThought,
+    infoRequest,
     assignedAuthority,
     routedCity,
     routedCityKey,
     reviewerName
   } = opts || {};
 
-  const normalizedDecision = decision === 'rejected' ? 'rejected' : 'approved';
-  const cleanThought = (adminThought || '').trim() || (
-    normalizedDecision === 'rejected'
-      ? 'Rejected by Admin: Flagged as fake or invalid report. Not forwarded to authorities.'
-      : 'Approved by Admin: Verified report forwarded to city authority for field verification.'
-  );
+  const normalizedDecision = decision === 'rejected'
+    ? 'rejected'
+    : (decision === 'needs_info' ? 'needs_info' : 'approved');
+  const existingPrev = getReportReviewState(reportRef || reportId, 'submitted');
+  const prevThread = Array.isArray(existingPrev.infoThread) ? existingPrev.infoThread.slice() : [];
+  const nowIso = new Date().toISOString();
+
+  const rawRequestMsg = String(infoRequest || adminThought || '').trim();
+  const cleanThought = normalizedDecision === 'needs_info'
+    ? (rawRequestMsg || 'Admin requested additional details or related road problems before accepting or rejecting.')
+    : ((adminThought || '').trim() || (
+      normalizedDecision === 'rejected'
+        ? 'Rejected by Admin: Flagged as fake or invalid report. Not forwarded to authorities.'
+        : 'Approved by Admin: Verified report forwarded to city authority for field verification.'
+    ));
+
   const resolvedDefault = resolveAuthorityByCityOrPlace({ cityText: routedCity || '' });
   const authorityName = normalizedDecision === 'approved'
     ? (assignedAuthority || resolvedDefault.authorityName || 'Coimbatore Traffic Police & Road Authority')
-    : 'Blocked — Not sent to authorities';
+    : (normalizedDecision === 'needs_info'
+      ? 'Pending Admin Re-Verification (Info Requested)'
+      : 'Blocked — Not sent to authorities');
+
+  const nextThread = normalizedDecision === 'needs_info'
+    ? [...prevThread, { sender: 'admin', senderName: reviewerName || 'Admin', text: cleanThought, at: nowIso }]
+    : prevThread;
 
   const reviewRecord = {
     reportId: reportId || reportRef || '',
     reportRef: reportRef || reportId || '',
     adminStatus: normalizedDecision,
     adminThought: cleanThought,
+    adminInfoRequest: normalizedDecision === 'needs_info' ? cleanThought : (existingPrev.adminInfoRequest || ''),
+    adminInfoRequestedAt: normalizedDecision === 'needs_info' ? nowIso : (existingPrev.adminInfoRequestedAt || null),
+    adminInfoRequestedBy: normalizedDecision === 'needs_info' ? (reviewerName || 'Admin') : (existingPrev.adminInfoRequestedBy || ''),
+    userAdditionalInfo: existingPrev.userAdditionalInfo || '',
+    userAdditionalProblems: existingPrev.userAdditionalProblems || '',
+    userInfoSubmittedAt: existingPrev.userInfoSubmittedAt || null,
+    userInfoSubmittedBy: existingPrev.userInfoSubmittedBy || '',
+    userRepliedForReview: normalizedDecision === 'needs_info' ? false : Boolean(existingPrev.userRepliedForReview),
+    infoThread: nextThread,
     assignedAuthority: authorityName,
     routedCity: routedCity || resolvedDefault.cityName || '',
     routedCityKey: routedCityKey || resolvedDefault.cityKey || '',
-    authorityStatus: normalizedDecision === 'approved' ? 'awaiting_verification' : 'blocked_fake',
+    authorityStatus: normalizedDecision === 'approved'
+      ? 'awaiting_verification'
+      : (normalizedDecision === 'needs_info' ? 'awaiting_user_info' : 'blocked_fake'),
     authorityVerified: false,
     problemSolved: false,
     reviewedBy: reviewerName || 'Admin',
-    reviewedAt: new Date().toISOString()
+    reviewedAt: nowIso
   };
 
   const map = readReviewsMap();
@@ -1438,7 +1493,9 @@ async function reviewReportByAdmin(opts = {}) {
   writeReviewsMap(map);
 
   const localList = readLocalReports();
-  const nextDbStatus = normalizedDecision === 'approved' ? 'assigned' : 'rejected';
+  const nextDbStatus = normalizedDecision === 'approved'
+    ? 'assigned'
+    : (normalizedDecision === 'rejected' ? 'rejected' : 'submitted');
   let updatedLocal = false;
   localList.forEach(item => {
     if (
@@ -1455,12 +1512,12 @@ async function reviewReportByAdmin(opts = {}) {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(reportId || ''));
   if (isUuid && typeof supabase !== 'undefined') {
     try {
-      await updateReportStatus(reportId, nextDbStatus);
+      await withShortTimeout(updateReportStatus(reportId, nextDbStatus), 2500, null);
     } catch {}
     try {
-      const existingAi = await getAIAnalysis(reportId);
+      const existingAi = await withShortTimeout(getAIAnalysis(reportId), 2500, null);
       const prevMeta = (existingAi && existingAi.raw_metadata && typeof existingAi.raw_metadata === 'object') ? existingAi.raw_metadata : {};
-      await saveAIAnalysis(reportId, {
+      await withShortTimeout(saveAIAnalysis(reportId, {
         ...(existingAi || {}),
         raw_metadata: {
           ...prevMeta,
@@ -1469,11 +1526,11 @@ async function reviewReportByAdmin(opts = {}) {
           routed_authority: reviewRecord.assignedAuthority || prevMeta.routed_authority || '',
           adminReview: reviewRecord
         }
-      });
+      }), 2500, null);
     } catch {}
   }
 
-  // Automatically notify Authority Officials when Admin approves & forwards a report
+  // Automatically notify Authority Officials ONLY when Admin approves & forwards a report
   if (normalizedDecision === 'approved') {
     sendAuthorityNotification({
       targetDepartment: authorityName,
@@ -1486,6 +1543,111 @@ async function reviewReportByAdmin(opts = {}) {
   }
 
   return { success: true, review: reviewRecord };
+}
+
+/**
+ * Citizen owner submits requested additional details & related problems back to Admin for re-verification.
+ * Keeps report held in Admin queue (NOT forwarded to Authority or scored until Admin accepts).
+ */
+async function submitUserAdditionalInfo(opts = {}) {
+  const {
+    reportId,
+    reportRef,
+    additionalInfo,
+    relatedProblems,
+    userName,
+    userEmail
+  } = opts || {};
+
+  const targetKey = String(reportRef || reportId || '').trim();
+  const cleanInfo = String(additionalInfo || '').trim();
+  const cleanProblems = Array.isArray(relatedProblems)
+    ? relatedProblems.map(s => String(s || '').trim()).filter(Boolean).join(', ')
+    : String(relatedProblems || '').trim();
+
+  if (!targetKey) return { success: false, message: 'Missing report reference.' };
+  if (!cleanInfo && !cleanProblems) {
+    return { success: false, message: 'Please enter the requested additional information or select related problem details.' };
+  }
+
+  const prev = getReportReviewState(targetKey, 'submitted');
+  const prevThread = Array.isArray(prev.infoThread) ? prev.infoThread.slice() : [];
+  const nowIso = new Date().toISOString();
+  const senderLabel = [userName, userEmail].filter(Boolean).join(' ') || 'Report Owner (User)';
+  const combinedReply = cleanProblems && cleanInfo
+    ? `${cleanInfo} (Related Problems: ${cleanProblems})`
+    : (cleanInfo || `Related Problems: ${cleanProblems}`);
+
+  const updatedRecord = {
+    ...prev,
+    reportId: prev.reportId || reportId || targetKey,
+    reportRef: prev.reportRef || reportRef || targetKey,
+    adminStatus: 'needs_info',
+    userAdditionalInfo: cleanInfo || combinedReply,
+    userAdditionalProblems: cleanProblems,
+    userInfoSubmittedAt: nowIso,
+    userInfoSubmittedBy: senderLabel,
+    userRepliedForReview: true,
+    infoThread: [
+      ...prevThread,
+      {
+        sender: 'user',
+        senderName: senderLabel,
+        text: cleanInfo || 'Provided related problem details',
+        relatedProblems: cleanProblems,
+        at: nowIso
+      }
+    ],
+    assignedAuthority: 'Pending Admin Re-Verification',
+    authorityStatus: 'awaiting_admin_reverify',
+    authorityVerified: false,
+    problemSolved: false,
+    reviewedAt: nowIso
+  };
+
+  const map = readReviewsMap();
+  if (updatedRecord.reportId) map[String(updatedRecord.reportId)] = updatedRecord;
+  if (updatedRecord.reportRef) {
+    map[String(updatedRecord.reportRef)] = updatedRecord;
+    map[String(updatedRecord.reportRef).toUpperCase()] = updatedRecord;
+  }
+  writeReviewsMap(map);
+
+  const localList = readLocalReports();
+  let updatedLocal = false;
+  localList.forEach(item => {
+    if (
+      (updatedRecord.reportId && String(item.id) === String(updatedRecord.reportId)) ||
+      (updatedRecord.reportRef && String(item.report_ref) === String(updatedRecord.reportRef))
+    ) {
+      item.status = 'submitted';
+      item.user_additional_info = updatedRecord.userAdditionalInfo;
+      item.user_additional_problems = updatedRecord.userAdditionalProblems;
+      item.updated_at = nowIso;
+      updatedLocal = true;
+    }
+  });
+  if (updatedLocal) writeLocalReports(localList);
+
+  const uuidCandidate = [reportId, prev.reportId].find(v => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v || '')));
+  if (uuidCandidate && typeof supabase !== 'undefined') {
+    try {
+      const existingAi = await withShortTimeout(getAIAnalysis(uuidCandidate), 2500, null);
+      const prevMeta = (existingAi && existingAi.raw_metadata && typeof existingAi.raw_metadata === 'object') ? existingAi.raw_metadata : {};
+      await withShortTimeout(saveAIAnalysis(uuidCandidate, {
+        ...(existingAi || {}),
+        raw_metadata: {
+          ...prevMeta,
+          user_additional_info: updatedRecord.userAdditionalInfo,
+          user_additional_problems: updatedRecord.userAdditionalProblems,
+          adminReview: updatedRecord
+        }
+      }), 2500, null);
+    } catch {}
+  }
+
+  document.dispatchEvent(new CustomEvent('civic:my-reports-updated', { detail: updatedRecord }));
+  return { success: true, review: updatedRecord };
 }
 
 /**
@@ -1590,14 +1752,23 @@ function getUserReportStatusSummary(report) {
   const departmentName = report.government_management || meta.government_management || routing.governmentManagement || `${cityName} Municipal Corp & Highways Dept`;
 
   const isRejectedByAdmin = rev.adminStatus === 'rejected' || String(report.status || '').toLowerCase() === 'rejected';
-  const sentToAuthority = !isRejectedByAdmin && rev.sentToAuthority;
-  const authorityVerified = !isRejectedByAdmin && rev.authorityVerified;
-  const problemSolved = !isRejectedByAdmin && rev.problemSolved;
+  const isNeedsInfo = !isRejectedByAdmin && rev.adminStatus === 'needs_info';
+  const sentToAuthority = !isRejectedByAdmin && !isNeedsInfo && rev.sentToAuthority;
+  const authorityVerified = !isRejectedByAdmin && !isNeedsInfo && rev.authorityVerified;
+  const problemSolved = !isRejectedByAdmin && !isNeedsInfo && rev.problemSolved;
   const aStatus = String(rev.authorityStatus || '').toLowerCase();
 
-  let authorityLabel = `Pending Admin Review → Routed to ${authorityName}`;
+  let authorityLabel = `Not Sent Yet — Pending Admin Review (${authorityName})`;
   let authorityTone = 'amber';
   if (isRejectedByAdmin) {
+    authorityLabel = 'Not Sent to Authority (Rejected by Admin)';
+    authorityTone = 'red';
+  } else if (isNeedsInfo) {
+    authorityLabel = rev.userRepliedForReview
+      ? 'Additional Info Sent — Pending Admin Re-Verification (Not Sent to Authority)'
+      : 'Admin Requested Additional Info — Not Sent to Authority Yet';
+    authorityTone = 'amber';
+  } else if (sentToAuthority && problemSolved) {
     authorityLabel = 'Not Sent to Authority (Rejected by Admin)';
     authorityTone = 'red';
   } else if (sentToAuthority && problemSolved) {
@@ -1619,7 +1790,11 @@ function getUserReportStatusSummary(report) {
 
   let solvedLabel = problemSolved
     ? 'Problem Solved (Confirmed Completed & Closed)'
-    : (isRejectedByAdmin ? 'Not Applicable (Rejected)' : (aStatus === 'not_completed' ? 'Not Completed Yet (Reason Logged)' : 'Not Solved Yet (Pending / Under Repair)'));
+    : (isRejectedByAdmin
+      ? 'Not Applicable (Rejected)'
+      : (isNeedsInfo
+        ? 'Waiting for Admin Acceptance (More Info Requested)'
+        : (aStatus === 'not_completed' ? 'Not Completed Yet (Reason Logged)' : 'Not Solved Yet (Pending / Under Repair)')));
   let solvedTone = problemSolved ? 'emerald' : (isRejectedByAdmin ? 'red' : 'amber');
 
   return {
@@ -2175,6 +2350,7 @@ window.civicDb = {
   getDashboardStats,
   submitReportFeedback,
   reviewReportByAdmin,
+  submitUserAdditionalInfo,
   updateReportAuthorityProgress,
   resolveAuthorityByCityOrPlace,
   doesAuthorityMatchReport,
@@ -2260,23 +2436,30 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         if (isCitizenUser && rev.adminStatus !== 'approved') {
           const isRejected = rev.adminStatus === 'rejected';
+          const isNeedsInfo = !isRejected && rev.adminStatus === 'needs_info';
           if (recordSections) recordSections.classList.add('hidden');
           if (pendingBanner) pendingBanner.classList.remove('hidden');
           setTxt('road-dna-ref', repRef);
           setTxt('road-dna-header-time', new Date(targetRep.created_at || Date.now()).toLocaleString());
-          setTxt('road-dna-status-text', isRejected ? 'Rejected by Admin' : 'Pending Admin Review');
+          setTxt('road-dna-status-text', isRejected ? 'Rejected by Admin' : (isNeedsInfo ? (rev.userRepliedForReview ? 'Additional Info Sent — Re-Verifying' : 'More Info Requested by Admin') : 'Pending Admin Review'));
           const statusPill = document.getElementById('road-dna-status-pill');
           if (statusPill) {
             statusPill.className = isRejected
               ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-rose-100 text-rose-800'
-              : 'flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-amber-100 text-amber-800';
+              : (isNeedsInfo
+                ? 'flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-violet-100 text-violet-800'
+                : 'flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm bg-amber-100 text-amber-800');
           }
           setTxt('road-dna-pending-title', isRejected
             ? `Report #${repRef} Rejected by Admin — Scores Not Generated`
-            : `Report #${repRef} Submitted — Waiting for Admin Acceptance`);
+            : (isNeedsInfo
+              ? `Report #${repRef} Held by Admin — Additional Info ${rev.userRepliedForReview ? 'Submitted for Re-Verification' : 'Requested'}`
+              : `Report #${repRef} Submitted — Waiting for Admin Acceptance`));
           setTxt('road-dna-pending-desc', isRejected
             ? `Admin rejected this submission ("${rev.adminThought || 'Flagged invalid'}"), so Road Health Score, Road DNA, and AI predictions were not generated.`
-            : `Your report (${targetRep.category || 'Road Issue'} at ${targetRep.address || cityLabel}) is currently processing Admin verification. Road Health Score, AI Diagnosis, and Predicted Resolution Time (PDR) will remain fresh and only generate after Admin accepts the report.`);
+            : (isNeedsInfo
+              ? `Admin asked for more details ("${rev.adminInfoRequest || rev.adminThought || 'Please share more info'}"). Open My Reports to respond so Admin can re-verify and accept. Road Score, AI Diagnosis, and Authority dispatch remain locked until Admin accepts.`
+              : `Your report (${targetRep.category || 'Road Issue'} at ${targetRep.address || cityLabel}) is currently processing Admin verification. Road Health Score, AI Diagnosis, and Predicted Resolution Time (PDR) will remain fresh and only generate after Admin accepts the report.`));
           return;
         }
 
@@ -2429,7 +2612,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             const rRef = r.report_ref || r.id;
             const optRev = getReportReviewState(rRef, r.status, r);
             if (isCitizenUser && optRev.adminStatus !== 'approved') {
-              const waitLbl = optRev.adminStatus === 'rejected' ? 'Rejected by Admin' : 'Pending Admin Acceptance';
+              const waitLbl = optRev.adminStatus === 'rejected'
+                ? 'Rejected by Admin'
+                : (optRev.adminStatus === 'needs_info' ? 'More Info Requested by Admin' : 'Pending Admin Acceptance');
               opt.textContent = `${rRef} — ${r.category || 'Road Issue'} (${r.city_name || 'Verified Area'}) • ${waitLbl}`;
             } else {
               const m = computeRealisticReportMetrics(r, allReal);
@@ -2481,18 +2666,23 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         if (!isApprovedForCitizen) {
           const isRejected = rev.adminStatus === 'rejected';
+          const isNeedsInfo = !isRejected && rev.adminStatus === 'needs_info';
           if (resultsSections) resultsSections.classList.add('hidden');
           if (pendingAiBanner) pendingAiBanner.classList.remove('hidden');
           if (refBadge) refBadge.textContent = 'REF #' + repRef;
-          if (statusBadge) statusBadge.textContent = isRejected ? 'Rejected by Admin' : 'Awaiting Admin Acceptance';
+          if (statusBadge) statusBadge.textContent = isRejected ? 'Rejected by Admin' : (isNeedsInfo ? 'More Info Requested' : 'Awaiting Admin Acceptance');
           setTxt('ai-pending-title', isRejected
             ? `Report #${repRef} Rejected by Admin — Diagnosis Blocked`
-            : `Report #${repRef} Pending Admin Acceptance — AI Scores Waiting`);
+            : (isNeedsInfo
+              ? `Report #${repRef} Held by Admin — Additional Info Needed Before Analysis`
+              : `Report #${repRef} Pending Admin Acceptance — AI Scores Waiting`));
           setTxt('ai-pending-desc', isRejected
             ? `Admin declined this submission ("${rev.adminThought || 'Flagged invalid'}"). No Road DNA score, AI diagnosis, or resolution time was generated.`
-            : `Your report is submitted and awaiting Admin verification. Health score, Road DNA score, AI diagnosis, confidence, and PDR remain fresh until Admin accepts your report.`);
+            : (isNeedsInfo
+              ? `Admin asked for more information ("${rev.adminInfoRequest || rev.adminThought || 'Please share more details'}"). Reply on My Reports so Admin can re-verify and accept. AI diagnosis, Road DNA score, and Authority dispatch happen only after Admin acceptance.`
+              : `Your report is submitted and awaiting Admin verification. Health score, Road DNA score, AI diagnosis, confidence, and PDR remain fresh until Admin accepts your report.`));
           setTxt('ai-problem-type', report.category || 'Road Hazard');
-          setTxt('ai-problem-priority', isRejected ? 'Rejected' : 'Pending Admin');
+          setTxt('ai-problem-priority', isRejected ? 'Rejected' : (isNeedsInfo ? 'More Info Requested' : 'Pending Admin'));
           setTxt('ai-voice-transcript', report.description || 'Submitted hazard description recorded.');
           setTxt('ai-loc-address', report.address || report.city_name || 'Location attached');
           setTxt('ai-loc-gps', report.latitude ? `GPS: ${Number(report.latitude).toFixed(4)}° N, ${Number(report.longitude).toFixed(4)}° E` : 'GPS attached');
@@ -2596,8 +2786,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         return items.slice(0, 6).map(rep => {
           const sum = getUserReportStatusSummary(rep);
           const refLabel = rep.report_ref || rep.id || 'REP';
+          const isNeedsInfoCard = sum.review?.adminStatus === 'needs_info';
+          const infoPrompt = sum.review?.adminInfoRequest || sum.review?.adminThought || '';
           return `
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-2.5">
+            <div class="bg-slate-50 border ${isNeedsInfoCard ? 'border-violet-300 bg-violet-50/35' : 'border-slate-200'} rounded-xl p-3.5 flex flex-col gap-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-800">${esc(refLabel)}</span>
@@ -2605,9 +2797,17 @@ window.addEventListener('DOMContentLoaded', async () => {
                 </div>
                 <span class="text-[11px] text-slate-500 truncate">${esc(rep.city_name || rep.address || 'Location attached')}</span>
               </div>
+              ${isNeedsInfoCard ? `
+              <div class="border border-violet-200 bg-violet-50 text-violet-950 rounded-xl px-3 py-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-violet-700">${sum.review?.userRepliedForReview ? 'Additional Info Sent — Pending Admin Re-Verification' : 'Admin Requested Additional Info From You'}</p>
+                <p class="text-xs font-semibold mt-0.5">"${esc(infoPrompt)}"</p>
+                ${sum.review?.userRepliedForReview
+                  ? `<p class="text-[11px] text-violet-800 mt-1"><strong>Your Reply:</strong> ${esc(sum.review.userAdditionalInfo || '')}</p>`
+                  : `<a href="my-reports.html" class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-violet-700 hover:underline">Reply with Additional Info in My Reports &rarr;</a>`}
+              </div>` : ''}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="border border-indigo-200 bg-indigo-50/70 text-indigo-900 rounded-xl px-3 py-2 sm:col-span-2">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Communicated Department &amp; Authority (${esc(sum.placeLabel)})</p>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">${sum.sentToAuthority ? 'Communicated' : 'Matched'} Department &amp; Authority (${esc(sum.placeLabel)})</p>
                   <p class="text-xs font-bold mt-0.5">${esc(sum.authorityName)}</p>
                   <p class="text-[11px] text-indigo-800 mt-0.5">Department: <strong>${esc(sum.departmentName)}</strong></p>
                 </div>
@@ -2650,8 +2850,20 @@ window.addEventListener('DOMContentLoaded', async () => {
               const refLabel = rep.report_ref || rep.id || 'REP';
               const badgeCls = sum.problemSolved
                 ? 'bg-secondary-container text-on-secondary-container'
-                : (sum.authorityVerified ? 'bg-blue-100 text-blue-700' : 'bg-tertiary-fixed text-on-tertiary-fixed-variant');
-              const badgeText = sum.problemSolved ? 'Solved' : (sum.authorityVerified ? 'Authority Verified' : (sum.sentToAuthority ? 'Sent to Authority' : 'Pending Admin'));
+                : (sum.authorityVerified
+                  ? 'bg-blue-100 text-blue-700'
+                  : (sum.review?.adminStatus === 'needs_info'
+                    ? 'bg-violet-100 text-violet-800'
+                    : 'bg-tertiary-fixed text-on-tertiary-fixed-variant'));
+              const badgeText = sum.problemSolved
+                ? 'Solved'
+                : (sum.authorityVerified
+                  ? 'Authority Verified'
+                  : (sum.sentToAuthority
+                    ? 'Sent to Authority'
+                    : (sum.review?.adminStatus === 'needs_info'
+                      ? (sum.review?.userRepliedForReview ? 'Info Sent • Re-Verifying' : 'More Info Requested')
+                      : 'Pending Admin')));
               return `
                 <div class="group bg-surface-container-lowest rounded-xl p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer" onclick="window.location.href='my-reports.html'">
                   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2695,7 +2907,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (isStaffRole) {
           const queue = await getModerationQueueReports();
           reports = activeProfile.role === 'authority'
-            ? queue.filter(r => r.status !== 'rejected' && r.review?.adminStatus !== 'rejected')
+            ? queue.filter(r => r.status !== 'rejected' && r.review?.adminStatus === 'approved')
             : queue;
         } else {
           reports = userReportsList;
@@ -2725,12 +2937,14 @@ window.addEventListener('DOMContentLoaded', async () => {
               filterBar.insertAdjacentElement('afterend', wrap);
             }
             const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            wrap.innerHTML = reports.map(r => {
+            wrap.innerHTML = reports.map((r, rIdx) => {
               const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
               const isDone = ['repaired', 'reinspected', 'closed'].includes(r.status);
               const isRejected = rev.adminStatus === 'rejected' || r.status === 'rejected';
               const isApproved = !isRejected && rev.adminStatus === 'approved';
-              const statusKey = isRejected ? 'rejected' : (isDone ? 'resolved' : (isApproved ? 'approved' : 'pending'));
+              const isNeedsInfo = !isRejected && !isDone && !isApproved && rev.adminStatus === 'needs_info';
+              const statusKey = isRejected ? 'rejected' : (isDone ? 'resolved' : (isApproved ? 'approved' : (isNeedsInfo ? 'needs_info' : 'pending')));
+              const safeSlug = String(r.report_ref || r.id || rIdx).replace(/[^a-zA-Z0-9_-]/g, '_');
 
               let badgeHtml = '';
               let adminCardHtml = '';
@@ -2766,6 +2980,36 @@ window.addEventListener('DOMContentLoaded', async () => {
                     <p class="text-xs text-emerald-900"><strong>Admin's Thought:</strong> "${esc(rev.adminThought)}"</p>
                     <p class="text-[10px] text-emerald-700 mt-1">Assigned Authority: <strong>${esc(rev.assignedAuthority || 'Coimbatore Road Authority')}</strong></p>
                   </div>`;
+              } else if (isNeedsInfo) {
+                const askedTxt = rev.adminInfoRequest || rev.adminThought || 'Admin asked for additional problem details.';
+                const relatedPresetChips = ['Waterlogging nearby', 'Blocked drain', 'Traffic risk', 'Streetlight off', 'School / Hospital zone'];
+                const userReplyFormHtml = !isStaffRole ? `
+                  <div class="mt-2.5 pt-2.5 border-t border-violet-200/80 flex flex-col gap-2" id="user-extra-info-box-${safeSlug}">
+                    <p class="text-[11px] font-bold text-violet-900">${rev.userRepliedForReview ? 'Update or add more details for Admin re-verification:' : 'Provide Requested Additional Info & Related Problems:'}</p>
+                    <div class="flex flex-wrap gap-1.5" id="user-rel-chips-${safeSlug}">
+                      ${relatedPresetChips.map(ch => `<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-violet-200 text-[10px] font-semibold text-violet-800 cursor-pointer hover:bg-violet-100"><input type="checkbox" value="${esc(ch)}" class="accent-violet-600"/><span>${esc(ch)}</span></label>`).join('')}
+                    </div>
+                    <textarea id="user-extra-info-input-${safeSlug}" rows="2" placeholder="Write the additional information or related road problems requested by Admin..." class="w-full px-3 py-2 bg-white border border-violet-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none"></textarea>
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                      <span class="text-[10px] text-violet-700">Held from Authorities &amp; Road Score until Admin accepts.</span>
+                      <button type="button" onclick="window.civicSubmitUserAdditionalInfo('${esc(r.id || r.report_ref)}', '${esc(r.report_ref || r.id)}', '${safeSlug}', this)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">send</span><span>Send Info to Admin</span>
+                      </button>
+                    </div>
+                  </div>` : '';
+                badgeHtml = rev.userRepliedForReview
+                  ? `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-violet-800 bg-violet-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">mark_email_read</span>Additional Info Sent &bull; Re-Verifying</span>`
+                  : `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-violet-800 bg-violet-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">help</span>More Info Requested by Admin</span>`;
+                adminCardHtml = `
+                  <div class="mt-3 bg-violet-50 border border-violet-200 rounded-xl p-3">
+                    <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
+                      <span class="text-[11px] font-bold text-violet-800 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">rate_review</span>Admin Message: Additional Information Needed</span>
+                      <span class="text-[10px] font-semibold text-violet-700 bg-white px-2 py-0.5 rounded-full border border-violet-200">Held — Not Sent to Authority Yet</span>
+                    </div>
+                    <p class="text-xs text-violet-950"><strong>Admin Asked You:</strong> "${esc(askedTxt)}"</p>
+                    ${rev.userAdditionalInfo ? `<div class="mt-2 bg-white border border-violet-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-800"><strong class="text-violet-800">Your Additional Info Submitted:</strong> ${esc(rev.userAdditionalInfo)}${rev.userAdditionalProblems ? ` <span class="text-violet-700 font-semibold">[${esc(rev.userAdditionalProblems)}]</span>` : ''}</div>` : ''}
+                    ${userReplyFormHtml}
+                  </div>`;
               } else {
                 badgeHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">hourglass_top</span>Pending Admin Review</span>`;
                 adminCardHtml = `
@@ -2785,7 +3029,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 const syncBadge = r.cloud_synced === false
                   ? `<span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">Local Save Only — Use Sync Link for Admin</span>`
                   : `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Cloud Sync Active</span>`;
-                const pendingBridgeHtml = statusKey === 'pending' ? `
+                const pendingBridgeHtml = (statusKey === 'pending' || statusKey === 'needs_info') ? `
                   <div class="mt-2.5 flex flex-wrap items-center gap-2">
                     ${syncBadge}
                     <button type="button" onclick="window.civicCopyReportSyncLink('${esc(refToken)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">
@@ -2795,7 +3039,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                   </div>` : '';
                 adminCardHtml += `
                   <div class="mt-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 text-indigo-950">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Forwarded Department &amp; Authority (Location: ${esc(summary.placeLabel)})</p>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">${summary.sentToAuthority ? 'Forwarded' : 'Matched (Not Sent Yet — Pending Admin)'} Department &amp; Authority (Location: ${esc(summary.placeLabel)})</p>
                     <p class="text-xs font-bold mt-0.5">${esc(summary.authorityName)}</p>
                     <p class="text-[11px] text-indigo-800 mt-0.5">Department: <strong>${esc(summary.departmentName)}</strong></p>
                   </div>
@@ -2856,6 +3100,42 @@ window.addEventListener('DOMContentLoaded', async () => {
         document.dispatchEvent(new CustomEvent('civic:my-reports-updated'));
         if (!window.__civicMyReportsBridgeBound) {
           window.__civicMyReportsBridgeBound = true;
+          window.civicSubmitUserAdditionalInfo = async (repId, repRef, safeSlug, btnEl) => {
+            const inputEl = document.getElementById('user-extra-info-input-' + safeSlug);
+            const chipsWrap = document.getElementById('user-rel-chips-' + safeSlug);
+            const infoText = inputEl ? inputEl.value.trim() : '';
+            const pickedChips = chipsWrap
+              ? Array.from(chipsWrap.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value)
+              : [];
+            if (!infoText && pickedChips.length === 0) {
+              if (inputEl) {
+                inputEl.focus();
+                inputEl.classList.add('ring-2', 'ring-rose-400');
+                setTimeout(() => inputEl.classList.remove('ring-2', 'ring-rose-400'), 1800);
+              }
+              return;
+            }
+            if (btnEl) {
+              btnEl.disabled = true;
+              btnEl.textContent = 'Sending to Admin...';
+            }
+            const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+            const res = await submitUserAdditionalInfo({
+              reportId: repId,
+              reportRef: repRef,
+              additionalInfo: infoText,
+              relatedProblems: pickedChips,
+              userName: prof?.full_name || '',
+              userEmail: prof?.email || ''
+            });
+            if (res && res.success) {
+              if (btnEl) btnEl.textContent = 'Sent to Admin ✓';
+              setTimeout(() => { window.location.reload(); }, 450);
+            } else if (btnEl) {
+              btnEl.disabled = false;
+              btnEl.textContent = 'Send Info to Admin';
+            }
+          };
           window.civicCopyReportSyncLink = async (refToken, btnEl) => {
             const localRec = readLocalReports().find(r =>
               String(r.report_ref || r.id).toUpperCase() === String(refToken || '').toUpperCase()
@@ -2882,12 +3162,18 @@ window.addEventListener('DOMContentLoaded', async () => {
           };
           setInterval(async () => {
             const pendingRefs = (isStaffRole ? readLocalReports() : userReportsList)
-              .filter(r => getReportReviewState(r.report_ref || r.id, r.status, r).adminStatus === 'pending')
-              .map(r => r.report_ref || r.id)
+              .filter(r => ['pending', 'needs_info'].includes(getReportReviewState(r.report_ref || r.id, r.status, r).adminStatus))
+              .map(r => ({
+                ref: r.report_ref || r.id,
+                rev: getReportReviewState(r.report_ref || r.id, r.status, r)
+              }))
               .slice(0, 5);
-            for (const ref of pendingRefs) {
-              const res = await syncSingleReportReviewFromCloud(ref);
-              if (res.found && res.review && res.review.adminStatus !== 'pending') {
+            for (const item of pendingRefs) {
+              const res = await syncSingleReportReviewFromCloud(item.ref);
+              if (res.found && res.review && (
+                res.review.adminStatus !== item.rev.adminStatus ||
+                (res.review.adminInfoRequest || '') !== (item.rev.adminInfoRequest || '')
+              )) {
                 window.location.reload();
                 return;
               }
@@ -3053,7 +3339,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (session) {
         const reports = (await getAllReports()).filter(r => {
           const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
-          return r.status !== 'rejected' && rev.adminStatus !== 'rejected';
+          return r.status !== 'rejected' && rev.adminStatus === 'approved';
         });
         if (reports && reports.length > 0) {
           window.__civicActiveReportId = reports[0].id;
@@ -3080,7 +3366,11 @@ window.addEventListener('DOMContentLoaded', async () => {
       const session = typeof getSession === 'function' ? await getSession() : null;
       const remoteReps = session ? ((await getAllReports()) || []) : [];
       const localReps = readLocalReports();
-      const maintList = [...remoteReps, ...localReps].filter(r => r && (r.report_ref || r.id));
+      const maintList = [...remoteReps, ...localReps].filter(r => {
+        if (!r || !(r.report_ref || r.id)) return false;
+        const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
+        return rev.adminStatus === 'approved' && r.status !== 'rejected';
+      });
       const matchedMaint = (activeProfile && activeProfile.role === 'authority')
         ? maintList.filter(r => doesAuthorityMatchReport(activeProfile, r))
         : maintList;
