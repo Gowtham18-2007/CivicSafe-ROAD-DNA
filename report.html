@@ -13,9 +13,9 @@
 
 
 <style>
-  /* Crisp realistic contrast for map & satellite tiles */
+  /* Authentic Google Maps palette & sharp labels */
   #leaflet-map .leaflet-tile-pane {
-    filter: contrast(1.04) saturate(1.06);
+    filter: none;
   }
 </style>
 
@@ -537,41 +537,56 @@
 <div>
 <div class="flex items-center gap-2">
 <span class="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary font-label-sm text-label-sm">3</span>
-<h2 class="font-headline-sm text-headline-sm text-on-surface">Search &amp; Verify Area / Location</h2>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Search &amp; Verify Exact Location</h2>
 </div>
-<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Search your area/road below and select a matching option to verify the exact location (Compulsory)</p>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1 pl-8">Two simple boxes: <strong>Box 1</strong> finds your exact road/spot on Google Maps, and <strong>Box 2</strong> selects the city office that will repair it.</p>
 </div>
 <span id="location-verify-badge" class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full uppercase tracking-wider shrink-0">* Compulsory</span>
 </div>
 <div class="space-y-4 pl-0 sm:pl-8">
-<div class="flex flex-col sm:flex-row gap-3">
-<div class="relative flex-1">
-<span class="material-symbols-outlined absolute left-3.5 top-3 text-primary text-[20px]">search</span>
-<input class="w-full pl-10 pr-24 py-2.5 bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary shadow-sm" id="location-input" autocomplete="off" placeholder="Search area, street, or city (e.g., Gandhipuram, RS Puram, Anna Nagar, Erode)..." type="text" value="" oninput="queueAreaSearch(this.value); updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchAreaOptions(this.value, true); }"/>
-<!-- Search Action Button inside Input -->
-<div class="absolute right-2 top-1.5 flex items-center gap-1">
-  <button type="button" onclick="searchAreaOptions(document.getElementById('location-input').value, true)" class="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer" title="Search matching area options">
-    <span class="material-symbols-outlined text-[15px]">search</span>
-    <span class="hidden sm:inline">Search</span>
-  </button>
+
+<!-- SEARCH OPTION 1: Exact Street / Area / Landmark (Moves Map Pin) -->
+<div class="bg-slate-50/75 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <label for="location-input" class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+      <span class="flex items-center justify-center w-4 h-4 rounded-full bg-primary text-white text-[10px] font-bold">1</span>
+      <span>Search Exact Street, Area or Landmark <span class="text-rose-600">*</span> (Pins Spot on Map)</span>
+    </label>
+    <span class="text-[10px] font-semibold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full">Step 1 of 2 &bull; Map Spot</span>
+  </div>
+  <p class="text-[11px] text-slate-600">Type the road name, bus stand, junction, or shop (for example: <em>EVN Road Erode</em>, <em>GH Hospital Erode</em>, <em>Perundurai Road</em>) and pick a live match below.</p>
+  <div class="flex flex-col sm:flex-row gap-2.5">
+    <div class="relative flex-1">
+      <span class="material-symbols-outlined absolute left-3.5 top-2.5 text-primary text-[20px]">search</span>
+      <input class="w-full pl-10 pr-24 py-2.5 bg-white rounded-lg font-body-md text-body-md text-on-surface border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary shadow-xs" id="location-input" autocomplete="off" placeholder="Search street, landmark, hospital, bus stand or area..." type="text" value="" oninput="queueAreaSearch(this.value); updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onkeydown="if(event.key === 'Enter'){ event.preventDefault(); searchAreaOptions(this.value, true); }"/>
+      <!-- Search Action Button inside Input -->
+      <div class="absolute right-2 top-1.5 flex items-center gap-1">
+        <button type="button" onclick="searchAreaOptions(document.getElementById('location-input').value, true)" class="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary-container transition-all flex items-center gap-1 shadow-2xs active:scale-95 cursor-pointer" title="Search live map places">
+          <span class="material-symbols-outlined text-[15px]">search</span>
+          <span class="hidden sm:inline">Search</span>
+        </button>
+      </div>
+      <!-- Live Area Verification Options Dropdown -->
+      <div id="area-search-results" class="hidden mt-1.5 bg-white border border-blue-200 rounded-xl shadow-lg max-h-80 overflow-y-auto divide-y divide-slate-100 z-[1200] relative"></div>
+    </div>
+    <button class="px-4 py-2.5 rounded-lg bg-surface-container text-primary hover:bg-surface-container-high transition-colors font-label-md text-label-md flex items-center justify-center gap-2 shadow-xs shrink-0 active:scale-95 cursor-pointer h-[44px]" onclick="simulateGPSLookup()" type="button">
+      <span class="material-symbols-outlined text-[18px]">my_location</span>
+      <span>Use Current Location</span>
+    </button>
+  </div>
 </div>
-<!-- Live Area Verification Options Dropdown -->
-<div id="area-search-results" class="hidden mt-1.5 bg-white border border-blue-200 rounded-xl shadow-lg max-h-80 overflow-y-auto divide-y divide-slate-100 z-[1200] relative"></div>
-</div>
-<button class="px-4 py-2.5 rounded-lg bg-surface-container text-primary hover:bg-surface-container-high transition-colors font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm shrink-0 active:scale-95 cursor-pointer h-[44px]" onclick="simulateGPSLookup()" type="button">
-<span class="material-symbols-outlined text-[18px]">my_location</span>
-<span>Use Current Location</span>
-</button>
-</div>
+
+<!-- SEARCH OPTION 2: City / Town Name (For Road Office / Authority Routing Only) -->
 <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 flex flex-col gap-2">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <label for="city-place-input" class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
-      <span class="material-symbols-outlined text-[16px] text-blue-600">location_city</span>
-      <span>Verified City / Place Name <span class="text-rose-600">*</span> (For Authority Routing)</span>
+      <span class="flex items-center justify-center w-4 h-4 rounded-full bg-blue-600 text-white text-[10px] font-bold">2</span>
+      <span>City / Town Name for Road Office Routing <span class="text-rose-600">*</span> (Auto-Fills Above)</span>
     </label>
-    <span id="detected-authority-pill" class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Authority: Verify area or city first</span>
+    <span id="detected-authority-pill" class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Office: Pick location or type city</span>
   </div>
-  <input id="city-place-input" type="text" list="city-place-suggestions" placeholder="Auto-fills when you pick an area, or type city/place (e.g., Erode, Coimbatore, Chennai, Madurai)..." oninput="updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onchange="handleCityPlaceFocus(this.value);" class="w-full px-3.5 py-2.5 rounded-lg border border-blue-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+  <p class="text-[11px] text-blue-800/90">Fills automatically when you choose a place in Box 1 or tap the map. Only edit this if you need to change which municipal office receives the report.</p>
+  <input id="city-place-input" type="text" list="city-place-suggestions" placeholder="Auto-fills from Box 1 (or type city name like Erode, Coimbatore, Chennai)..." oninput="updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onchange="handleCityPlaceFocus(this.value);" class="w-full px-3.5 py-2.5 rounded-lg border border-blue-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
   <datalist id="city-place-suggestions">
     <option value="Coimbatore">
     <option value="Sathyamangalam">
@@ -584,57 +599,71 @@
     <option value="Pollachi">
     <option value="Bengaluru">
   </datalist>
-  <p id="location-verify-status" class="text-[11px] text-blue-700 font-medium">Search above and click one of the matching area options (or click/drag the map pin) to verify your exact spot.</p>
+  <p id="location-verify-status" class="text-[11px] text-blue-700 font-medium">Pick any search option in Box 1, or click/drag the red pin directly on Google Maps below.</p>
 </div>
 <!-- GPS Metadata Bar -->
-<div class="flex flex-wrap items-center gap-4 bg-surface-container-low px-4 py-2 rounded-lg text-on-surface-variant font-label-sm text-label-sm" id="gps-status-pill">
-<div class="flex items-center gap-1.5">
-<span id="gps-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-<span class="font-mono text-on-surface font-semibold" id="coordinates-label">Awaiting verified area or map pin</span>
-</div>
-<span class="text-outline-variant">•</span>
-<span id="gps-accuracy-label">Tap search result, map pin, or GPS</span>
+<div class="flex flex-wrap items-center justify-between gap-3 bg-surface-container-low px-4 py-2 rounded-lg text-on-surface-variant font-label-sm text-label-sm" id="gps-status-pill">
+  <div class="flex flex-wrap items-center gap-3">
+    <div class="flex items-center gap-1.5">
+      <span id="gps-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+      <span class="font-mono text-on-surface font-semibold" id="coordinates-label">Awaiting verified area or map pin</span>
+    </div>
+    <span class="text-outline-variant hidden sm:inline">&bull;</span>
+    <span id="gps-accuracy-label">Tap search result, map pin, or GPS</span>
+  </div>
+  <a id="map-open-gmaps" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-bold text-primary hover:underline items-center gap-1">
+    <span>Open in Google Maps</span>
+    <span class="material-symbols-outlined text-[13px]">open_in_new</span>
+  </a>
 </div>
 
-<!-- Interactive Google Maps View centered at Sathyamangalam -->
-<div class="relative w-full rounded-xl overflow-hidden shadow-md border border-slate-200/90 transition-all duration-300" id="map-container" style="height: 350px;">
+<!-- Realistic Interactive Google Maps View -->
+<div class="relative w-full rounded-xl overflow-hidden shadow-md border border-slate-200/90 transition-all duration-300" id="map-container" style="height: 380px;">
   <!-- Leaflet Map Container -->
   <div id="leaflet-map" class="w-full h-full"></div>
 
   <!-- Google Maps Style Layer Switcher (Top Left) -->
   <div class="absolute top-3 left-3 flex items-center bg-white rounded-lg shadow-md border border-slate-200/80 p-0.5 z-[1000] text-xs font-semibold">
-    <button id="map-mode-street" class="px-3 py-1 rounded-md bg-blue-600 text-white shadow-xs transition-all flex items-center gap-1 active:scale-95" type="button">
+    <button id="map-mode-street" class="px-3 py-1 rounded-md bg-blue-600 text-white shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer" type="button">
       <span class="material-symbols-outlined text-[14px]">map</span>
       <span>Map</span>
     </button>
-    <button id="map-mode-satellite" class="px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all flex items-center gap-1 active:scale-95" type="button">
+    <button id="map-mode-satellite" class="px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" type="button">
       <span class="material-symbols-outlined text-[14px]">satellite_alt</span>
       <span>Satellite</span>
     </button>
+    <button id="map-mode-terrain" class="px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all flex items-center gap-1 active:scale-95 cursor-pointer" type="button">
+      <span class="material-symbols-outlined text-[14px]">terrain</span>
+      <span>Terrain</span>
+    </button>
   </div>
 
-  <!-- Google Maps Style Zoom & Size Controls (Top Right) -->
+  <!-- Google Maps Style Controls (Top Right) -->
   <div class="absolute top-3 right-3 flex flex-col gap-2 z-[1000]">
+    <!-- Center on My GPS -->
+    <button id="map-my-location" onclick="simulateGPSLookup()" class="w-8 h-8 rounded-lg bg-white text-slate-700 flex items-center justify-center hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-md border border-slate-200/80 active:scale-95 cursor-pointer" type="button" title="Your Location">
+      <span class="material-symbols-outlined text-[18px]">my_location</span>
+    </button>
     <!-- Zoom In / Zoom Out group -->
     <div class="flex flex-col bg-white rounded-lg shadow-md border border-slate-200/80 overflow-hidden divide-y divide-slate-100">
-      <button id="map-zoom-in" class="w-8 h-8 text-slate-700 flex items-center justify-center hover:bg-slate-50 hover:text-blue-600 transition-colors active:scale-95" type="button" title="Zoom in (+)">
+      <button id="map-zoom-in" class="w-8 h-8 text-slate-700 flex items-center justify-center hover:bg-slate-50 hover:text-blue-600 transition-colors active:scale-95 cursor-pointer" type="button" title="Zoom in (+)">
         <span class="material-symbols-outlined text-[18px] font-bold">add</span>
       </button>
-      <button id="map-zoom-out" class="w-8 h-8 text-slate-700 flex items-center justify-center hover:bg-slate-50 hover:text-blue-600 transition-colors active:scale-95" type="button" title="Zoom out (-)">
+      <button id="map-zoom-out" class="w-8 h-8 text-slate-700 flex items-center justify-center hover:bg-slate-50 hover:text-blue-600 transition-colors active:scale-95 cursor-pointer" type="button" title="Zoom out (-)">
         <span class="material-symbols-outlined text-[18px] font-bold">remove</span>
       </button>
     </div>
 
     <!-- Toggle Size (Expand / Collapse) -->
-    <button id="map-toggle-size" class="w-8 h-8 rounded-lg bg-white text-slate-700 flex items-center justify-center hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-md border border-slate-200/80 active:scale-95" type="button" title="Increase/Decrease Map Size">
+    <button id="map-toggle-size" class="w-8 h-8 rounded-lg bg-white text-slate-700 flex items-center justify-center hover:bg-slate-50 hover:text-blue-600 transition-colors shadow-md border border-slate-200/80 active:scale-95 cursor-pointer" type="button" title="Increase/Decrease Map Size">
       <span class="material-symbols-outlined text-[18px]" id="map-size-icon">aspect_ratio</span>
     </button>
   </div>
 
   <!-- Map Footer Legend -->
-  <div class="absolute bottom-2 left-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-800 flex items-center gap-2 shadow-sm border border-slate-200/80 z-[1000]">
-    <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
-    <span id="map-sector-badge">Search an area or click map to pin spot</span>
+  <div class="absolute bottom-2 left-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-800 flex items-center gap-2 shadow-sm border border-slate-200/80 z-[1000] max-w-[calc(100%-6.5rem)]">
+    <span class="material-symbols-outlined text-[15px] text-emerald-600 shrink-0">verified</span>
+    <span id="map-sector-badge" class="truncate">Search a spot above or click anywhere on Google Maps to drop pin</span>
   </div>
 </div>
 </div>
@@ -1386,7 +1415,7 @@
     if (typeof syncReportSummary === 'function') syncReportSummary();
   }
 
-  // --- Real Google Maps / OSM Street & High-Res Satellite Map ---
+  // --- Realistic Google Maps (Map / Satellite / Terrain) + OSM / Esri Fallbacks ---
   const SATHY_LAT = 11.5034;
   const SATHY_LNG = 77.2441;
   let sathyMap = null;
@@ -1394,6 +1423,7 @@
   let googleRoadmapLayer = null;
   let osmFallbackLayer = null;
   let googleSatelliteLayer = null;
+  let googleTerrainLayer = null;
   let esriSatelliteGroup = null;
   let currentLayer = 'street';
 
@@ -1407,6 +1437,8 @@
     if (!mapEl || sathyMap) return;
 
     try {
+      const tileScale = (window.devicePixelRatio && window.devicePixelRatio >= 1.5) ? 2 : 1;
+
       sathyMap = L.map('leaflet-map', {
         center: [SATHY_LAT, SATHY_LNG],
         zoom: 15,
@@ -1414,8 +1446,10 @@
         attributionControl: false
       });
 
-      // 1. Real Street Map Layers (Google Maps Streets + OpenStreetMap Fallback)
-      googleRoadmapLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}', {
+      L.control.scale({ imperial: false, position: 'bottomright' }).addTo(sathyMap);
+
+      // 1. Authentic Google Street Map (+ OSM fallback)
+      googleRoadmapLayer = L.tileLayer(`https://{s}.google.com/vt/lyrs=m&hl=en&scale=${tileScale}&x={x}&y={y}&z={z}`, {
         maxZoom: 20,
         subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
         attribution: '&copy; Google Maps'
@@ -1426,16 +1460,22 @@
         attribution: '&copy; OpenStreetMap contributors'
       });
 
-      // 2. High-Resolution Hybrid Satellite Layers (Google Hybrid + Esri World Imagery with Road/Place Labels)
-      googleSatelliteLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=y&hl=en&x={x}&y={y}&z={z}', {
+      // 2. Authentic Google Hybrid Satellite (Imagery + Road/Place Labels + Esri Hybrid Fallback)
+      googleSatelliteLayer = L.tileLayer(`https://{s}.google.com/vt/lyrs=y&hl=en&scale=${tileScale}&x={x}&y={y}&z={z}`, {
         maxZoom: 20,
         subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
         attribution: '&copy; Google Satellite Imagery'
       });
 
+      // 3. Authentic Google Terrain Map (Topography + Roads)
+      googleTerrainLayer = L.tileLayer(`https://{s}.google.com/vt/lyrs=p&hl=en&scale=${tileScale}&x={x}&y={y}&z={z}`, {
+        maxZoom: 20,
+        subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+        attribution: '&copy; Google Terrain'
+      });
+
       const esriImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19,
-        attribution: 'Tiles &copy; Esri'
+        maxZoom: 19
       });
       const esriRoads = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19
@@ -1452,10 +1492,8 @@
         }
       });
 
-      // Add default roadmap layer
       googleRoadmapLayer.addTo(sathyMap);
 
-      // Google Maps Authentic Red Pin Icon
       const getMarkerHtml = (title) => `
         <div style="display:flex; flex-direction:column; align-items:center; transform:translate(-50%, -100%); cursor:grab;">
           <div style="background:#1e293b; color:#ffffff; padding:3px 9px; border-radius:9999px; font-size:11px; font-weight:700; display:flex; align-items:center; gap:4px; box-shadow:0 3px 10px rgba(0,0,0,0.3); white-space:nowrap; margin-bottom:2px; border:1px solid rgba(255,255,255,0.2);" id="leaflet-hazard-badge">
@@ -1471,7 +1509,6 @@
       `;
 
       const currentTitle = document.getElementById('summary-problem-type') ? document.getElementById('summary-problem-type').textContent : 'Road Hazard';
-
       const googleIcon = L.divIcon({
         className: 'google-hazard-marker',
         html: getMarkerHtml(currentTitle),
@@ -1500,70 +1537,48 @@
         updateLocationDetails(e.latlng.lat, e.latlng.lng);
       });
 
-      // Layer Switcher Buttons: Map vs Satellite
       const btnStreet = document.getElementById('map-mode-street');
       const btnSatellite = document.getElementById('map-mode-satellite');
+      const btnTerrain = document.getElementById('map-mode-terrain');
+      const activeCls = 'px-3 py-1 rounded-md bg-blue-600 text-white shadow-xs transition-all flex items-center gap-1 active:scale-95 cursor-pointer';
+      const idleCls = 'px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all flex items-center gap-1 active:scale-95 cursor-pointer';
 
-      if (btnStreet && btnSatellite) {
-        btnStreet.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (currentLayer !== 'street') {
-            if (sathyMap.hasLayer(googleSatelliteLayer)) sathyMap.removeLayer(googleSatelliteLayer);
-            if (esriSatelliteGroup && sathyMap.hasLayer(esriSatelliteGroup)) sathyMap.removeLayer(esriSatelliteGroup);
-            if (!sathyMap.hasLayer(googleRoadmapLayer) && !sathyMap.hasLayer(osmFallbackLayer)) {
-              sathyMap.addLayer(googleRoadmapLayer);
+      const switchBaseLayer = (mode) => {
+        if (!sathyMap) return;
+        [googleRoadmapLayer, osmFallbackLayer, googleSatelliteLayer, googleTerrainLayer, esriSatelliteGroup].forEach(layer => {
+          if (layer && sathyMap.hasLayer(layer)) sathyMap.removeLayer(layer);
+        });
+        if (mode === 'satellite') {
+          sathyMap.addLayer(googleSatelliteLayer);
+          googleSatelliteLayer.once('tileerror', function() {
+            if (currentLayer === 'satellite' && sathyMap.hasLayer(googleSatelliteLayer)) {
+              sathyMap.removeLayer(googleSatelliteLayer);
+              if (esriSatelliteGroup && !sathyMap.hasLayer(esriSatelliteGroup)) sathyMap.addLayer(esriSatelliteGroup);
             }
-            currentLayer = 'street';
-            btnStreet.className = 'px-3 py-1 rounded-md bg-blue-600 text-white shadow-xs transition-all flex items-center gap-1 active:scale-95';
-            btnSatellite.className = 'px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all flex items-center gap-1 active:scale-95';
-          }
-        };
+          });
+        } else if (mode === 'terrain') {
+          sathyMap.addLayer(googleTerrainLayer);
+          googleTerrainLayer.once('tileerror', function() {
+            if (currentLayer === 'terrain' && !sathyMap.hasLayer(osmFallbackLayer)) sathyMap.addLayer(osmFallbackLayer);
+          });
+        } else {
+          sathyMap.addLayer(googleRoadmapLayer);
+        }
+        currentLayer = mode;
+        if (btnStreet) btnStreet.className = mode === 'street' ? activeCls : idleCls;
+        if (btnSatellite) btnSatellite.className = mode === 'satellite' ? activeCls : idleCls;
+        if (btnTerrain) btnTerrain.className = mode === 'terrain' ? activeCls : idleCls;
+      };
 
-        btnSatellite.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (currentLayer !== 'satellite') {
-            if (sathyMap.hasLayer(googleRoadmapLayer)) sathyMap.removeLayer(googleRoadmapLayer);
-            if (sathyMap.hasLayer(osmFallbackLayer)) sathyMap.removeLayer(osmFallbackLayer);
-            sathyMap.addLayer(googleSatelliteLayer);
+      if (btnStreet) btnStreet.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (currentLayer !== 'street') switchBaseLayer('street'); };
+      if (btnSatellite) btnSatellite.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (currentLayer !== 'satellite') switchBaseLayer('satellite'); };
+      if (btnTerrain) btnTerrain.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (currentLayer !== 'terrain') switchBaseLayer('terrain'); };
 
-            // Resilient fallback to Esri HD Satellite + Roads & Place Labels if Google tiles fail
-            googleSatelliteLayer.once('tileerror', function() {
-              if (currentLayer === 'satellite' && sathyMap.hasLayer(googleSatelliteLayer)) {
-                sathyMap.removeLayer(googleSatelliteLayer);
-                if (esriSatelliteGroup && !sathyMap.hasLayer(esriSatelliteGroup)) {
-                  sathyMap.addLayer(esriSatelliteGroup);
-                }
-              }
-            });
-
-            currentLayer = 'satellite';
-            btnSatellite.className = 'px-3 py-1 rounded-md bg-blue-600 text-white shadow-xs transition-all flex items-center gap-1 active:scale-95';
-            btnStreet.className = 'px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all flex items-center gap-1 active:scale-95';
-          }
-        };
-      }
-
-      // +, - Zoom Controls
       const zoomInBtn = document.getElementById('map-zoom-in');
       const zoomOutBtn = document.getElementById('map-zoom-out');
-      if (zoomInBtn) {
-        zoomInBtn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          sathyMap.zoomIn();
-        };
-      }
-      if (zoomOutBtn) {
-        zoomOutBtn.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          sathyMap.zoomOut();
-        };
-      }
+      if (zoomInBtn) zoomInBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); sathyMap.zoomIn(); };
+      if (zoomOutBtn) zoomOutBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); sathyMap.zoomOut(); };
 
-      // Toggle Map Size (Expand 500px / Contract 350px)
       const toggleSizeBtn = document.getElementById('map-toggle-size');
       const mapContainer = document.getElementById('map-container');
       const sizeIcon = document.getElementById('map-size-icon');
@@ -1574,23 +1589,15 @@
           e.preventDefault();
           e.stopPropagation();
           isExpanded = !isExpanded;
-          if (isExpanded) {
-            mapContainer.style.height = '500px';
-            if (sizeIcon) sizeIcon.textContent = 'close_fullscreen';
-            toggleSizeBtn.title = 'Decrease Map Size';
-          } else {
-            mapContainer.style.height = '350px';
-            if (sizeIcon) sizeIcon.textContent = 'aspect_ratio';
-            toggleSizeBtn.title = 'Increase Map Size';
-          }
-          setTimeout(() => {
-            if (sathyMap) sathyMap.invalidateSize();
-          }, 310);
+          mapContainer.style.height = isExpanded ? '520px' : '380px';
+          if (sizeIcon) sizeIcon.textContent = isExpanded ? 'close_fullscreen' : 'aspect_ratio';
+          toggleSizeBtn.title = isExpanded ? 'Decrease Map Size' : 'Increase Map Size';
+          setTimeout(() => { if (sathyMap) sathyMap.invalidateSize(); }, 310);
         };
       }
 
     } catch (err) {
-      console.error('Error initializing interactive street & satellite map:', err);
+      console.error('Error initializing Google Maps Leaflet map:', err);
     }
   }
 
@@ -1669,9 +1676,8 @@
       sathyMap.flyTo([cfg.lat, cfg.lng], cfg.zoom, { duration: 0.9 });
       if (sathyMarker) sathyMarker.setLatLng([cfg.lat, cfg.lng]);
       const badge = document.getElementById('map-sector-badge');
-      if (badge) badge.textContent = `Showing ${cityTrim} — pick an option or click map pin`;
+      if (badge) badge.textContent = `Map centered near ${cityTrim} — use Search Option 1 or click map to pin exact spot`;
     }
-    searchAreaOptions(cityTrim, false);
   }
 
   function getReportActiveLanguage() {
@@ -1768,51 +1774,40 @@
     if (!rawQuery || !rawQuery.trim()) return;
     const trimmed = rawQuery.trim();
     const query = trimmed.toLowerCase();
-    const results = [];
-    const seenTitle = new Set();
+    const box = document.getElementById('area-search-results');
+    const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    try { if (window.__areaSearchAbort) window.__areaSearchAbort.abort(); } catch {}
+    const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    window.__areaSearchAbort = abortCtrl;
+
+    // 0. Coordinate input direct match "11.3410, 77.7172"
+    const coordParts = trimmed.split(',');
+    if (coordParts.length === 2 && !isNaN(parseFloat(coordParts[0])) && !isNaN(parseFloat(coordParts[1]))) {
+      const lat = parseFloat(coordParts[0].trim());
+      const lng = parseFloat(coordParts[1].trim());
+      const coordOpts = [{ lat, lng, city: '', title: `GPS Coordinates (${lat.toFixed(5)}, ${lng.toFixed(5)})`, kind: 'GPS', zoom: 17, sector: 'Custom GPS Coordinates' }];
+      if (autoPickSingle) {
+        window.__areaSearchOptionCache = coordOpts;
+        selectVerifiedAreaOption(0);
+      } else {
+        renderAreaSearchOptions(coordOpts, trimmed);
+      }
+      return;
+    }
+
+    if (box && !autoPickSingle) {
+      box.innerHTML = `<div class="px-4 py-3 text-xs text-blue-700 font-semibold flex items-center gap-2"><span class="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0"></span><span>Searching live map places matching "<strong>${esc(trimmed)}</strong>"...</span></div>`;
+      box.classList.remove('hidden');
+    }
+
     const activeCityHint = (document.getElementById('city-place-input')?.value || '').trim();
     const cityHintLower = activeCityHint.toLowerCase();
-
-    const addUnique = (opt) => {
-      const norm = String(opt.title || '').toLowerCase().replace(/\s+/g, ' ').trim();
-      if (!norm || seenTitle.has(norm)) return;
-      const dupCoord = results.some(r =>
-        Math.abs(Number(r.lat) - Number(opt.lat)) < 0.0004 &&
-        Math.abs(Number(r.lng) - Number(opt.lng)) < 0.0004 &&
-        String(r.title || '').split(',')[0].toLowerCase() === norm.split(',')[0]
-      );
-      if (dupCoord) return;
-      seenTitle.add(norm);
-      results.push(opt);
-    };
-
-    // 1. Score-ranked calibrated Tamil Nadu / Erode / City area options
     const tokens = query.split(/[\s,]+/).filter(tk => tk.length >= 2);
-    const localMatches = [];
-    for (const item of KNOWN_LOCATIONS) {
-      const titleLower = item.title.toLowerCase();
-      const cityLower = item.city.toLowerCase();
-      const hay = `${item.key} ${titleLower} ${cityLower}`;
-      let score = 0;
-      if (tokens.length > 0 && tokens.every(tk => hay.includes(tk))) score += 40;
-      tokens.forEach(tk => {
-        if (titleLower.startsWith(tk)) score += 20;
-        else if (titleLower.includes(tk)) score += 12;
-        if (cityLower === tk) score += 18;
-        else if (cityLower.includes(tk)) score += 8;
-        if (item.key.includes(tk)) score += 6;
-      });
-      if (cityHintLower && cityLower.includes(cityHintLower)) score += 10;
-      if (score > 0) localMatches.push({ item, score });
-    }
-    localMatches.sort((a, b) => b.score - a.score);
-    localMatches.forEach(({ item }) => addUnique({ ...item }));
+    const results = [];
+    const seenKey = new Set();
 
-    if (results.length > 0 && !autoPickSingle) {
-      renderAreaSearchOptions(results, trimmed);
-    }
-
-    // Determine map/search bias coordinates (active city center or current map center)
+    // Bias live search near the city mentioned in query or Option 2 (defaulting to current map center)
     let biasLat = 11.3410, biasLng = 77.7172;
     const cityCfg = Object.entries(CITY_VIEW_CENTERS).find(([k]) => query.includes(k) || (cityHintLower && cityHintLower.includes(k)));
     if (cityCfg) {
@@ -1824,20 +1819,58 @@
       biasLng = c.lng;
     }
 
-    // If user entered city in Step 3 (e.g. "Erode") and searched a road/landmark without repeating city, scope query nicely
-    const searchQueryWithCity = (cityHintLower && !query.includes(cityHintLower) && tokens.length <= 3)
+    // Score strictly against ALL words searched by the user (so different queries never return a fixed constant list)
+    const scorePlace = (opt) => {
+      const titleLower = String(opt.title || '').toLowerCase();
+      const firstSegment = titleLower.split(',')[0].trim();
+      const hay = `${titleLower} ${String(opt.city || '').toLowerCase()} ${String(opt.sector || '').toLowerCase()}`;
+      let score = 0;
+      const matchedCount = tokens.filter(tk => hay.includes(tk)).length;
+      if (tokens.length > 0 && matchedCount === tokens.length) score += 60;
+      else score += matchedCount * 18;
+      if (firstSegment === query) score += 45;
+      else if (firstSegment.startsWith(query)) score += 30;
+      else if (titleLower.includes(query)) score += 20;
+      tokens.forEach(tk => {
+        if (firstSegment.startsWith(tk)) score += 16;
+        else if (firstSegment.includes(tk)) score += 10;
+      });
+      if (opt._source === 'live') score += 12;
+      if (cityHintLower && String(opt.city || '').toLowerCase().includes(cityHintLower)) score += 8;
+      const dLat = Number(opt.lat) - biasLat;
+      const dLng = Number(opt.lng) - biasLng;
+      const distSq = dLat * dLat + dLng * dLng;
+      score -= Math.min(25, distSq * 4);
+      return score;
+    };
+
+    const addUnique = (opt) => {
+      const norm = String(opt.title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!norm) return;
+      const firstSeg = norm.split(',')[0].trim();
+      if (seenKey.has(norm)) return;
+      const nearSame = results.some(r =>
+        String(r.title || '').toLowerCase().split(',')[0].trim() === firstSeg &&
+        Math.abs(Number(r.lat) - Number(opt.lat)) < 0.0025 &&
+        Math.abs(Number(r.lng) - Number(opt.lng)) < 0.0025
+      );
+      if (nearSame) return;
+      seenKey.add(norm);
+      results.push(opt);
+    };
+
+    const activeLang = getReportActiveLanguage();
+    const fetchOpts = abortCtrl ? { signal: abortCtrl.signal } : {};
+    const scopedQuery = (cityHintLower && !query.includes(cityHintLower) && tokens.length <= 2)
       ? `${trimmed}, ${activeCityHint}`
       : trimmed;
 
-    // 2. Live OpenStreetMap Photon (True prefix/street/POI search) + Nominatim Search in parallel
-    const activeLang = getReportActiveLanguage();
-    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(searchQueryWithCity)}&limit=12&lang=${encodeURIComponent(activeLang === 'ta' ? 'en' : activeLang)}&lat=${biasLat}&lon=${biasLng}`;
-    const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=12&accept-language=${encodeURIComponent(activeLang)}&q=${encodeURIComponent(searchQueryWithCity)}`;
-
-    try {
+    const queryUrls = async (qStr) => {
+      const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(qStr)}&limit=15&lang=${encodeURIComponent(activeLang === 'ta' ? 'en' : activeLang)}&lat=${biasLat}&lon=${biasLng}&location_bias_scale=0.5`;
+      const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&namedetails=1&countrycodes=in&limit=15&accept-language=${encodeURIComponent(activeLang)}&q=${encodeURIComponent(qStr)}`;
       const [photonResp, nomResp] = await Promise.allSettled([
-        fetch(photonUrl),
-        fetch(nominatimUrl)
+        fetch(photonUrl, fetchOpts),
+        fetch(nominatimUrl, fetchOpts)
       ]);
 
       if (photonResp.status === 'fulfilled' && photonResp.value.ok) {
@@ -1849,6 +1882,7 @@
           const lng = parseFloat(coordsArr[0]);
           const lat = parseFloat(coordsArr[1]);
           if (isNaN(lat) || isNaN(lng)) return;
+          if (props.countrycode && String(props.countrycode).toUpperCase() !== 'IN') return;
           const parts = [props.name, props.street, props.locality || props.district || props.suburb, props.city || props.county, props.state].filter(Boolean);
           const dedupParts = [];
           parts.forEach(p => {
@@ -1856,14 +1890,21 @@
             if (clean && !dedupParts.some(x => x.toLowerCase() === clean.toLowerCase())) dedupParts.push(clean);
           });
           const title = dedupParts.join(', ');
-          const city = formatAddressSingleLanguage(props.city || props.town || props.county || extractCityFromDisplay(title, props), null).replace(/\s*District$/i, '').trim();
-          const kindRaw = props.osm_value || props.type || '';
+          const rawCity = formatAddressSingleLanguage(props.city || props.town || '', null).replace(/\s*District$/i, '').trim();
+          const rawCounty = formatAddressSingleLanguage(props.county || '', null).replace(/\s*District$/i, '').trim();
+          const city = (rawCity && CITY_VIEW_CENTERS[rawCity.toLowerCase()])
+            ? rawCity
+            : (rawCounty && CITY_VIEW_CENTERS[rawCounty.toLowerCase()])
+              ? rawCounty
+              : (rawCity || rawCounty || extractCityFromDisplay(title, props));
+          const kindRaw = String(props.osm_value || props.type || '');
           const kind = /bus|station|railway/i.test(kindRaw) ? 'Transit'
-            : /road|street|highway|primary|secondary|trunk/i.test(kindRaw) ? 'Road'
-            : /suburb|neighbourhood|village|quarter|locality/i.test(kindRaw) ? 'Area'
-            : /hospital|school|college|temple|park|market/i.test(kindRaw) ? 'Landmark'
+            : /road|street|highway|primary|secondary|tertiary|residential|trunk/i.test(kindRaw) ? 'Road'
+            : /suburb|neighbourhood|village|quarter|locality|hamlet/i.test(kindRaw) ? 'Area'
+            : /hospital|clinic|school|college|university|temple|park|market|bank/i.test(kindRaw) ? 'Landmark'
             : (city ? 'Place' : '');
           addUnique({
+            _source: 'live',
             lat,
             lng,
             city,
@@ -1884,39 +1925,63 @@
             if (isNaN(lat) || isNaN(lng)) return;
             const title = formatAddressSingleLanguage(d.display_name, d.address) || d.display_name;
             const city = extractCityFromDisplay(title, d.address);
-            const isStreet = /road|highway|amenity|bus|station|railway/i.test(String(d.class || d.type || ''));
+            const clsType = `${d.class || ''} ${d.type || ''} ${d.addresstype || ''}`;
+            const kind = /bus|station|railway/i.test(clsType) ? 'Transit'
+              : /highway|road|primary|secondary|tertiary|residential/i.test(clsType) ? 'Road'
+              : /amenity|hospital|school|college|temple|shop/i.test(clsType) ? 'Landmark'
+              : 'Area';
             addUnique({
+              _source: 'live',
               lat,
               lng,
               city,
               title,
-              kind: isStreet ? 'Road / Spot' : 'Area',
+              kind,
               zoom: /city|town|administrative/i.test(String(d.type || '')) ? 14 : 16,
               sector: city ? `Verified Region: ${city}` : 'Verified Geocoded Region'
             });
           });
         }
       }
-    } catch (err) {
-      console.warn('Online area options lookup failed, showing calibrated matches:', err);
-    }
+    };
 
-    // 3. Coordinate input fallback "11.3410, 77.7172"
-    const coordParts = trimmed.split(',');
-    if (coordParts.length === 2) {
-      const lat = parseFloat(coordParts[0].trim());
-      const lng = parseFloat(coordParts[1].trim());
-      if (!isNaN(lat) && !isNaN(lng)) {
-        results.unshift({ lat, lng, city: '', title: `Coordinates (${lat.toFixed(4)}, ${lng.toFixed(4)})`, kind: 'GPS', zoom: 17, sector: 'Custom GPS Coordinates' });
+    try {
+      await queryUrls(scopedQuery);
+      // If city-scoped query yielded very few hits and differed from raw query, query raw text too
+      if (results.length < 3 && scopedQuery !== trimmed) {
+        await queryUrls(trimmed);
       }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn('Live geocoder lookup failed:', err);
     }
 
-    if (autoPickSingle && results.length === 1) {
-      window.__areaSearchOptionCache = results;
+    if (abortCtrl && window.__areaSearchAbort !== abortCtrl) return;
+
+    // Supplement ONLY with KNOWN_LOCATIONS entries whose SPECIFIC place/landmark name matches ALL typed tokens
+    // (or offline fallback if live APIs returned nothing) — never flooding generic city matches
+    const nonGenericCities = new Set(['erode', 'coimbatore', 'chennai', 'madurai', 'salem', 'tiruppur', 'trichy', 'tiruchirappalli', 'bengaluru', 'bangalore', 'pollachi', 'sathyamangalam']);
+    const hasSpecificWord = tokens.some(tk => !nonGenericCities.has(tk));
+    KNOWN_LOCATIONS.forEach(item => {
+      const titleLower = item.title.toLowerCase();
+      const hay = `${item.key} ${titleLower}`;
+      const allTokensMatch = tokens.length > 0 && tokens.every(tk => hay.includes(tk));
+      const specificMatch = hasSpecificWord && allTokensMatch;
+      const offlineFallback = results.length === 0 && tokens.some(tk => hay.includes(tk));
+      if (specificMatch || offlineFallback) {
+        addUnique({ ...item, _source: 'calibrated' });
+      }
+    });
+
+    results.sort((a, b) => scorePlace(b) - scorePlace(a));
+    const finalList = results.slice(0, 15).map(({ _source, ...rest }) => rest);
+
+    if (autoPickSingle && finalList.length === 1) {
+      window.__areaSearchOptionCache = finalList;
       selectVerifiedAreaOption(0);
       return;
     }
-    renderAreaSearchOptions(results.slice(0, 18), trimmed);
+    renderAreaSearchOptions(finalList, trimmed);
   }
 
   async function reverseGeocodeAndApply(lat, lng, fallbackLabel) {
@@ -1991,7 +2056,22 @@
       sathyMap.flyTo([lat, lng], nextZoom, { duration: 0.9 });
       if (sathyMarker) {
         sathyMarker.setLatLng([lat, lng]);
+        const safePopupAddr = String(addressName || 'Pinned Spot').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        sathyMarker.bindPopup(
+          `<div style="min-width:190px;font-family:Inter,sans-serif;">
+            <div style="font-size:12px;font-weight:700;color:#0f172a;margin-bottom:2px;">${safePopupAddr}</div>
+            <div style="font-size:11px;color:#475569;margin-bottom:6px;">GPS: ${latStr}°, ${lngStr}°</div>
+            <a href="https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;font-weight:700;color:#1d4ed8;text-decoration:none;">Open in Google Maps &nearr;</a>
+          </div>`,
+          { offset: [0, -34], closeButton: true }
+        );
       }
+    }
+    const gmapsLink = document.getElementById('map-open-gmaps');
+    if (gmapsLink) {
+      gmapsLink.href = `https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}`;
+      gmapsLink.classList.remove('hidden');
+      gmapsLink.classList.add('inline-flex');
     }
     setLocationVerificationUI(window.__locationVerified, `Verified location: ${addressName}`);
     if (typeof updateCityAuthorityMatch === 'function') {
@@ -2847,6 +2927,12 @@
     if (typeof discardVoiceRecording === 'function') discardVoiceRecording();
     syncSiteContextSummary();
     window.__locationVerified = false;
+    window.__verifiedCoords = null;
+    const gmapsLink = document.getElementById('map-open-gmaps');
+    if (gmapsLink) { gmapsLink.classList.add('hidden'); gmapsLink.classList.remove('inline-flex'); }
+    const searchBox = document.getElementById('area-search-results');
+    if (searchBox) searchBox.classList.add('hidden');
+    if (typeof sathyMarker !== 'undefined' && sathyMarker && typeof sathyMarker.closePopup === 'function') sathyMarker.closePopup();
     setLocationVerificationUI(false);
     updateCityAuthorityMatch();
     updateReportStepChecklist();
