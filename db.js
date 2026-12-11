@@ -33,6 +33,49 @@ function getDefaultAuthorityNotificationsSeed() {
   return [];
 }
 
+function getAuthorityNotificationDedupeKey(notif) {
+  const n = notif || {};
+  const ref = String(n.reportRef || '').trim().toUpperCase();
+  if (ref && ref !== 'REPORT') return `ref:${ref}`;
+  const dept = String(n.targetDepartment || '').trim().toLowerCase();
+  const title = String(n.title || '').trim().toLowerCase();
+  const message = String(n.message || '').trim().toLowerCase();
+  return `msg:${dept}|${title}|${message}`;
+}
+
+function deduplicateAuthorityNotifications(items) {
+  const list = Array.isArray(items) ? items : [];
+  const sorted = list
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const ta = a.item && a.item.createdAt ? new Date(a.item.createdAt).getTime() : 0;
+      const tb = b.item && b.item.createdAt ? new Date(b.item.createdAt).getTime() : 0;
+      if (tb !== ta) return tb - ta;
+      return a.idx - b.idx;
+    })
+    .map(entry => entry.item);
+
+  const byKey = new Map();
+  for (const raw of sorted) {
+    if (!raw || typeof raw !== 'object') continue;
+    const key = getAuthorityNotificationDedupeKey(raw);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, { ...raw });
+      continue;
+    }
+    const existingMsg = String(existing.message || '').trim().toLowerCase();
+    const rawMsg = String(raw.message || '').trim().toLowerCase();
+    const sameContent = existingMsg === rawMsg;
+    if (!existing.readByAuthority && raw.readByAuthority && sameContent) {
+      existing.readByAuthority = true;
+      existing.acknowledgedAt = raw.acknowledgedAt || existing.acknowledgedAt || null;
+      existing.acknowledgedBy = raw.acknowledgedBy || existing.acknowledgedBy || '';
+    }
+  }
+  return Array.from(byKey.values());
+}
+
 function getAuthorityNotifications() {
   try {
     const raw = localStorage.getItem(CIVIC_AUTHORITY_NOTIFICATIONS_KEY);
@@ -42,7 +85,12 @@ function getAuthorityNotifications() {
       return seed;
     }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const deduped = deduplicateAuthorityNotifications(parsed);
+    if (deduped.length !== parsed.length) {
+      saveAuthorityNotifications(deduped);
+    }
+    return deduped;
   } catch {
     return getDefaultAuthorityNotificationsSeed();
   }
@@ -50,24 +98,54 @@ function getAuthorityNotifications() {
 
 function saveAuthorityNotifications(list) {
   try {
-    localStorage.setItem(CIVIC_AUTHORITY_NOTIFICATIONS_KEY, JSON.stringify((list || []).slice(0, 60)));
+    const deduped = deduplicateAuthorityNotifications(list || []);
+    localStorage.setItem(CIVIC_AUTHORITY_NOTIFICATIONS_KEY, JSON.stringify(deduped.slice(0, 60)));
   } catch {}
 }
 
 function sendAuthorityNotification({ targetDepartment, reportRef, title, message, priority, sentBy } = {}) {
+  const normalizedPriority = ['urgent', 'high', 'normal'].includes(priority) ? priority : 'high';
   const notif = {
     id: 'NOTIF-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100),
     targetDepartment: (targetDepartment || 'All Authorities (Police & Government)').trim(),
     reportRef: (reportRef || '').trim(),
     title: (title || 'Admin Dispatch Alert').trim(),
     message: (message || 'New directive sent from Admin Control Console.').trim(),
-    priority: ['urgent', 'high', 'normal'].includes(priority) ? priority : 'high',
+    priority: normalizedPriority,
     sentBy: (sentBy || 'System Admin').trim(),
     createdAt: new Date().toISOString(),
     readByAuthority: false,
     acknowledgedAt: null
   };
   const list = getAuthorityNotifications();
+  const incomingKey = getAuthorityNotificationDedupeKey(notif);
+  const existingIdx = list.findIndex(item => getAuthorityNotificationDedupeKey(item) === incomingKey);
+
+  if (existingIdx !== -1) {
+    const existing = list[existingIdx];
+    const sameMessage = String(existing.message || '').trim().toLowerCase() === notif.message.toLowerCase();
+    const isUrgentEscalation = notif.priority === 'urgent' && existing.priority !== 'urgent';
+    const keepAcknowledged = Boolean(existing.readByAuthority) && sameMessage && !isUrgentEscalation;
+    const merged = {
+      ...existing,
+      targetDepartment: notif.targetDepartment || existing.targetDepartment,
+      reportRef: notif.reportRef || existing.reportRef,
+      title: notif.title || existing.title,
+      message: notif.message || existing.message,
+      priority: isUrgentEscalation ? 'urgent' : (notif.priority || existing.priority),
+      sentBy: notif.sentBy || existing.sentBy,
+      createdAt: keepAcknowledged ? (existing.createdAt || notif.createdAt) : notif.createdAt,
+      readByAuthority: keepAcknowledged,
+      acknowledgedAt: keepAcknowledged ? (existing.acknowledgedAt || null) : null,
+      acknowledgedBy: keepAcknowledged ? (existing.acknowledgedBy || '') : ''
+    };
+    list.splice(existingIdx, 1);
+    list.unshift(merged);
+    saveAuthorityNotifications(list);
+    document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: list }));
+    return merged;
+  }
+
   list.unshift(notif);
   saveAuthorityNotifications(list);
   document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: list }));
@@ -76,15 +154,22 @@ function sendAuthorityNotification({ targetDepartment, reportRef, title, message
 
 function acknowledgeAuthorityNotification(notifId, acknowledgedBy) {
   const list = getAuthorityNotifications();
-  const updated = list.map(n => {
-    if (String(n.id) !== String(notifId)) return n;
+  const target = list.find(n => String(n.id) === String(notifId));
+  const targetKey = target ? getAuthorityNotificationDedupeKey(target) : null;
+  const nowIso = new Date().toISOString();
+  const actor = acknowledgedBy || 'Authority Official';
+
+  const updated = deduplicateAuthorityNotifications(list.map(n => {
+    const sameNotif = String(n.id) === String(notifId);
+    const sameKey = targetKey && getAuthorityNotificationDedupeKey(n) === targetKey;
+    if (!sameNotif && !sameKey) return n;
     return {
       ...n,
       readByAuthority: true,
-      acknowledgedAt: new Date().toISOString(),
-      acknowledgedBy: acknowledgedBy || 'Authority Official'
+      acknowledgedAt: n.acknowledgedAt || nowIso,
+      acknowledgedBy: n.acknowledgedBy || actor
     };
-  });
+  }));
   saveAuthorityNotifications(updated);
   document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: updated }));
   return updated;
@@ -588,20 +673,33 @@ function saveLocalReportRecord(report) {
   if (!report) return;
   const list = readLocalReports();
   const ref = (report.report_ref || report.id || '').toString();
+  const prev = list.find(item => (ref && item.report_ref === ref) || (report.id && item.id === report.id)) || {};
+  const mergedReport = {
+    ...prev,
+    ...report,
+    photo_url: report.photo_url || prev.photo_url || null,
+    voice_note: report.voice_note || prev.voice_note || null,
+    site_triage: (report.site_triage && Object.values(report.site_triage).some(Boolean)) ? report.site_triage : (prev.site_triage || {}),
+    problems_list: (Array.isArray(report.problems_list) && report.problems_list.length > 0) ? report.problems_list : (prev.problems_list || []),
+    latitude: report.latitude ?? prev.latitude ?? null,
+    longitude: report.longitude ?? prev.longitude ?? null,
+    submitted_email: report.submitted_email || prev.submitted_email || '',
+    submitted_phone: report.submitted_phone || prev.submitted_phone || ''
+  };
   const filtered = list.filter(item => item.report_ref !== ref && item.id !== report.id);
-  filtered.unshift(report);
+  filtered.unshift(mergedReport);
   writeLocalReports(filtered);
   try {
     if (ref) localStorage.setItem('civic_latest_report_ref', ref);
   } catch {}
-  return report;
+  return mergedReport;
 }
 
 /**
  * Submit a new road damage report
  */
 async function submitReport(opts = {}) {
-  const { category, description, photoFile, voiceFile, voiceDataUrl, voiceDuration, voiceTranscript, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList, siteTriage } = opts || {};
+  const { category, description, photoFile, photoDataUrl, voiceFile, voiceDataUrl, voiceDuration, voiceTranscript, latitude, longitude, address, severity, reportRef: passedRef, cityName, problemsList, siteTriage } = opts || {};
   const cleanTriage = {
     issueDuration: String(siteTriage?.issueDuration || '').trim(),
     trafficImpact: String(siteTriage?.trafficImpact || '').trim(),
@@ -650,6 +748,10 @@ async function submitReport(opts = {}) {
           .getPublicUrl(fileName).data.publicUrl;
       }
     } catch {}
+  }
+  const safeInlinePhoto = (photoDataUrl && typeof photoDataUrl === 'string' && photoDataUrl.length < 360000) ? photoDataUrl : null;
+  if (!photoUrl && safeInlinePhoto) {
+    photoUrl = safeInlinePhoto;
   }
 
   let voiceCloudUrl = '';
@@ -744,7 +846,7 @@ async function submitReport(opts = {}) {
       report_ref: reportRef,
       category: category || 'Pothole',
       description: cleanDescription || `${category || 'Road Issue'} reported`,
-      photo_url: null,
+      photo_url: photoUrl || safeInlinePhoto || null,
       latitude: latitude || null,
       longitude: longitude || null,
       address: cleanAddress || finalCity || '',
@@ -788,6 +890,7 @@ async function submitReport(opts = {}) {
         city_name: finalCity,
         routed_authority: resolvedRoute.authorityName,
         routed_city_key: resolvedRoute.cityKey,
+        photo_url: photoUrl || safeInlinePhoto || '',
         submitted_by: reporterName,
         submitted_email: reporterEmail,
         submitted_phone: reporterPhone,
@@ -1823,6 +1926,15 @@ async function getModerationQueueReports() {
 
   const localReports = readLocalReports();
   const seedReports = getDefaultDemoSeedReports();
+  const localByRef = new Map();
+  localReports.forEach(lr => {
+    if (!lr) return;
+    const kRef = String(lr.report_ref || '').trim().toUpperCase();
+    const kId = String(lr.id || '').trim();
+    if (kRef && !localByRef.has(kRef)) localByRef.set(kRef, lr);
+    if (kId && !localByRef.has(kId)) localByRef.set(kId, lr);
+  });
+
   const seen = new Set();
   const merged = [];
 
@@ -1832,24 +1944,46 @@ async function getModerationQueueReports() {
     const key = String(r.report_ref || r.id || '');
     if (!key || seen.has(key)) return;
     seen.add(key);
+    const localMatch = localByRef.get(String(r.report_ref || '').trim().toUpperCase()) || localByRef.get(String(r.id || '').trim()) || null;
     const meta = extractRemoteReportExtras(r);
-    const review = getReportReviewState(r.report_ref || r.id, r.status, r);
+    const mergedForExtract = {
+      ...localMatch,
+      ...r,
+      photo_url: r.photo_url || r.image_url || r.photoUrl || meta.photo_url || meta.image_url || meta.photoUrl || localMatch?.photo_url || localMatch?.image_url || '',
+      voice_note: r.voice_note || meta.voice_note || localMatch?.voice_note || null,
+      site_triage: (r.site_triage && Object.values(r.site_triage).some(Boolean)) ? r.site_triage : (meta.site_triage || localMatch?.site_triage || {})
+    };
+    const resolvedTriage = extractSiteTriage(mergedForExtract);
+    const resolvedVoice = extractVoiceNote(mergedForExtract);
+    const resolvedProblems = (Array.isArray(r.problems_list) && r.problems_list.length > 0)
+      ? r.problems_list
+      : ((Array.isArray(meta.problems_list) && meta.problems_list.length > 0)
+          ? meta.problems_list
+          : (Array.isArray(localMatch?.problems_list) ? localMatch.problems_list : []));
+    const review = getReportReviewState(r.report_ref || r.id, r.status, mergedForExtract);
     const routing = resolveAuthorityByCityOrPlace({
-      cityText: r.city_name || meta.city_name || review.routedCity || '',
-      addressText: r.address || '',
-      descriptionText: r.description || '',
-      category: r.category || ''
+      cityText: r.city_name || meta.city_name || localMatch?.city_name || review.routedCity || '',
+      addressText: r.address || localMatch?.address || '',
+      descriptionText: r.description || localMatch?.description || '',
+      category: r.category || localMatch?.category || ''
     });
     merged.push({
-      ...r,
-      submitted_by: r.profiles?.full_name || r.submitted_by || meta.submitted_by || 'Citizen Reporter',
-      submitted_email: r.profiles?.email || r.submitted_email || meta.submitted_email || '',
-      submitted_phone: r.profiles?.phone || r.submitted_phone || meta.submitted_phone || '',
-      submitted_ward: r.profiles?.ward || r.submitted_ward || meta.submitted_ward || routing.cityName,
-      city_name: r.city_name || meta.city_name || routing.cityName,
-      routed_authority: r.routed_authority || meta.routed_authority || routing.authorityName,
-      government_management: r.government_management || meta.government_management || routing.governmentManagement || `${routing.cityName} Municipal Corp & Highways Dept`,
-      routed_city_key: r.routed_city_key || meta.routed_city_key || routing.cityKey,
+      ...mergedForExtract,
+      description: r.description || localMatch?.description || meta.analysis_summary || '',
+      address: r.address || localMatch?.address || meta.address || routing.cityName,
+      latitude: r.latitude ?? localMatch?.latitude ?? meta.latitude ?? null,
+      longitude: r.longitude ?? localMatch?.longitude ?? meta.longitude ?? null,
+      problems_list: resolvedProblems,
+      site_triage: resolvedTriage,
+      voice_note: resolvedVoice,
+      submitted_by: r.profiles?.full_name || r.submitted_by || meta.submitted_by || localMatch?.submitted_by || 'Citizen Reporter',
+      submitted_email: r.profiles?.email || r.submitted_email || meta.submitted_email || localMatch?.submitted_email || '',
+      submitted_phone: r.profiles?.phone || r.submitted_phone || meta.submitted_phone || localMatch?.submitted_phone || '',
+      submitted_ward: r.profiles?.ward || r.submitted_ward || meta.submitted_ward || localMatch?.submitted_ward || routing.cityName,
+      city_name: r.city_name || meta.city_name || localMatch?.city_name || routing.cityName,
+      routed_authority: r.routed_authority || meta.routed_authority || localMatch?.routed_authority || routing.authorityName,
+      government_management: r.government_management || meta.government_management || localMatch?.government_management || routing.governmentManagement || `${routing.cityName} Municipal Corp & Highways Dept`,
+      routed_city_key: r.routed_city_key || meta.routed_city_key || localMatch?.routed_city_key || routing.cityKey,
       review
     });
   });
@@ -3342,7 +3476,9 @@ window.addEventListener('DOMContentLoaded', async () => {
           return r.status !== 'rejected' && rev.adminStatus === 'approved';
         });
         if (reports && reports.length > 0) {
-          window.__civicActiveReportId = reports[0].id;
+          if (!window.__civicActiveReportId) {
+            window.__civicActiveReportId = reports[0].report_ref || reports[0].id;
+          }
           sessionStorage.setItem('latestReportId', reports[0].id);
         }
         const bindStatusBtn = (btnId, nextStatus) => {

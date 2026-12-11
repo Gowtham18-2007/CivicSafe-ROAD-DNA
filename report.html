@@ -2733,7 +2733,34 @@
       try {
         localPhotoPreview = await new Promise((resolve) => {
           const reader = new FileReader();
-          reader.onload = () => resolve(typeof reader.result === 'string' && reader.result.length < 300000 ? reader.result : null);
+          reader.onload = () => {
+            const rawUrl = typeof reader.result === 'string' ? reader.result : '';
+            if (!rawUrl) return resolve(null);
+            if (rawUrl.length < 300000) return resolve(rawUrl);
+            try {
+              const img = new Image();
+              img.onload = () => {
+                try {
+                  const maxDim = 960;
+                  const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+                  const canvas = document.createElement('canvas');
+                  canvas.width = Math.max(1, Math.round((img.width || 800) * scale));
+                  canvas.height = Math.max(1, Math.round((img.height || 600) * scale));
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return resolve(null);
+                  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                  const compressed = canvas.toDataURL('image/jpeg', 0.78);
+                  resolve(compressed && compressed.length < 350000 ? compressed : null);
+                } catch {
+                  resolve(null);
+                }
+              };
+              img.onerror = () => resolve(null);
+              img.src = rawUrl;
+            } catch {
+              resolve(null);
+            }
+          };
           reader.onerror = () => resolve(null);
           reader.readAsDataURL(photoFile);
         });
@@ -2772,6 +2799,7 @@
         category,
         description,
         photoFile,
+        photoDataUrl: localPhotoPreview,
         voiceFile: recordedAudioBlob,
         voiceDataUrl,
         voiceDuration: voiceDuration || (recordedAudioBlob ? '0:05' : ''),
@@ -2804,6 +2832,8 @@
                 city_name: routed.cityName,
                 routed_city_key: routed.cityKey,
                 routed_authority: routed.authorityName,
+                photo_url: savedReport.photo_url || localPhotoPreview || '',
+                problems_list: Array.isArray(selectedCategories) ? selectedCategories : [],
                 site_triage: siteTriage,
                 voice_note: voicePayload,
                 adminReview: {

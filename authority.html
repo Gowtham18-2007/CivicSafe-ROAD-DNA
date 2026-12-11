@@ -129,10 +129,10 @@
           </div>
           <div class="min-w-0">
             <h2 class="text-xs sm:text-sm font-bold text-slate-900 truncate">Alerts &amp; Dispatches from Admin</h2>
-            <p class="text-[11px] text-slate-500 truncate">Real-time dispatches routed from Admin Control</p>
+            <p class="text-[11px] text-slate-500 truncate">Priority-ordered unique dispatches from Admin</p>
           </div>
         </div>
-        <span id="authority-unread-count-badge" class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full shrink-0">0 Unread</span>
+        <span id="authority-unread-count-badge" class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">0 Unread</span>
       </div>
       <div id="authority-notifications-list" class="p-4 grid grid-cols-1 gap-2.5 min-h-[340px] max-h-[540px] overflow-y-auto content-start">
         <div class="text-xs text-slate-400 py-4 text-center">Loading Admin alerts...</div>
@@ -180,27 +180,27 @@
   </div>
 
   <!-- AUTHORITY MODULE 2: Assigned Reports Queue & Field Inspection Workspace -->
-  <div id="auth-module-assigned" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+  <div id="auth-module-assigned" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
     <!-- LEFT: Report List (Compact & Sticky) -->
-    <div class="lg:col-span-4 xl:col-span-3 flex flex-col gap-2 lg:sticky lg:top-16">
+    <div class="lg:col-span-4 xl:col-span-3 flex flex-col gap-2.5 lg:sticky lg:top-16">
       <div class="flex items-center justify-between px-1">
         <h2 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Admin-Approved Complaints</h2>
         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">Verified</span>
       </div>
-      <div id="authority-admin-approved-list" class="flex flex-col gap-2 max-h-[620px] overflow-y-auto pr-0.5">
-        <div class="bg-white border border-dashed border-slate-200 rounded-2xl p-3 text-center text-xs text-slate-500">
+      <div id="authority-admin-approved-list" class="flex flex-col gap-3 max-h-[680px] overflow-y-auto pr-1">
+        <div class="bg-white border border-dashed border-slate-200 rounded-2xl p-4 text-center text-xs text-slate-500">
           No complaints assigned yet.
         </div>
       </div>
     </div>
 
     <!-- RIGHT: Horizontal Multi-Panel Detail Workspace -->
-    <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-2.5">
+    <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-4">
 
       <!-- TOP BAND: Clear Complaint Brief + Routing + Site Photo -->
-      <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200/80">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
+      <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200/80">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 mb-3.5 border-b border-slate-100">
           <div class="flex flex-wrap items-center gap-2 min-w-0">
             <span id="detail-badge-id" class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full shrink-0">Awaiting Selection</span>
             <h2 id="detail-title" class="text-sm sm:text-base font-bold text-slate-900">No Active Complaint Selected</h2>
@@ -212,70 +212,85 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <!-- Complaint Details & Assigned Routing (8 cols, full readable text, no truncation) -->
-          <div id="auth-report-ref-box" class="lg:col-span-8 bg-slate-50/80 border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2.5">
-            <div class="flex flex-col gap-1">
+          <div id="auth-report-ref-box" class="lg:col-span-8 bg-slate-50/80 border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3.5">
+            <div class="flex flex-col gap-2">
               <p id="detail-ref-desc" class="text-xs sm:text-sm text-slate-700 leading-relaxed">No approved report selected yet.</p>
               <div id="detail-ref-triage" class="hidden flex flex-wrap gap-1.5 py-0.5"></div>
-              <div id="detail-ref-voice-wrap" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 flex flex-col gap-1.5 my-1">
+              <div id="detail-ref-user-extra" class="hidden bg-violet-50/80 border border-violet-200 rounded-xl p-3 text-xs text-slate-800 flex flex-col gap-1"></div>
+              <div id="detail-ref-voice-wrap" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 flex flex-col gap-2 my-1">
                 <div class="flex items-center justify-between gap-2 text-xs font-bold text-indigo-900">
                   <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-indigo-600">mic</span>Citizen Voice Note</span>
                   <span id="detail-ref-voice-duration" class="text-[10px] font-mono bg-white border border-indigo-200 px-2 py-0.5 rounded-full">0:00</span>
                 </div>
                 <audio id="detail-ref-voice-player" controls preload="metadata" class="w-full h-8"></audio>
-                <p id="detail-ref-voice-transcript" class="hidden text-[11px] text-slate-700 italic"></p>
+                <p id="detail-ref-voice-transcript" class="hidden text-[11px] text-slate-700 italic leading-relaxed"></p>
               </div>
-              <p id="detail-ref-loc" class="text-xs text-slate-700"><strong>Location:</strong> &mdash;</p>
-              <p class="text-xs text-slate-600"><strong class="text-slate-700">Admin Note:</strong> <span id="detail-ref-admin-note" class="font-medium">Awaiting real user complaints</span></p>
+              <p id="detail-ref-loc" class="text-xs text-slate-700 leading-relaxed"><strong>Location:</strong> &mdash;</p>
+              <p class="text-xs text-slate-600 leading-relaxed"><strong class="text-slate-700">Admin Note:</strong> <span id="detail-ref-admin-note" class="font-medium">Awaiting real user complaints</span></p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-200/80 text-xs">
-              <div class="bg-white border border-indigo-100 rounded-lg px-3 py-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-slate-200/80 text-xs">
+              <div class="bg-white border border-indigo-100 rounded-lg px-3.5 py-2.5">
                 <span class="text-[10px] font-bold text-indigo-600 uppercase tracking-wide block">Assigned Authority</span>
-                <strong id="detail-ref-authority" class="text-indigo-950 leading-snug block mt-0.5">&mdash;</strong>
+                <strong id="detail-ref-authority" class="text-indigo-950 leading-snug block mt-1">&mdash;</strong>
               </div>
-              <div class="bg-white border border-emerald-100 rounded-lg px-3 py-2">
+              <div class="bg-white border border-emerald-100 rounded-lg px-3.5 py-2.5">
                 <span class="text-[10px] font-bold text-emerald-700 uppercase tracking-wide block">Government Management</span>
-                <strong id="detail-ref-govt" class="text-emerald-950 leading-snug block mt-0.5">&mdash;</strong>
+                <strong id="detail-ref-govt" class="text-emerald-950 leading-snug block mt-1">&mdash;</strong>
               </div>
             </div>
           </div>
 
-          <!-- Site Photo Upload & Status (4 cols) -->
-          <div class="lg:col-span-4 grid grid-cols-2 gap-2">
-            <div class="relative rounded-xl overflow-hidden h-full min-h-[112px] border-2 border-dashed border-blue-300 bg-slate-50 hover:bg-blue-50/50 transition-colors flex flex-col items-center justify-center p-2.5 text-center group cursor-pointer" onclick="document.getElementById('authPhotoInput').click()">
-              <input type="file" id="authPhotoInput" accept="image/*" class="hidden" onchange="previewAuthPhoto(event)"/>
-              <div id="authPhotoPlaceholder" class="flex flex-col items-center justify-center gap-1">
-                <span class="material-symbols-outlined text-blue-600 text-[20px]">add_a_photo</span>
-                <p class="text-[11px] font-bold text-slate-800 leading-tight">Attach Site Photo</p>
+          <!-- Citizen Submitted Photo + Authority Site Photo (4 cols, Horizontal Landscape Boxes) -->
+          <div class="lg:col-span-4 flex flex-col gap-3">
+            <div id="citizen-photo-box" class="relative rounded-xl overflow-hidden w-full h-44 sm:h-48 border border-slate-200 bg-slate-50 flex flex-col items-center justify-center p-3 text-center">
+              <div id="citizenPhotoPlaceholder" class="flex flex-col items-center justify-center gap-1 text-slate-400">
+                <span class="material-symbols-outlined text-[24px]">image_not_supported</span>
+                <p class="text-xs font-bold text-slate-600 leading-tight">No Citizen Photo</p>
+                <p class="text-[10px] text-slate-400 leading-tight">Not attached in report</p>
               </div>
-              <img id="authPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="Citizen submitted photo"/>
-              <div id="authPhotoBadges" class="hidden">
-                <div class="absolute top-1.5 left-1.5 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow">Attached</div>
-                <button type="button" onclick="event.stopPropagation(); removeAuthPhoto();" class="absolute bottom-1.5 left-1.5 bg-red-600/90 hover:bg-red-700 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded shadow flex items-center gap-0.5">
-                  <span class="material-symbols-outlined text-[10px]">delete</span>Replace
+              <img id="citizenPhotoPreview" onclick="openAuthorityPhotoPreview(this.src)" class="hidden absolute inset-0 w-full h-full object-cover cursor-zoom-in hover:opacity-95 transition-opacity" alt="Citizen submitted photo" title="Click to enlarge citizen photo"/>
+              <div id="citizenPhotoBadges" class="hidden">
+                <span class="absolute top-2 left-2 bg-indigo-600/95 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow">Citizen Photo</span>
+                <button type="button" onclick="openAuthorityPhotoPreview(document.getElementById('citizenPhotoPreview').src)" class="absolute bottom-2 right-2 bg-slate-900/80 hover:bg-slate-900 text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg shadow flex items-center gap-1 cursor-pointer">
+                  <span class="material-symbols-outlined text-[13px]">zoom_in</span>Enlarge
                 </button>
               </div>
             </div>
 
-            <div class="h-full min-h-[112px]">
-              <div id="auth-no-photo-details" class="h-full flex flex-col items-center justify-center p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl text-center gap-1">
-                <span class="material-symbols-outlined text-[18px] text-slate-400">image_not_supported</span>
-                <p class="text-[11px] font-bold text-slate-700 leading-tight">No Photo Yet</p>
-                <p class="text-[10px] text-slate-500 leading-tight">Optional field photo</p>
+            <div class="relative rounded-xl overflow-hidden w-full h-32 sm:h-36 border-2 border-dashed border-blue-300 bg-slate-50 hover:bg-blue-50/50 transition-colors flex flex-col items-center justify-center p-3 text-center group cursor-pointer" onclick="document.getElementById('authPhotoInput').click()">
+              <input type="file" id="authPhotoInput" accept="image/*" class="hidden" onchange="previewAuthPhoto(event)"/>
+              <div id="authPhotoPlaceholder" class="flex flex-col items-center justify-center gap-1">
+                <span class="material-symbols-outlined text-blue-600 text-[22px]">add_a_photo</span>
+                <p class="text-xs font-bold text-slate-800 leading-tight">Attach Site Photo</p>
+                <p class="text-[10px] text-slate-500 leading-tight">Optional authority field photo</p>
               </div>
-
-              <div id="auth-has-photo-details" class="hidden h-full flex flex-col justify-between gap-1 bg-blue-50/50 border border-blue-200 rounded-xl p-2.5">
-                <p class="text-[10px] font-bold text-blue-600 uppercase">Field Photo</p>
-                <p class="text-[11px] font-semibold text-slate-700 leading-tight">Evidence attached</p>
-                <div class="flex items-center justify-between text-[10px] font-bold text-blue-700 bg-white rounded px-2 py-0.5 border border-blue-100">
-                  <span>Ready</span><span>Verified</span>
-                </div>
+              <img id="authPhotoPreview" class="hidden absolute inset-0 w-full h-full object-cover" alt="Authority field inspection photo"/>
+              <div id="authPhotoBadges" class="hidden">
+                <div class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow">Field Photo</div>
+                <button type="button" onclick="event.stopPropagation(); removeAuthPhoto();" class="absolute bottom-2 left-2 bg-red-600/90 hover:bg-red-700 text-white text-[10px] font-semibold px-2 py-0.5 rounded-lg shadow flex items-center gap-1 cursor-pointer">
+                  <span class="material-symbols-outlined text-[12px]">delete</span>Replace
+                </button>
               </div>
             </div>
           </div>
         </div>
         <script>
+          function openAuthorityPhotoPreview(url) {
+            if (!url) return;
+            let modal = document.getElementById('authority-photo-lightbox');
+            if (!modal) {
+              modal = document.createElement('div');
+              modal.id = 'authority-photo-lightbox';
+              modal.className = 'fixed inset-0 z-[99999] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4';
+              modal.onclick = () => modal.remove();
+              modal.innerHTML = `<div class="bg-white rounded-2xl p-2.5 max-w-3xl w-full shadow-2xl relative" onclick="event.stopPropagation()"><button type="button" onclick="document.getElementById('authority-photo-lightbox').remove()" class="absolute top-4 right-4 bg-slate-900/80 hover:bg-slate-900 text-white rounded-full w-8 h-8 flex items-center justify-center cursor-pointer"><span class="material-symbols-outlined text-[18px]">close</span></button><img src="" class="w-full max-h-[82vh] object-contain rounded-xl bg-slate-50"/></div>`;
+              document.body.appendChild(modal);
+            }
+            const img = modal.querySelector('img');
+            if (img) img.src = url;
+          }
           function previewAuthPhoto(event) {
             const file = event.target.files[0];
             if (file) {
@@ -286,11 +301,6 @@
                 preview.classList.remove('hidden');
                 document.getElementById('authPhotoPlaceholder').classList.add('hidden');
                 document.getElementById('authPhotoBadges').classList.remove('hidden');
-
-                const noDet = document.getElementById('auth-no-photo-details');
-                const hasDet = document.getElementById('auth-has-photo-details');
-                if (noDet) noDet.classList.add('hidden');
-                if (hasDet) hasDet.classList.remove('hidden');
               };
               reader.readAsDataURL(file);
             }
@@ -301,21 +311,16 @@
             document.getElementById('authPhotoPreview').classList.add('hidden');
             document.getElementById('authPhotoPlaceholder').classList.remove('hidden');
             document.getElementById('authPhotoBadges').classList.add('hidden');
-
-            const noDet = document.getElementById('auth-no-photo-details');
-            const hasDet = document.getElementById('auth-has-photo-details');
-            if (noDet) noDet.classList.remove('hidden');
-            if (hasDet) hasDet.classList.add('hidden');
           }
         </script>
       </div>
 
       <!-- MIDDLE HORIZONTAL ROW: 1. Acknowledge & Timeline (Left) + 2. Site Inspection & Progress (Right) -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
 
         <!-- 1. Acknowledge & Repair Time (PDR) -->
-        <div id="auth-ack-notify-card" class="xl:col-span-6 bg-white rounded-2xl shadow-sm p-3.5 border border-indigo-100 flex flex-col gap-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="auth-ack-notify-card" class="xl:col-span-6 bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-indigo-100 flex flex-col gap-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-indigo-50">
             <div class="flex items-center gap-2">
               <div class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined text-[15px]">mark_email_read</span>
@@ -325,28 +330,28 @@
             <span id="auth-ack-status-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0">Awaiting First Response</span>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="ack-type-received" onclick="setAuthorityAckMode('received')" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer transition-colors">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" id="ack-type-received" onclick="setAuthorityAckMode('received')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer transition-colors">
               Received &amp; Seen
             </button>
-            <button type="button" id="ack-type-accepted" onclick="setAuthorityAckMode('accepted')" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 cursor-pointer transition-colors">
+            <button type="button" id="ack-type-accepted" onclick="setAuthorityAckMode('accepted')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 border border-slate-200 cursor-pointer transition-colors">
               Accepted for Action
             </button>
           </div>
 
-          <textarea id="auth-ack-message-input" rows="2" class="w-full text-xs border border-slate-200 rounded-xl p-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-slate-800" placeholder="Short message to Citizen & Admin...">Report received and seen by Authority control desk. Verified as securely logged — field team notified for rapid verification.</textarea>
+          <textarea id="auth-ack-message-input" rows="3" class="w-full text-xs leading-relaxed border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400 text-slate-800" placeholder="Short message to Citizen & Admin...">Report received and seen by Authority control desk. Verified as securely logged — field team notified for rapid verification.</textarea>
 
           <!-- Clean Estimated Repair Time (PDR) -->
-          <div id="auth-pdr-row" class="bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-2.5 flex flex-col gap-1.5">
-            <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <span class="text-[11px] font-bold text-indigo-950 flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px] text-indigo-600">schedule</span>
+          <div id="auth-pdr-row" class="bg-indigo-50/60 border border-indigo-200/80 rounded-xl p-3.5 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-indigo-950 flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[15px] text-indigo-600">schedule</span>
                 Estimated Repair Time (PDR)
               </span>
-              <span id="auth-pdr-saved-pill" class="text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-0.5 rounded-full">AI Default Estimate Active</span>
+              <span id="auth-pdr-saved-pill" class="text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-0.5 rounded-full">AI Default Estimate Active</span>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <select id="auth-pdr-select" onchange="onAuthPdrSelectChange()" class="flex-1 min-w-[160px] text-xs font-semibold border border-indigo-200 bg-white rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="auth-pdr-select" onchange="onAuthPdrSelectChange()" class="flex-1 min-w-[160px] text-xs font-semibold border border-indigo-200 bg-white rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
                 <option value="24|24 Hours (1 Day)">24 Hours (1 Day) — Priority Fix</option>
                 <option value="12|12 Hours (Urgent)">12 Hours — Urgent Dispatch</option>
                 <option value="48|48 Hours (2 Days)" selected>48 Hours (2 Days) — Standard Repair</option>
@@ -355,98 +360,98 @@
                 <option value="168|7 Days (Structural)">7 Days — Structural Repair</option>
                 <option value="custom">Custom Duration...</option>
               </select>
-              <input id="auth-pdr-custom-input" type="text" placeholder="e.g. 36 Hours" class="hidden w-28 text-xs border border-indigo-200 bg-white rounded-lg px-2 py-1 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
-              <button id="btn-save-auth-pdr" type="button" onclick="saveAuthorityPdr()" class="px-3 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-300 text-indigo-800 text-xs font-bold cursor-pointer transition-colors shrink-0">
+              <input id="auth-pdr-custom-input" type="text" placeholder="e.g. 36 Hours" class="hidden w-28 text-xs border border-indigo-200 bg-white rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+              <button id="btn-save-auth-pdr" type="button" onclick="saveAuthorityPdr()" class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-300 text-indigo-800 text-xs font-bold cursor-pointer transition-colors shrink-0">
                 Set Time
               </button>
             </div>
-            <p id="auth-pdr-ai-hint" class="text-[11px] text-slate-600 leading-snug">Shared with Citizen &amp; Admin so users can confirm repair after this time.</p>
+            <p id="auth-pdr-ai-hint" class="text-[11px] text-slate-600 leading-relaxed">Shared with Citizen &amp; Admin so users can confirm repair after this time.</p>
           </div>
 
-          <button id="btn-send-ack-notify" type="button" onclick="sendAuthorityAckMessage()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer transition-colors">
+          <button id="btn-send-ack-notify" type="button" onclick="sendAuthorityAckMessage()" class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm cursor-pointer transition-colors">
             <span class="material-symbols-outlined text-[16px]">send</span>
             <span>Notify Citizen &amp; Admin</span>
           </button>
 
-          <div id="auth-ack-confirmation-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg px-3 py-1.5 flex items-center gap-1.5 text-xs text-indigo-900 font-semibold">
-            <span class="material-symbols-outlined text-[15px] text-indigo-600 shrink-0">notifications_active</span>
+          <div id="auth-ack-confirmation-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-start gap-2 text-xs text-indigo-900 font-medium leading-relaxed">
+            <span class="material-symbols-outlined text-[16px] text-indigo-600 shrink-0 mt-0.5">notifications_active</span>
             <span id="auth-ack-confirmation-text">Notification sent to Citizen &amp; Admin!</span>
           </div>
 
-          <div id="auth-ack-history-wrap" class="pt-1.5 border-t border-slate-100">
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Sent Updates</p>
-            <div id="auth-ack-history-list" class="flex flex-col gap-1 max-h-16 overflow-y-auto text-xs text-slate-500">
+          <div id="auth-ack-history-wrap" class="pt-2.5 border-t border-slate-100">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Sent Updates</p>
+            <div id="auth-ack-history-list" class="flex flex-col gap-2 max-h-28 overflow-y-auto pr-0.5 text-xs text-slate-500">
               <span class="text-[11px] text-slate-400 italic">No receipt messages sent yet.</span>
             </div>
           </div>
         </div>
 
         <!-- 2. Site Inspection Decision + Milestone Progress -->
-        <div class="xl:col-span-6 flex flex-col gap-3 justify-between">
-          <div class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-200/80 flex flex-col gap-2.5">
+        <div class="xl:col-span-6 flex flex-col gap-4 justify-between">
+          <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200/80 flex flex-col gap-3.5">
             <div>
               <h3 class="text-xs sm:text-sm font-bold text-slate-800">2. Site Inspection Decision</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Verify the issue at the site, then confirm repair work or reject if invalid.</p>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Verify the issue at the site, then confirm repair work or reject if invalid.</p>
             </div>
-            <div class="flex flex-wrap gap-2.5">
-              <button id="btn-verify" onclick="handleVerify()" class="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 text-white font-semibold text-xs py-2.5 px-3 rounded-xl shadow hover:bg-blue-700 transition-colors cursor-pointer">
+            <div class="flex flex-wrap gap-3">
+              <button id="btn-verify" onclick="handleVerify()" class="flex-1 flex items-center justify-center gap-1.5 bg-blue-600 text-white font-semibold text-xs py-2.5 px-3.5 rounded-xl shadow hover:bg-blue-700 transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[17px]">check_circle</span> Confirm Repair Needed
               </button>
               <button id="btn-reject" onclick="handleReject()" class="flex items-center justify-center gap-1.5 bg-slate-100 text-slate-700 font-semibold text-xs py-2.5 px-4 rounded-xl hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[17px]">cancel</span> Reject
               </button>
             </div>
-            <div id="verified-msg" class="hidden bg-green-50 border border-green-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-green-600 text-[18px] shrink-0">verified</span>
+            <div id="verified-msg" class="hidden bg-green-50 border border-green-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-green-600 text-[19px] shrink-0">verified</span>
                 <div>
                   <p class="text-xs font-bold text-green-800">Confirmed for Repair</p>
-                  <p class="text-[11px] text-green-700">Assigned to maintenance crew.</p>
+                  <p class="text-[11px] text-green-700 mt-0.5">Assigned to maintenance crew.</p>
                 </div>
               </div>
-              <button type="button" onclick="window.location.href='maintenance.html?module=audit'" class="shrink-0 flex items-center gap-1 px-2.5 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer">
+              <button type="button" onclick="window.location.href='maintenance.html?module=audit'" class="shrink-0 flex items-center gap-1.5 px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-lg shadow-xs cursor-pointer">
                 <span>Maintenance &amp; Audit</span>
                 <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
               </button>
             </div>
           </div>
 
-          <div id="auth-progress-card" class="bg-white rounded-2xl shadow-sm p-3.5 border border-slate-200/80 flex-1 flex flex-col justify-center">
-            <div class="flex items-center justify-between mb-2">
+          <div id="auth-progress-card" class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200/80 flex-1 flex flex-col justify-center gap-1">
+            <div class="flex items-center justify-between mb-2.5">
               <h3 class="text-xs sm:text-sm font-bold text-slate-800">Complaint Progress</h3>
               <span id="auth-progress-step-label" class="text-[11px] font-bold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">Step 3 of 7</span>
             </div>
-            <div class="w-full h-1.5 bg-slate-100 rounded-full mb-3 overflow-hidden">
+            <div class="w-full h-1.5 bg-slate-100 rounded-full mb-4 overflow-hidden">
               <div id="auth-progress-bar-fill" class="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-300" style="width:42%"></div>
             </div>
-            <div id="auth-progress-steps-grid" class="grid grid-cols-7 gap-1 text-center">
-              <div class="flex flex-col items-center gap-0.5">
-                <div class="w-5 h-5 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px] font-bold">✓</div>
-                <p class="text-[10px] font-semibold text-green-700 leading-tight">Received</p>
+            <div id="auth-progress-steps-grid" class="grid grid-cols-7 gap-2 text-center">
+              <div class="flex flex-col items-center gap-1">
+                <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
+                <p class="text-[11px] font-semibold text-green-700 leading-tight">Received</p>
               </div>
-              <div class="flex flex-col items-center gap-0.5">
-                <div class="w-5 h-5 rounded-full bg-green-500 text-white flex items-center justify-center text-[10px] font-bold">✓</div>
-                <p class="text-[10px] font-semibold text-green-700 leading-tight">Admin OK</p>
+              <div class="flex flex-col items-center gap-1">
+                <div class="w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
+                <p class="text-[11px] font-semibold text-green-700 leading-tight">Admin OK</p>
               </div>
-              <div class="flex flex-col items-center gap-0.5">
-                <div id="step-dot-3" class="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">3</div>
-                <p id="step-txt-3" class="text-[10px] font-bold text-blue-700 leading-tight">Ack</p>
+              <div class="flex flex-col items-center gap-1">
+                <div id="step-dot-3" class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold">3</div>
+                <p id="step-txt-3" class="text-[11px] font-bold text-blue-700 leading-tight">Ack</p>
               </div>
-              <div class="flex flex-col items-center gap-0.5 opacity-50" id="step-wrap-4">
-                <div id="step-dot-4" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px] font-bold">4</div>
-                <p id="step-txt-4" class="text-[10px] text-slate-400 leading-tight">Verified</p>
+              <div class="flex flex-col items-center gap-1 opacity-50" id="step-wrap-4">
+                <div id="step-dot-4" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px] font-bold">4</div>
+                <p id="step-txt-4" class="text-[11px] text-slate-400 leading-tight">Verified</p>
               </div>
-              <div class="flex flex-col items-center gap-0.5 opacity-40" id="step-wrap-5">
-                <div id="step-dot-5" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">5</div>
-                <p id="step-txt-5" class="text-[10px] text-slate-400 leading-tight">Fixed</p>
+              <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-5">
+                <div id="step-dot-5" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">5</div>
+                <p id="step-txt-5" class="text-[11px] text-slate-400 leading-tight">Fixed</p>
               </div>
-              <div class="flex flex-col items-center gap-0.5 opacity-40" id="step-wrap-6">
-                <div id="step-dot-6" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">6</div>
-                <p id="step-txt-6" class="text-[10px] text-slate-400 leading-tight">Proof</p>
+              <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-6">
+                <div id="step-dot-6" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">6</div>
+                <p id="step-txt-6" class="text-[11px] text-slate-400 leading-tight">Proof</p>
               </div>
-              <div class="flex flex-col items-center gap-0.5 opacity-40" id="step-wrap-7">
-                <div id="step-dot-7" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">7</div>
-                <p id="step-txt-7" class="text-[10px] text-slate-400 leading-tight">Closed</p>
+              <div class="flex flex-col items-center gap-1 opacity-40" id="step-wrap-7">
+                <div id="step-dot-7" class="w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]">7</div>
+                <p id="step-txt-7" class="text-[11px] text-slate-400 leading-tight">Closed</p>
               </div>
             </div>
           </div>
@@ -454,8 +459,8 @@
       </div>
 
       <!-- BOTTOM HORIZONTAL BAND: 3. Final Completion Status & Optional Proof -->
-      <div id="auth-completion-card" class="bg-white rounded-2xl shadow-sm p-3.5 border border-emerald-100">
-        <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+      <div id="auth-completion-card" class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-emerald-100">
+        <div class="flex items-center justify-between gap-2 pb-2.5 mb-3.5 border-b border-emerald-100/70 flex-wrap">
           <div class="flex items-center gap-2">
             <div class="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[15px]">fact_check</span>
@@ -465,44 +470,44 @@
           <span class="text-[11px] font-medium text-slate-500">Mark resolved or explain why work is still pending</span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           <!-- Left 6 cols: Outcome Toggle + Road Stats Horizontal -->
-          <div class="lg:col-span-6 flex flex-col gap-2.5">
-            <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" id="outcome-opt-completed" onclick="setCompletionOutcome('completed')" class="flex items-center gap-2.5 p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left cursor-pointer transition-all">
+          <div class="lg:col-span-6 flex flex-col gap-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="outcome-opt-completed" onclick="setCompletionOutcome('completed')" class="flex items-center gap-2.5 p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-left cursor-pointer transition-all">
                 <span class="material-symbols-outlined text-emerald-600 text-[18px]">task_alt</span>
                 <div>
                   <p class="text-xs font-bold text-emerald-900">Completed</p>
-                  <p class="text-[11px] text-emerald-700">Issue resolved</p>
+                  <p class="text-[11px] text-emerald-700 mt-0.5">Issue resolved</p>
                 </div>
               </button>
-              <button type="button" id="outcome-opt-not-completed" onclick="setCompletionOutcome('not_completed')" class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/70 text-left cursor-pointer transition-all">
+              <button type="button" id="outcome-opt-not-completed" onclick="setCompletionOutcome('not_completed')" class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50/70 text-left cursor-pointer transition-all">
                 <span class="material-symbols-outlined text-amber-600 text-[18px]">pending_actions</span>
                 <div>
                   <p class="text-xs font-bold text-slate-800">Not Completed</p>
-                  <p class="text-[11px] text-slate-500">Enter pending reason</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Enter pending reason</p>
                 </div>
               </button>
             </div>
 
-            <div id="auth-not-completed-reason-wrap" class="hidden bg-amber-50/80 border border-amber-200 rounded-xl p-2.5 flex flex-col gap-1.5">
+            <div id="auth-not-completed-reason-wrap" class="hidden bg-amber-50/80 border border-amber-200 rounded-xl p-3 flex flex-col gap-2">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label for="auth-not-completed-reason" class="text-xs font-bold text-amber-900">Reason Why Not Completed <span class="text-rose-600">*</span></label>
                 <span class="text-[10px] font-semibold text-amber-700">Shown to Citizen &amp; Admin</span>
               </div>
-              <div class="flex flex-wrap gap-1">
-                <button type="button" onclick="applyIncompleteReasonPreset('Delayed due to heavy rainfall / water drainage')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-0.5 rounded cursor-pointer">+ Weather Delay</button>
-                <button type="button" onclick="applyIncompleteReasonPreset('Awaiting asphalt patch material & road roller crew')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-0.5 rounded cursor-pointer">+ Materials Pending</button>
-                <button type="button" onclick="applyIncompleteReasonPreset('Underground utility / water pipeline clearance required first')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-0.5 rounded cursor-pointer">+ Utility Clearance</button>
-                <button type="button" onclick="applyIncompleteReasonPreset('Heavy traffic diversion permit required for repair window')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2 py-0.5 rounded cursor-pointer">+ Traffic Permit</button>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="applyIncompleteReasonPreset('Delayed due to heavy rainfall / water drainage')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2.5 py-1 rounded cursor-pointer">+ Weather Delay</button>
+                <button type="button" onclick="applyIncompleteReasonPreset('Awaiting asphalt patch material & road roller crew')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2.5 py-1 rounded cursor-pointer">+ Materials Pending</button>
+                <button type="button" onclick="applyIncompleteReasonPreset('Underground utility / water pipeline clearance required first')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2.5 py-1 rounded cursor-pointer">+ Utility Clearance</button>
+                <button type="button" onclick="applyIncompleteReasonPreset('Heavy traffic diversion permit required for repair window')" class="text-[10px] font-semibold bg-white border border-amber-200 hover:bg-amber-100 text-amber-900 px-2.5 py-1 rounded cursor-pointer">+ Traffic Permit</button>
               </div>
-              <textarea id="auth-not-completed-reason" rows="2" class="w-full text-xs border border-amber-300 rounded-lg p-2 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 text-slate-800" placeholder="Enter exact reason why this repair is not completed yet..."></textarea>
+              <textarea id="auth-not-completed-reason" rows="2" class="w-full text-xs leading-relaxed border border-amber-300 rounded-lg p-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 text-slate-800" placeholder="Enter exact reason why this repair is not completed yet..."></textarea>
             </div>
 
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-3 gap-2.5">
               <div>
-                <label class="text-[10px] font-semibold text-slate-600 block mb-0.5">Road Condition</label>
-                <select id="auth-road-condition-select" class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 focus:outline-none focus:border-blue-400">
+                <label class="text-[10px] font-semibold text-slate-600 block mb-1">Road Condition</label>
+                <select id="auth-road-condition-select" class="w-full text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 focus:outline-none focus:border-blue-400">
                   <option>Good (80-100)</option>
                   <option>Needs attention (60-79)</option>
                   <option>Still poor (40-59)</option>
@@ -510,15 +515,15 @@
                 </select>
               </div>
               <div>
-                <label class="text-[10px] font-semibold text-slate-600 block mb-0.5">New Score</label>
-                <div class="w-full text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-slate-50 flex items-center justify-between">
+                <label class="text-[10px] font-semibold text-slate-600 block mb-1">New Score</label>
+                <div class="w-full text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 flex items-center justify-between">
                   <input id="auth-road-score-input" class="bg-transparent font-bold text-green-600 w-14 focus:outline-none" type="text" value="88 / 100"/>
                   <span id="auth-road-score-pill" class="text-[10px] bg-green-100 text-green-700 font-bold px-1.5 py-0.5 rounded-full">Good</span>
                 </div>
               </div>
               <div>
-                <label class="text-[10px] font-semibold text-slate-600 block mb-0.5">Final Status</label>
-                <div id="auth-final-result-box" class="w-full text-xs border border-green-200 rounded-lg px-2 py-1.5 bg-green-50 flex items-center gap-1">
+                <label class="text-[10px] font-semibold text-slate-600 block mb-1">Final Status</label>
+                <div id="auth-final-result-box" class="w-full text-xs border border-green-200 rounded-lg px-2.5 py-2 bg-green-50 flex items-center gap-1">
                   <span id="auth-final-result-icon" class="material-symbols-outlined text-green-600 text-[14px]">task_alt</span>
                   <span id="auth-final-result-badge" class="text-[11px] font-bold text-green-700">Completed</span>
                 </div>
@@ -527,33 +532,33 @@
           </div>
 
           <!-- Right 6 cols: Optional Completion Proof + Confirm CTA -->
-          <div class="lg:col-span-6 flex flex-col gap-2.5">
-            <div id="auth-completion-proof-box" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-col gap-2">
+          <div class="lg:col-span-6 flex flex-col gap-3.5">
+            <div id="auth-completion-proof-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col gap-2.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-slate-800 flex items-center gap-1">
+                <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-blue-600 text-[15px]">verified_user</span>
                   Completion Proof (Optional)
                 </span>
                 <span class="text-[10px] font-semibold text-slate-500">Not compulsory</span>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
-                <div onclick="document.getElementById('auth-proof-file-input').click()" class="border border-dashed border-blue-300 bg-white hover:bg-blue-50/50 rounded-lg p-2 flex items-center gap-2 cursor-pointer transition-colors">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                <div onclick="document.getElementById('auth-proof-file-input').click()" class="border border-dashed border-blue-300 bg-white hover:bg-blue-50/50 rounded-lg p-2.5 flex items-center gap-2 cursor-pointer transition-colors">
                   <input type="file" id="auth-proof-file-input" accept="image/*,.pdf" class="hidden" onchange="handleAuthProofUpload(event)" />
                   <span class="material-symbols-outlined text-blue-600 text-[16px] shrink-0">upload_file</span>
                   <p id="auth-proof-file-label" class="text-[11px] font-semibold text-slate-700 flex-1">Attach Photo / PDF</p>
                   <button id="auth-proof-clear-btn" type="button" onclick="event.stopPropagation(); clearAuthProofUpload();" class="hidden text-[10px] font-bold text-rose-600 hover:underline">Remove</button>
                 </div>
-                <input id="auth-proof-note-input" type="text" class="w-full text-xs border border-slate-200 bg-white rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 text-slate-800" placeholder="Work Order # or proof note (optional)" />
+                <input id="auth-proof-note-input" type="text" class="w-full text-xs border border-slate-200 bg-white rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-400 text-slate-800" placeholder="Work Order # or proof note (optional)" />
               </div>
-              <div id="auth-proof-preview-wrap" class="hidden flex items-center gap-2 bg-white border border-emerald-200 rounded-lg p-1.5">
+              <div id="auth-proof-preview-wrap" class="hidden flex items-center gap-2 bg-white border border-emerald-200 rounded-lg p-2">
                 <img id="auth-proof-thumb" class="hidden w-8 h-8 rounded object-cover border border-slate-200" alt="Completion proof thumbnail" />
                 <div class="text-xs text-emerald-800 font-semibold" id="auth-proof-preview-meta">Optional proof attached</div>
               </div>
             </div>
 
-            <p id="auth-completion-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+            <p id="auth-completion-error" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></p>
 
-            <button id="btn-close" type="button" onclick="handleClose()" class="w-full flex items-center justify-center gap-1.5 bg-green-600 text-white font-semibold text-xs py-2.5 px-3 rounded-xl shadow hover:bg-green-700 transition-colors cursor-pointer">
+            <button id="btn-close" type="button" onclick="handleClose()" class="w-full flex items-center justify-center gap-2 bg-green-600 text-white font-semibold text-xs py-3 px-3.5 rounded-xl shadow hover:bg-green-700 transition-colors cursor-pointer">
               <span class="material-symbols-outlined text-[16px]">publish</span>
               <span id="btn-close-label">Confirm Completed &amp; Proceed for Further Reports</span>
             </button>
@@ -736,10 +741,10 @@ function renderAuthAckHistory(ref) {
     const hasAck = logs.some(x => x.kind === 'received' || x.kind === 'accepted');
     if (hasAck) {
       badge.textContent = 'Notified Citizen & Admin ✓';
-      badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+      badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0';
     } else {
       badge.textContent = 'Awaiting First Response';
-      badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+      badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0';
     }
   }
   if (logs.length === 0) {
@@ -747,12 +752,12 @@ function renderAuthAckHistory(ref) {
     return;
   }
   listEl.innerHTML = logs.map(item => `
-    <div class="bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-2 flex flex-col gap-0.5">
+    <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2.5 flex flex-col gap-1">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="text-[10px] font-bold ${item.kind === 'completed' ? 'text-emerald-700' : (item.kind === 'not_completed' ? 'text-amber-800' : 'text-indigo-700')}">${esc(item.label)}</span>
         <span class="text-[10px] text-slate-400">${new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} &bull; To: User &amp; Admin</span>
       </div>
-      <p class="text-[11px] text-slate-700">${esc(item.message)}</p>
+      <p class="text-[11px] text-slate-700 leading-relaxed">${esc(item.message)}</p>
     </div>
   `).join('');
 }
@@ -782,12 +787,12 @@ function updateAuthorityProgressStepper(rev, hasAck) {
         ? 'w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px] font-bold animate-pulse'
         : 'w-7 h-7 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold';
       dot.textContent = isActiveLast ? String(i) : '✓';
-      txt.className = isActiveLast ? 'text-[9px] font-bold text-blue-700 leading-tight' : 'text-[9px] font-semibold text-green-700 leading-tight';
+      txt.className = isActiveLast ? 'text-[11px] font-bold text-blue-700 leading-tight' : 'text-[11px] font-semibold text-green-700 leading-tight';
     } else {
       if (wrap) wrap.classList.add('opacity-40');
       dot.className = 'w-7 h-7 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[10px]';
       dot.textContent = String(i);
-      txt.className = 'text-[9px] text-slate-400 leading-tight';
+      txt.className = 'text-[11px] text-slate-400 leading-tight';
     }
   }
 }
@@ -1006,6 +1011,7 @@ function selectReport(id, el) {
   }
   const d = window.__authorityDynamicReportsMap[id] || DEFAULT_AUTHORITY_REPORT_DETAILS[id];
   if (d) {
+    const escHtml = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const idEl = document.getElementById('detail-badge-id');
     const tEl = document.getElementById('detail-title');
     const timeEl = document.getElementById('detail-time');
@@ -1022,10 +1028,55 @@ function selectReport(id, el) {
     if (urgEl) urgEl.textContent = d.urgency;
     if (scoreEl) scoreEl.textContent = d.score;
     if (descEl) descEl.textContent = d.desc;
-    if (locEl) locEl.innerHTML = '<strong>Location:</strong> ' + d.loc;
+    if (locEl) {
+      const hasCoords = d.latitude !== null && d.latitude !== undefined && d.longitude !== null && d.longitude !== undefined && String(d.latitude) !== '' && String(d.longitude) !== '';
+      const latNum = hasCoords ? Number(d.latitude) : NaN;
+      const lngNum = hasCoords ? Number(d.longitude) : NaN;
+      const gpsHtml = (Number.isFinite(latNum) && Number.isFinite(lngNum))
+        ? ` <span class="inline-flex items-center gap-1 ml-1 text-[10px] font-mono font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">GPS: ${latNum.toFixed(5)}, ${lngNum.toFixed(5)}</span> <a href="https://www.google.com/maps?q=${encodeURIComponent(latNum + ',' + lngNum)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 ml-1 text-[11px] font-bold text-indigo-700 hover:underline">Open Map &rarr;</a>`
+        : '';
+      locEl.innerHTML = '<strong>Location:</strong> ' + escHtml(d.loc) + gpsHtml;
+    }
     if (noteEl) noteEl.textContent = d.adminNote;
     if (authEl) authEl.textContent = d.authorityName || 'Matched Authority';
     if (govtEl) govtEl.textContent = d.governmentManagement || 'Municipal Road Engineering Dept';
+
+    const citizenPhotoEl = document.getElementById('citizenPhotoPreview');
+    const citizenPhotoPh = document.getElementById('citizenPhotoPlaceholder');
+    const citizenPhotoBadges = document.getElementById('citizenPhotoBadges');
+    const rawAiMeta = Array.isArray(d.report?.ai_analysis)
+      ? (d.report.ai_analysis[0]?.raw_metadata || {})
+      : (d.report?.ai_analysis?.raw_metadata || {});
+    const citizenPhotoSrc = d.photoUrl || d.report?.photo_url || d.report?.image_url || d.report?.photoUrl || rawAiMeta.photo_url || rawAiMeta.image_url || '';
+    if (citizenPhotoEl) {
+      if (citizenPhotoSrc) {
+        citizenPhotoEl.src = citizenPhotoSrc;
+        citizenPhotoEl.classList.remove('hidden');
+        if (citizenPhotoPh) citizenPhotoPh.classList.add('hidden');
+        if (citizenPhotoBadges) citizenPhotoBadges.classList.remove('hidden');
+      } else {
+        citizenPhotoEl.removeAttribute('src');
+        citizenPhotoEl.classList.add('hidden');
+        if (citizenPhotoPh) citizenPhotoPh.classList.remove('hidden');
+        if (citizenPhotoBadges) citizenPhotoBadges.classList.add('hidden');
+      }
+    }
+
+    const extraEl = document.getElementById('detail-ref-user-extra');
+    if (extraEl) {
+      const extraInfo = String(d.userAdditionalInfo || d.report?.review?.userAdditionalInfo || '').trim();
+      const extraProblems = String(d.userAdditionalProblems || d.report?.review?.userAdditionalProblems || '').trim();
+      if (extraInfo || extraProblems) {
+        extraEl.innerHTML = `<span class="text-[10px] font-extrabold text-violet-800 uppercase tracking-wider">Citizen Additional Details</span>`
+          + (extraInfo ? `<p class="text-xs text-slate-800 leading-relaxed">"${escHtml(extraInfo)}"</p>` : '')
+          + (extraProblems ? `<p class="text-[11px] font-semibold text-violet-800">Related Issues: ${escHtml(extraProblems)}</p>` : '');
+        extraEl.classList.remove('hidden');
+      } else {
+        extraEl.innerHTML = '';
+        extraEl.classList.add('hidden');
+      }
+    }
+
     const triEl = document.getElementById('detail-ref-triage');
     if (triEl) {
       const escTri = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1033,6 +1084,11 @@ function selectReport(id, el) {
         ? window.civicDb.extractSiteTriage(d.report)
         : {});
       const chips = [];
+      if (Array.isArray(d.problemsList) && d.problemsList.length > 1) {
+        d.problemsList.forEach(p => {
+          if (p) chips.push(`<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 text-[10px] font-bold">${escTri(p)}</span>`);
+        });
+      }
       if (tri.issueDuration) chips.push(`<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">Duration: ${escTri(tri.issueDuration)}</span>`);
       if (tri.trafficImpact) chips.push(`<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200 text-[10px] font-bold">Impact: ${escTri(tri.trafficImpact)}</span>`);
       if (tri.roadType) chips.push(`<span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">${escTri(tri.roadType)}</span>`);
@@ -1410,14 +1466,29 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild, preserveRe
     const cleanDescTxt = String(r.description || 'Submitted via CivicSafe Citizen Portal')
       .replace(/\s*\[Triage:[^\]]+\]/gi, '')
       .replace(/\s*\[VoiceNote:[^\]]+\]/gi, '')
+      .replace(/\s*\[Location:[^\]]+\]/gi, '')
+      .replace(/\s*\[Reporter:[^\]]+\]/gi, '')
+      .replace(/\s*—\s*$/, '')
       .trim();
+    const reporterName = r.profiles?.full_name || r.submitted_by || 'Citizen';
+    const reporterContact = [r.profiles?.email || r.submitted_email, r.profiles?.phone || r.submitted_phone].filter(Boolean).join(' • ');
+    const reportedAtTxt = r.created_at ? new Date(r.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    const rawAiMeta = Array.isArray(r.ai_analysis) ? (r.ai_analysis[0]?.raw_metadata || {}) : (r.ai_analysis?.raw_metadata || {});
+    const photoUrl = r.photo_url || r.image_url || r.photoUrl || rawAiMeta.photo_url || rawAiMeta.image_url || r.review?.photoUrl || '';
+    const hasGps = r.latitude !== null && r.latitude !== undefined && r.longitude !== null && r.longitude !== undefined && String(r.latitude) !== '' && String(r.longitude) !== '';
 
     window.__authorityDynamicReportsMap[repRef] = {
       report: r,
       triage: triObj,
       voiceNote: vnObj,
+      photoUrl,
+      latitude: r.latitude ?? null,
+      longitude: r.longitude ?? null,
+      problemsList: Array.isArray(r.problems_list) ? r.problems_list : [],
+      userAdditionalInfo: r.review?.userAdditionalInfo || '',
+      userAdditionalProblems: r.review?.userAdditionalProblems || '',
       title: `${r.category || 'Road Issue'} — ${r.address || 'Location attached'}`,
-      meta: `City: ${city} • Reporter: ${r.profiles?.full_name || r.submitted_by || 'Citizen'}`,
+      meta: `City: ${city}${reportedAtTxt ? ' • Reported: ' + reportedAtTxt : ''} • Reporter: ${reporterName}${reporterContact ? ' (' + reporterContact + ')' : ''}`,
       urgency: (r.severity ? String(r.severity).toUpperCase() : 'HIGH') + ' Priority',
       score: r.ai_note || 'Admin Approved',
       desc: `"${cleanDescTxt || 'Submitted via CivicSafe Citizen Portal'}"`,
@@ -1428,21 +1499,23 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild, preserveRe
     };
     const isSelected = targetActive ? (repRef === targetActive) : (idx === 0);
     return `
-      <div class="bg-white rounded-2xl shadow-sm ${isSelected ? 'border-2 border-blue-500' : 'border border-emerald-300'} cursor-pointer p-4 flex flex-col gap-2 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
-        <div class="flex items-center justify-between gap-1.5 flex-wrap">
-          <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
-          <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">${esc(city)}</span>
-          ${vnObj ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">🎙️ Voice (${esc(vnObj.duration || 'Recorded')})</span>` : ''}
-          <span class="text-[10px] font-bold ${statusChipCls} px-2 py-0.5 rounded-full">${esc(statusLabel)}</span>
+      <div class="bg-white rounded-2xl shadow-sm ${isSelected ? 'border-2 border-blue-500' : 'border border-emerald-300'} cursor-pointer p-4 flex flex-col gap-3 hover:border-blue-400 transition-colors" data-id="${esc(repRef)}" onclick="selectReport('${esc(repRef)}', this)">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-mono">${esc(repRef)}</span>
+          <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">${esc(city)}</span>
+          ${photoUrl ? `<span class="text-[10px] font-bold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-full">📷 Photo</span>` : ''}
+          ${vnObj ? `<span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">🎙️ Voice (${esc(vnObj.duration || 'Recorded')})</span>` : ''}
+          ${hasGps ? `<span class="text-[10px] font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full">📍 GPS</span>` : ''}
+          <span class="text-[10px] font-bold ${statusChipCls} px-2.5 py-0.5 rounded-full">${esc(statusLabel)}</span>
         </div>
-        <div>
-          <p class="text-sm font-bold text-slate-900">${esc(r.category || 'Road Issue')}</p>
-          <p class="text-xs text-slate-500">${esc(r.address || 'Location attached')}</p>
-          <p class="text-[11px] text-indigo-800 mt-0.5">Authority: <strong>${esc(authName)}</strong></p>
-          <p class="text-[11px] text-emerald-800 mt-0.5">Govt. Management: <strong>${esc(govtMgmt)}</strong></p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Reporter: <strong>${esc(r.profiles?.full_name || r.submitted_by || 'Citizen')}</strong></p>
+        <div class="flex flex-col gap-1.5">
+          <p class="text-sm font-bold text-slate-900 leading-snug">${esc(r.category || 'Road Issue')}</p>
+          <p class="text-xs text-slate-500 leading-relaxed">${esc(r.address || 'Location attached')}</p>
+          <p class="text-[11px] text-indigo-800 leading-snug pt-0.5">Authority: <strong>${esc(authName)}</strong></p>
+          <p class="text-[11px] text-emerald-800 leading-snug">Govt. Management: <strong>${esc(govtMgmt)}</strong></p>
+          <p class="text-[11px] text-slate-500 leading-snug">Reporter: <strong>${esc(r.profiles?.full_name || r.submitted_by || 'Citizen')}</strong></p>
         </div>
-        <p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-2.5 py-1.5"><strong>Admin Note:</strong> "${esc(r.review?.adminThought || 'Approved for authority verification')}"</p>
+        <p class="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 leading-relaxed"><strong>Admin Note:</strong> "${esc(r.review?.adminThought || 'Approved for authority verification')}"</p>
       </div>
     `;
   }).join('');
@@ -1451,28 +1524,99 @@ function renderAuthorityApprovedQueue(items, skipCityDropdownRebuild, preserveRe
   const selectRef = (targetActive && window.__authorityDynamicReportsMap[targetActive]) ? targetActive : (enrichedList[0].report_ref || enrichedList[0].id);
   const selectCard = listEl.querySelector(`[data-id="${selectRef}"]`) || listEl.querySelector('[data-id]');
   if (selectRef) selectReport(selectRef, selectCard);
+  renderAuthorityAdminNotifications();
 }
 
 function renderAuthorityAdminNotifications(items) {
   const listEl = document.getElementById('authority-notifications-list');
   const unreadEl = document.getElementById('authority-unread-count-badge');
-  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const list = Array.isArray(items)
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
+  if (Array.isArray(items)) {
+    window.__authorityLastNotifItems = items;
+  }
+
+  const rawList = Array.isArray(items)
     ? items
-    : (window.civicDb && typeof window.civicDb.getAuthorityNotifications === 'function' ? window.civicDb.getAuthorityNotifications() : []);
+    : (Array.isArray(window.__authorityLastNotifItems)
+        ? window.__authorityLastNotifItems
+        : (window.civicDb && typeof window.civicDb.getAuthorityNotifications === 'function' ? window.civicDb.getAuthorityNotifications() : []));
+
+  const profile = typeof getCachedLocalProfile === 'function' ? getCachedLocalProfile() : null;
+  const authCityKey = (profile && profile.role === 'authority' && profile.cityKey) ? String(profile.cityKey).toLowerCase() : '';
+  const scopedList = authCityKey
+    ? rawList.filter(n => {
+        const dept = String(n?.targetDepartment || '').toLowerCase();
+        return dept.includes('all authorities') || dept.includes(authCityKey) || !n?.targetDepartment;
+      })
+    : rawList;
+
+  const dedupeKey = (n) => {
+    const ref = String(n?.reportRef || '').trim().toUpperCase();
+    if (ref && ref !== 'REPORT') return `ref:${ref}`;
+    return `msg:${String(n?.targetDepartment || '').trim().toLowerCase()}|${String(n?.title || '').trim().toLowerCase()}|${String(n?.message || '').trim().toLowerCase()}`;
+  };
+
+  // Collapse repeated dispatches for the same report into a single reliable alert
+  const newestFirst = [...scopedList].sort((a, b) => {
+    const ta = a?.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const tb = b?.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return tb - ta;
+  });
+  const byKey = new Map();
+  for (const item of newestFirst) {
+    if (!item || typeof item !== 'object') continue;
+    const key = dedupeKey(item);
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, { ...item });
+      continue;
+    }
+    const sameMsg = String(prev.message || '').trim().toLowerCase() === String(item.message || '').trim().toLowerCase();
+    if (!prev.readByAuthority && item.readByAuthority && sameMsg) {
+      prev.readByAuthority = true;
+      prev.acknowledgedAt = item.acknowledgedAt || prev.acknowledgedAt || null;
+      prev.acknowledgedBy = item.acknowledgedBy || prev.acknowledgedBy || '';
+    }
+  }
+
+  // Prioritize pending work first, then priority (urgent > high > normal), then newest
+  const prioRank = (p) => (p === 'urgent' ? 0 : (p === 'high' ? 1 : 2));
+  const list = Array.from(byKey.values()).sort((a, b) => {
+    const ackDiff = Number(Boolean(a.readByAuthority)) - Number(Boolean(b.readByAuthority));
+    if (ackDiff !== 0) return ackDiff;
+    const pDiff = prioRank(a.priority) - prioRank(b.priority);
+    if (pDiff !== 0) return pDiff;
+    const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return tb - ta;
+  });
 
   const unreadCount = list.filter(n => !n.readByAuthority).length;
   if (unreadEl) {
-    unreadEl.textContent = unreadCount > 0 ? `${unreadCount} Unread from Admin` : 'All Alerts Acknowledged';
+    unreadEl.textContent = unreadCount > 0 ? `${unreadCount} Unread` : 'All Acknowledged';
     unreadEl.className = unreadCount > 0
-      ? 'text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full'
-      : 'text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full';
+      ? 'text-[11px] font-bold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0'
+      : 'text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0';
   }
   if (!listEl) return;
   if (list.length === 0) {
     listEl.innerHTML = '<div class="text-xs text-slate-400 py-3">No notifications from Admin yet.</div>';
     return;
   }
+
+  const findMatchedReport = (ref) => {
+    const key = String(ref || '').trim().toUpperCase();
+    if (!key) return null;
+    if (Array.isArray(_allApprovedItemsForAuthority)) {
+      const found = _allApprovedItemsForAuthority.find(r =>
+        String(r.report_ref || r.id || '').trim().toUpperCase() === key
+      );
+      if (found) return found;
+    }
+    const dyn = window.__authorityDynamicReportsMap && (window.__authorityDynamicReportsMap[ref] || window.__authorityDynamicReportsMap[key]);
+    return dyn ? dyn.report : null;
+  };
+
   listEl.innerHTML = list.map(n => {
     const isUrgent = n.priority === 'urgent';
     const cardBorder = n.readByAuthority ? 'border-slate-200 bg-slate-50/70' : (isUrgent ? 'border-rose-300 bg-rose-50/40' : 'border-indigo-200 bg-indigo-50/30');
@@ -1480,6 +1624,43 @@ function renderAuthorityAdminNotifications(items) {
       ? '<span class="text-[10px] font-bold bg-rose-600 text-white px-2 py-0.5 rounded-full">URGENT</span>'
       : '<span class="text-[10px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-full">' + esc(n.priority || 'HIGH').toUpperCase() + '</span>';
     const timeLabel = n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now';
+
+    const matched = findMatchedReport(n.reportRef);
+    const cityLabel = matched ? (matched.city_name || matched.review?.routedCity || '') : '';
+    const categoryLabel = matched ? (matched.category || 'Road Issue') : '';
+    const addressLabel = matched ? (matched.address || '') : '';
+    const cleanDesc = matched
+      ? String(matched.description || '')
+          .replace(/\s*\[Triage:[^\]]+\]/gi, '')
+          .replace(/\s*\[VoiceNote:[^\]]+\]/gi, '')
+          .trim()
+      : '';
+
+    const rawTitle = String(n.title || '').trim();
+    const isAutoTitle = /^Approved Complaint\b/i.test(rawTitle);
+    const displayTitle = isAutoTitle
+      ? (matched
+          ? `${categoryLabel}${cityLabel ? ' — ' + cityLabel : ''}`
+          : (n.readByAuthority ? 'Verified Road Complaint' : 'Verified Road Complaint — Action Needed'))
+      : (rawTitle || 'Admin Dispatch Alert');
+
+    const rawMsg = String(n.message || '').trim();
+    const isBoilerplateMsg =
+      /^Approved by Admin:\s*Verified report forwarded/i.test(rawMsg) ||
+      /^Accepted by Admin from Alert Notification/i.test(rawMsg) ||
+      !rawMsg;
+    let displayMessage = rawMsg;
+    if (isBoilerplateMsg) {
+      if (matched && addressLabel && cleanDesc) {
+        const shortDesc = cleanDesc.length > 100 ? cleanDesc.slice(0, 97) + '...' : cleanDesc;
+        displayMessage = `Location: ${addressLabel} — ${shortDesc}`;
+      } else if (matched && addressLabel) {
+        displayMessage = `Location: ${addressLabel}. Verified by Admin for field inspection.`;
+      } else {
+        displayMessage = 'Verified by Admin and queued for field inspection.';
+      }
+    }
+
     return `
       <div class="border ${cardBorder} rounded-xl p-3.5 flex flex-col justify-between gap-2">
         <div class="flex flex-col gap-1.5">
@@ -1491,8 +1672,8 @@ function renderAuthorityAdminNotifications(items) {
             </div>
             <span class="text-[10px] text-slate-400">${esc(timeLabel)}</span>
           </div>
-          <p class="text-xs font-bold text-slate-900">${esc(n.title)}</p>
-          <p class="text-[11px] text-slate-600 leading-relaxed">${esc(n.message)}</p>
+          <p class="text-xs font-bold text-slate-900">${esc(displayTitle)}</p>
+          <p class="text-[11px] text-slate-600 leading-relaxed">${esc(displayMessage)}</p>
         </div>
         <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
           <span class="text-[10px] text-slate-500">From: <strong>${esc(n.sentBy || 'System Admin')}</strong></span>
