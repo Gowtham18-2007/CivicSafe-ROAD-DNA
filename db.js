@@ -601,6 +601,18 @@ async function submitReport(opts = {}) {
   const cleanPassedCity = sanitizeStringSingleLanguage(cityName || '', activeLang);
   const session = await getSession();
   const activeProf = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const blockStatus = await checkIfUserBlocked({
+    email: session?.user?.email || activeProf?.email || '',
+    phone: session?.user?.phone || activeProf?.phone || '',
+    id: session?.user?.id || activeProf?.id || ''
+  });
+  if (blockStatus && blockStatus.blocked) {
+    return {
+      success: false,
+      blocked: true,
+      message: blockStatus.reason || 'Your account has been blocked by Admin for repeated fake reports.'
+    };
+  }
   const resolvedRoute = resolveAuthorityByCityOrPlace({ cityText: cleanPassedCity || '', addressText: cleanAddress || '' });
   const finalCity = (cleanPassedCity || resolvedRoute.cityName || '').trim();
   const reportRef = String(passedRef || ('REP-' + String(Date.now()).slice(-5) + Math.floor(10 + Math.random() * 89)));
@@ -1697,8 +1709,237 @@ async function getAllProfiles() {
 }
 
 /**
- * Block or unblock a user (admin)
+ * Block or unblock a user (admin) — persists locally + Supabase profiles/ai_analysis
  */
+function normalizeBlockEmail(v) {
+  const s = String(v || '').trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : '';
+}
+
+function normalizeBlockPhone(v) {
+  const digits = String(v || '').replace(/\D/g, '');
+  if (digits.length < 7) return '';
+  return digits.slice(-10);
+}
+
+function readBlockedUsersList() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CIVIC_BLOCKED_USERS_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeBlockedUsersList(list) {
+  try {
+    const clean = (Array.isArray(list) ? list : []).slice(0, 200);
+    localStorage.setItem(CIVIC_BLOCKED_USERS_KEY, JSON.stringify(clean));
+    return clean;
+  } catch {
+    return [];
+  }
+}
+
+function isProtectedAdminAccount(email, userId) {
+  const em = normalizeBlockEmail(email);
+  if (em === 'gowthambit18@gmail.com') return true;
+  const uid = String(userId || '').trim().toUpperCase();
+  return uid === 'ADM-2026-01' || uid === 'GOWTHAM-ADMIN';
+}
+
+function isAccountBlockedLocal(identity = {}) {
+  const email = normalizeBlockEmail(identity.email || (String(identity.identifier || '').includes('@') ? identity.identifier : ''));
+  const phone = normalizeBlockPhone(identity.phone || (!String(identity.identifier || '').includes('@') ? identity.identifier : ''));
+  const userId = String(identity.userId || identity.id || '').trim();
+  if (isProtectedAdminAccount(email, userId)) return null;
+
+  const list = readBlockedUsersList();
+  for (const rec of list) {
+    if (!rec || rec.active === false) continue;
+    if (email && normalizeBlockEmail(rec.email) === email) return rec;
+    if (phone && normalizeBlockPhone(rec.phone) === phone) return rec;
+    if (userId && userId.length >= 4 && !userId.startsWith('REP-') && String(rec.userId || '').trim() === userId) return rec;
+  }
+  return null;
+}
+
+function withShortTimeout(promise, ms = 3000, fallbackVal = null) {
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise(resolve => setTimeout(() => resolve(fallbackVal), ms))
+  ]);
+}
+
+async function syncBlockedUsersFromCloud() {
+  if (typeof supabase === 'undefined') return readBlockedUsersList();
+  try {
+    const res = await withShortTimeout(
+      supabase
+        .from('ai_analysis')
+        .select('raw_metadata, updated_at, created_at')
+        .order('created_at', { ascending: false })
+        .limit(50),
+      3000,
+      { data: null, error: true }
+    );
+    const { data, error } = res || {};
+    if (error || !Array.isArray(data)) return readBlockedUsersList();
+
+    const mergedByKey = {};
+    readBlockedUsersList().forEach(r => {
+      if (r && r.key) mergedByKey[r.key] = { ...r };
+    });
+
+    data.forEach(row => {
+      const reg = row?.raw_metadata?.blockedUsersRegistry;
+      if (!reg || typeof reg !== 'object') return;
+      Object.entries(reg).forEach(([k, val]) => {
+        if (!val || typeof val !== 'object') return;
+        const prev = mergedByKey[k];
+        const prevTs = prev ? Date.parse(prev.updatedAt || prev.blockedAt || 0) || 0 : 0;
+        const nextTs = Date.parse(val.updatedAt || val.blockedAt || 0) || 0;
+        if (!prev || nextTs >= prevTs) {
+          mergedByKey[k] = { ...val, key: k };
+        }
+      });
+    });
+
+    const activeList = Object.values(mergedByKey).filter(r => r && r.active !== false);
+    writeBlockedUsersList(activeList);
+    return activeList;
+  } catch {
+    return readBlockedUsersList();
+  }
+}
+
+async function checkIfUserBlocked(identity = {}) {
+  const email = normalizeBlockEmail(identity.email || (String(identity.identifier || '').includes('@') ? identity.identifier : ''));
+  const phone = normalizeBlockPhone(identity.phone || (!String(identity.identifier || '').includes('@') ? identity.identifier : ''));
+  const userId = String(identity.userId || identity.id || '').trim();
+  if (isProtectedAdminAccount(email, userId)) return { blocked: false };
+
+  let match = isAccountBlockedLocal({ email, phone, userId });
+  if (!match) {
+    await syncBlockedUsersFromCloud();
+    match = isAccountBlockedLocal({ email, phone, userId });
+  }
+  if (!match && userId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) && typeof supabase !== 'undefined') {
+    try {
+      const { data } = await supabase.from('profiles').select('is_blocked').eq('id', userId).maybeSingle();
+      if (data && data.is_blocked) {
+        match = { email, phone, userId, reason: 'Account blocked by Admin for fake reports.' };
+      }
+    } catch {}
+  }
+  return match
+    ? { blocked: true, record: match, reason: match.reason || 'Blocked by Admin for repeated fake reports.' }
+    : { blocked: false };
+}
+
+async function persistBlockedRegistryToCloud(key, entry) {
+  if (typeof supabase === 'undefined') return;
+  try {
+    let targetReportId = null;
+    if (entry && entry.reportId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(entry.reportId))) {
+      targetReportId = String(entry.reportId);
+    }
+    if (!targetReportId) {
+      const { data: repRows } = await supabase.from('reports').select('id').order('created_at', { ascending: false }).limit(1);
+      if (repRows && repRows[0] && repRows[0].id) targetReportId = repRows[0].id;
+    }
+    if (!targetReportId) return;
+    const existingAi = await getAIAnalysis(targetReportId);
+    const prevMeta = (existingAi && existingAi.raw_metadata && typeof existingAi.raw_metadata === 'object') ? existingAi.raw_metadata : {};
+    const prevReg = (prevMeta.blockedUsersRegistry && typeof prevMeta.blockedUsersRegistry === 'object') ? prevMeta.blockedUsersRegistry : {};
+    await saveAIAnalysis(targetReportId, {
+      ...(existingAi || {}),
+      raw_metadata: {
+        ...prevMeta,
+        blockedUsersRegistry: {
+          ...prevReg,
+          [key]: entry
+        }
+      }
+    });
+  } catch {}
+}
+
+async function blockUserAccount(opts = {}) {
+  const email = normalizeBlockEmail(opts.email || (String(opts.identifier || '').includes('@') ? opts.identifier : ''));
+  const phone = normalizeBlockPhone(opts.phone || (!String(opts.identifier || '').includes('@') ? opts.identifier : ''));
+  const userId = String(opts.userId || opts.id || '').trim();
+  const safeUserId = (userId && !userId.startsWith('REP-') && !/^not provided$/i.test(userId)) ? userId : '';
+  if (isProtectedAdminAccount(email, safeUserId)) {
+    return { success: false, message: 'Cannot block the system Admin account.' };
+  }
+  const key = email || (phone ? 'phone:' + phone : (safeUserId ? 'uid:' + safeUserId : ''));
+  if (!key) {
+    return { success: false, message: 'Please enter a valid user Email ID or Phone number.' };
+  }
+
+  const nowIso = new Date().toISOString();
+  const entry = {
+    key,
+    email: email || '',
+    phone: phone || '',
+    userId: safeUserId || '',
+    name: String(opts.name || (email ? email.split('@')[0] : 'Citizen User')).trim(),
+    reason: String(opts.reason || 'Blocked by Admin for submitting fake reports').trim(),
+    fakeCount: Number(opts.fakeCount) || 0,
+    reportId: opts.reportId || '',
+    blockedBy: String(opts.blockedBy || 'Admin').trim(),
+    blockedAt: nowIso,
+    updatedAt: nowIso,
+    active: true
+  };
+
+  const list = readBlockedUsersList().filter(r => r && r.key !== key && (!email || normalizeBlockEmail(r.email) !== email));
+  list.unshift(entry);
+  writeBlockedUsersList(list);
+
+  if (safeUserId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(safeUserId)) {
+    try { await withShortTimeout(setUserBlocked(safeUserId, true), 2500); } catch {}
+  } else if (email && typeof supabase !== 'undefined') {
+    try { await withShortTimeout(supabase.from('profiles').update({ is_blocked: true }).eq('email', email), 2500); } catch {}
+  }
+
+  await withShortTimeout(persistBlockedRegistryToCloud(key, entry), 2500);
+  return { success: true, record: entry, list };
+}
+
+async function unblockUserAccount(keyOrIdentity) {
+  const rawKey = typeof keyOrIdentity === 'string' ? keyOrIdentity.trim() : '';
+  const email = normalizeBlockEmail(typeof keyOrIdentity === 'object' ? keyOrIdentity?.email : (rawKey.includes('@') ? rawKey : ''));
+  const phone = normalizeBlockPhone(typeof keyOrIdentity === 'object' ? keyOrIdentity?.phone : (!rawKey.includes('@') ? rawKey.replace(/^phone:/, '') : ''));
+  const userId = String(typeof keyOrIdentity === 'object' ? (keyOrIdentity?.userId || '') : (rawKey.startsWith('uid:') ? rawKey.slice(4) : '')).trim();
+  const key = (typeof keyOrIdentity === 'object' ? keyOrIdentity?.key : rawKey) || email || (phone ? 'phone:' + phone : '');
+
+  const list = readBlockedUsersList();
+  const existing = list.find(r => r && (r.key === key || (email && normalizeBlockEmail(r.email) === email)));
+  const updatedList = list.filter(r => r && r.key !== key && (!email || normalizeBlockEmail(r.email) !== email));
+  writeBlockedUsersList(updatedList);
+
+  const uid = userId || existing?.userId || '';
+  const em = email || existing?.email || '';
+  if (uid && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid)) {
+    try { await withShortTimeout(setUserBlocked(uid, false), 2500); } catch {}
+  } else if (em && typeof supabase !== 'undefined') {
+    try { await withShortTimeout(supabase.from('profiles').update({ is_blocked: false }).eq('email', em), 2500); } catch {}
+  }
+
+  if (key) {
+    await withShortTimeout(persistBlockedRegistryToCloud(key, {
+      ...(existing || {}),
+      key,
+      email: em,
+      active: false,
+      updatedAt: new Date().toISOString()
+    }), 2500);
+  }
+  return { success: true, list: updatedList };
+}
+
 async function setUserBlocked(userId, blocked) {
   const { data, error } = await supabase
     .from('profiles')
@@ -1948,6 +2189,12 @@ window.civicDb = {
   deleteReportById,
   getAllProfiles,
   setUserBlocked,
+  readBlockedUsersList,
+  isAccountBlockedLocal,
+  syncBlockedUsersFromCloud,
+  checkIfUserBlocked,
+  blockUserAccount,
+  unblockUserAccount,
   buildReportAdminShareLink,
   importReportSyncPacket,
   syncSingleReportReviewFromCloud,

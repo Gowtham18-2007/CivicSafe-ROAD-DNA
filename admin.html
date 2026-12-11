@@ -257,7 +257,7 @@
 </button>
 </div>
 </section>
-<!-- PRIMARY ADMIN WORKSPACE: STRUCTURED USER REPORT REVIEW (ACCEPT / REJECT) -->
+<!-- PRIMARY ADMIN WORKSPACE: SIMPLE USER REPORT REVIEW (ACCEPT / REJECT) -->
 <section id="admin-report-inbox-section" class="bg-white rounded-2xl shadow-sm overflow-hidden border border-slate-200/80">
   <!-- Header -->
   <div class="bg-gradient-to-r from-blue-50 via-indigo-50/70 to-white border-b border-slate-200/80 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
@@ -266,8 +266,8 @@
         <span class="material-symbols-outlined text-[22px]">fact_check</span>
       </div>
       <div>
-        <h2 class="text-base sm:text-lg font-bold text-slate-900">User Reports Inbox &mdash; Accept or Reject</h2>
-        <p class="text-xs text-slate-600 mt-0.5">Every user problem report arrives here with full reporter, location, and problem details for your decision.</p>
+        <h2 class="text-base sm:text-lg font-bold text-slate-900">User Reports Inbox</h2>
+        <p class="text-xs text-slate-600 mt-0.5">Review citizen reports below and choose Accept or Reject.</p>
       </div>
     </div>
     <span id="admin-flagged-badge" class="text-xs font-bold text-amber-800 bg-amber-100 border border-amber-200 px-3 py-1 rounded-full flex items-center gap-1.5">
@@ -276,38 +276,41 @@
   </div>
 
   <div class="p-5 flex flex-col gap-4">
-    <!-- Info Banner -->
-    <div class="bg-amber-50/80 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-2.5">
-      <span class="material-symbols-outlined text-amber-600 text-[18px] shrink-0 mt-0.5">info</span>
-      <p class="text-xs text-amber-900"><strong>Accept</strong> forwards the report straight to the matched city Authority for verification. <strong>Reject (Fake)</strong> blocks it immediately so Authorities never receive spam or fake complaints.</p>
+    <!-- Simple Info & Optional Offline Import Bar -->
+    <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <p class="text-xs text-slate-700"><strong>Quick Guide:</strong> Click <strong>Accept</strong> to send genuine reports to the city road office, or <strong>Reject</strong> to block fake ones.</p>
+      <button id="toggle-admin-import-btn" type="button" onclick="toggleAdminImportPanel()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-blue-50 text-blue-700 text-[11px] font-bold cursor-pointer shrink-0">
+        <span class="material-symbols-outlined text-[14px]">link</span>
+        <span>Import Sync Link / Setup</span>
+      </button>
     </div>
 
-    <!-- Admin Live Connection & Offline Report Import Module -->
-    <div id="admin-import-panel" class="bg-gradient-to-r from-indigo-50/80 via-blue-50/60 to-white border border-indigo-200/80 rounded-xl p-4 flex flex-col gap-3">
+    <!-- Collapsible Offline Report Import & Cloud Setup (Hidden by default to keep Inbox simple) -->
+    <div id="admin-import-panel" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-indigo-600 text-[18px]">sync_alt</span>
           <div>
-            <p class="text-xs font-bold text-slate-900">User-to-Admin Sync Bridge &amp; Offline Report Import</p>
-            <p class="text-[11px] text-slate-600">If a citizen submitted via Phone Demo / offline and was not synced to Supabase Cloud, paste their Sync Link or code below to pull it directly into your Inbox.</p>
+            <p class="text-xs font-bold text-slate-900">Import Offline Report Link</p>
+            <p class="text-[11px] text-slate-600">If a citizen sent you a manual sync link or code, paste it below to add their report to this inbox.</p>
           </div>
         </div>
         <button id="toggle-rls-sql-btn" type="button" onclick="toggleAdminCloudSqlBox()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 text-[11px] font-bold cursor-pointer">
           <span class="material-symbols-outlined text-[14px]">database</span>
-          <span>Supabase Cloud Setup SQL</span>
+          <span>Cloud Setup SQL</span>
         </button>
       </div>
       <div class="flex flex-col sm:flex-row gap-2">
-        <input id="admin-import-code-input" type="text" placeholder="Paste Sync Link (admin.html?import_report=...) or CIVIC-SYNC:..." class="flex-1 px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        <input id="admin-import-code-input" type="text" placeholder="Paste Sync Link (admin.html?import_report=...) or code..." class="flex-1 px-3 py-2 bg-white border border-indigo-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
         <button id="admin-import-submit-btn" type="button" onclick="handleManualAdminImport()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">
           <span class="material-symbols-outlined text-[15px]">download_for_offline</span>
-          <span>Import to Admin Inbox</span>
+          <span>Import Report</span>
         </button>
       </div>
       <div id="admin-import-feedback" class="hidden text-xs font-semibold rounded-lg px-3 py-2"></div>
       <div id="admin-cloud-rls-box" class="hidden bg-slate-900 text-slate-100 rounded-xl p-3.5 text-[11px] flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="font-bold text-emerald-400">Run this once in Supabase SQL Editor for automatic cross-device sync (Phone + Google Login &rarr; gowthambit18@gmail.com):</span>
+          <span class="font-bold text-emerald-400">Optional Supabase SQL Setup (for cross-device sync):</span>
           <button type="button" onclick="copyAdminRlsSql(this)" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] cursor-pointer shrink-0">Copy SQL</button>
         </div>
         <pre id="admin-rls-sql-text" class="overflow-x-auto whitespace-pre-wrap font-mono text-[10px] leading-relaxed text-slate-200">ALTER TABLE public.reports ALTER COLUMN user_id DROP NOT NULL;
@@ -352,19 +355,33 @@ CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL T
       <div class="text-xs text-slate-400 py-4 text-center">Loading reports for Admin review...</div>
     </div>
 
-    <!-- Blocked Users Summary -->
-    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 mt-2">
-      <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
-        <span class="material-symbols-outlined text-slate-500 text-[18px]">manage_accounts</span>
-        Blocked / Warned Users
-      </h3>
+    <!-- Blocked Users & Email Access Control -->
+    <div id="blocked-users-section" class="bg-rose-50/40 border border-rose-200 rounded-2xl p-4 mt-2 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <span class="material-symbols-outlined text-rose-600 text-[18px]">person_off</span>
+            <span>Block Fake Users &amp; Mail IDs</span>
+          </h3>
+          <p class="text-[11px] text-slate-600 mt-0.5">Blocked users and email IDs cannot log in to the application. Block directly from any report above or enter an email below.</p>
+        </div>
+        <span id="blocked-users-count-pill" class="text-[11px] font-bold bg-white border border-rose-200 text-rose-700 px-2.5 py-0.5 rounded-full">0 Blocked</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+        <input id="manual-block-email" type="text" placeholder="Enter user's Mail ID or Phone (e.g. user@gmail.com)" class="sm:col-span-5 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-400"/>
+        <input id="manual-block-reason" type="text" placeholder="Reason (e.g. Submitted multiple fake reports)" class="sm:col-span-4 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-400"/>
+        <button id="manual-block-btn" type="button" onclick="handleManualBlockEmail()" class="sm:col-span-3 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[15px]">block</span>
+          <span>Block User Login</span>
+        </button>
+      </div>
       <div class="flex flex-col gap-2" id="blocked-users-list">
-        <div class="bg-white rounded-xl px-4 py-3 border border-dashed border-slate-200 text-xs text-slate-400 text-center">No blocked or warned users yet.</div>
+        <div class="bg-white rounded-xl px-4 py-3 border border-dashed border-slate-200 text-xs text-slate-400 text-center">No blocked users yet.</div>
       </div>
     </div>
   </div>
 </section>
-<!-- ADMIN NOTIFICATION DISPATCH TO AUTHORITY (POLICE & GOVERNMENT) -->
+<!-- SIMPLE ADMIN MESSAGE TO AUTHORITY -->
 <section id="admin-notify-authority-section" class="bg-white rounded-2xl shadow-sm overflow-hidden border border-indigo-100">
   <div class="bg-indigo-50 border-b border-indigo-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-3">
@@ -372,19 +389,18 @@ CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL T
         <span class="material-symbols-outlined text-[20px]">campaign</span>
       </div>
       <div>
-        <h2 class="text-base font-bold text-slate-900">Notify Authorities (Police &amp; Government Officials)</h2>
-        <p class="text-xs text-slate-500 mt-0.5">Send direct action alerts, emergency barricading requests, or inspection orders to Authority portals</p>
+        <h2 class="text-base font-bold text-slate-900">Send Message to Road Authority</h2>
+        <p class="text-xs text-slate-600 mt-0.5">Send quick instructions or urgent road alerts directly to Police or Municipal road offices.</p>
       </div>
     </div>
-    <span class="text-xs font-bold text-indigo-700 bg-white border border-indigo-200 px-2.5 py-1 rounded-full">Admin Control Broadcast</span>
   </div>
   <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
     <form id="admin-direct-notif-form" class="lg:col-span-6 flex flex-col gap-3" onsubmit="event.preventDefault(); handleAdminSendAuthorityNotif();">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-target-dept">Target Official / Agency</label>
+          <label class="text-xs font-bold text-slate-700 block mb-1" for="notif-target-dept">Road Office / Authority</label>
             <select id="notif-target-dept" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
-            <option value="All Authorities (Police & Government)">All Authorities (Police + Government)</option>
+            <option value="All Authorities (Police & Government)">All Offices (Police + Municipal)</option>
             <option value="Coimbatore Traffic Police">Coimbatore Traffic Police</option>
             <option value="Greater Chennai Traffic Police">Greater Chennai Traffic Police</option>
             <option value="Erode Traffic Police & Roads Division">Erode Traffic Police &amp; Roads Division</option>
@@ -395,45 +411,45 @@ CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL T
           </select>
         </div>
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-priority">Alert Priority</label>
+          <label class="text-xs font-bold text-slate-700 block mb-1" for="notif-priority">Urgency</label>
           <select id="notif-priority" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400">
-            <option value="urgent">Urgent Action Required</option>
-            <option value="high" selected>High Priority Dispatch</option>
-            <option value="normal">Standard Notice</option>
+            <option value="urgent">Urgent</option>
+            <option value="high" selected>High</option>
+            <option value="normal">Normal</option>
           </select>
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-report-ref">Report Ref (Optional)</label>
-          <input id="notif-report-ref" type="text" placeholder="e.g. RP-001" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"/>
+          <label class="text-xs font-bold text-slate-700 block mb-1" for="notif-report-ref">Report ID (Optional)</label>
+          <input id="notif-report-ref" type="text" placeholder="e.g. REP-101" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"/>
         </div>
         <div class="sm:col-span-2">
-          <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-title">Notification Subject</label>
-          <input id="notif-title" type="text" required placeholder="e.g. Deploy Police Barricade & Road Inspection" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"/>
+          <label class="text-xs font-bold text-slate-700 block mb-1" for="notif-title">Short Title</label>
+          <input id="notif-title" type="text" required placeholder="e.g. Urgent Road Repair Needed" class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"/>
         </div>
       </div>
       <div>
-        <label class="text-xs font-bold text-slate-600 block mb-1" for="notif-message">Admin Directive / Message to Authority</label>
-        <textarea id="notif-message" rows="2" required placeholder="Instructions for Police / Government officials (location details, urgency, action needed)..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+        <label class="text-xs font-bold text-slate-700 block mb-1" for="notif-message">Message</label>
+        <textarea id="notif-message" rows="2" required placeholder="Write clear instructions for the road office (location, issue, action needed)..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span id="admin-notif-sent-feedback" class="hidden text-xs font-semibold text-emerald-700 flex items-center gap-1">
-          <span class="material-symbols-outlined text-[15px]">check_circle</span>Notification delivered to Authority Portal!
+          <span class="material-symbols-outlined text-[15px]">check_circle</span>Message sent to Authority!
         </span>
         <button type="submit" class="ml-auto flex items-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow transition-colors cursor-pointer">
-          <span class="material-symbols-outlined text-[17px]">notifications_active</span>
-          <span>Send Notification to Authority</span>
+          <span class="material-symbols-outlined text-[17px]">send</span>
+          <span>Send Message</span>
         </button>
       </div>
     </form>
     <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col gap-2.5">
       <div class="flex items-center justify-between">
-        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Sent Notifications Log</h3>
-        <span class="text-[10px] font-semibold text-slate-500">Live Sync with Authority Portal</span>
+        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Sent Messages</h3>
+        <span class="text-[10px] font-semibold text-slate-500">Latest Updates</span>
       </div>
       <div id="admin-sent-notifications-log" class="flex flex-col gap-2 max-h-60 overflow-y-auto">
-        <div class="text-xs text-slate-400 py-4 text-center">Loading sent notifications...</div>
+        <div class="text-xs text-slate-400 py-4 text-center">No messages sent yet.</div>
       </div>
     </div>
   </div>
@@ -680,6 +696,17 @@ async function renderAdminModerationQueue(manualRefresh) {
   }
 
   const searchTerm = (document.getElementById('admin-queue-search')?.value || '').trim().toLowerCase();
+  const fakeCountsByUser = {};
+  queue.forEach(item => {
+    if ((item.review?.adminStatus || item.status) !== 'rejected') return;
+    const em = String(item.profiles?.email || item.submitted_email || '').trim().toLowerCase();
+    const ph = String(item.profiles?.phone || item.submitted_phone || '').replace(/\D/g, '').slice(-10);
+    const uid = String(item.submitted_user_id || item.user_id || '').trim();
+    if (em) fakeCountsByUser['em:' + em] = (fakeCountsByUser['em:' + em] || 0) + 1;
+    if (ph.length >= 7) fakeCountsByUser['ph:' + ph] = (fakeCountsByUser['ph:' + ph] || 0) + 1;
+    if (uid) fakeCountsByUser['id:' + uid] = (fakeCountsByUser['id:' + uid] || 0) + 1;
+  });
+
   const filtered = queue.filter(r => {
     const st = r.review?.adminStatus || 'pending';
     const isRes = Boolean(r.review?.problemSolved);
@@ -711,6 +738,16 @@ async function renderAdminModerationQueue(manualRefresh) {
     const reporterPhone = r.profiles?.phone || r.submitted_phone || 'Not provided';
     const reporterWard = r.profiles?.ward || r.submitted_ward || r.city_name || '—';
     const reporterId = r.submitted_user_id || r.user_id || repRef;
+    const normEmail = reporterEmail && reporterEmail !== 'Not provided' ? String(reporterEmail).trim().toLowerCase() : '';
+    const normPhone = reporterPhone && reporterPhone !== 'Not provided' ? String(reporterPhone).replace(/\D/g, '').slice(-10) : '';
+    const fakeCount = Math.max(
+      normEmail ? (fakeCountsByUser['em:' + normEmail] || 0) : 0,
+      normPhone.length >= 7 ? (fakeCountsByUser['ph:' + normPhone] || 0) : 0,
+      reporterId ? (fakeCountsByUser['id:' + reporterId] || 0) : 0
+    );
+    const blockedMatch = (window.civicDb && typeof window.civicDb.isAccountBlockedLocal === 'function')
+      ? window.civicDb.isAccountBlockedLocal({ email: normEmail, phone: normPhone, userId: reporterId })
+      : null;
 
     const routedAuth = r.routed_authority || rev.assignedAuthority || 'Coimbatore Traffic Police';
     const routedCity = r.city_name || rev.routedCity || 'Verified City';
@@ -775,9 +812,18 @@ async function renderAdminModerationQueue(manualRefresh) {
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <!-- Col 1: Reporter Details -->
             <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-3 flex flex-col gap-1.5 text-xs">
-              <span class="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">person</span>1. Reporter (User)
-              </span>
+              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <span class="text-[10px] font-extrabold text-blue-700 uppercase tracking-wider flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[14px]">person</span>1. Reporter (User)
+                </span>
+                ${blockedMatch
+                  ? `<span class="text-[10px] font-bold bg-rose-600 text-white px-2 py-0.5 rounded-full">Login Blocked</span>`
+                  : (fakeCount >= 2
+                    ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 px-2 py-0.5 rounded-full">${fakeCount} Fake Reports</span>`
+                    : (fakeCount === 1
+                      ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">1 Fake Report</span>`
+                      : ''))}
+              </div>
               <p class="text-slate-900 font-bold">${esc(reporterName)}</p>
               <p class="text-slate-700 text-[11px] break-all">Email: <strong>${esc(reporterEmail)}</strong></p>
               <p class="text-slate-600 text-[11px]">Phone: <strong>${esc(reporterPhone)}</strong> &bull; Area: <strong>${esc(reporterWard)}</strong></p>
@@ -864,8 +910,10 @@ async function renderAdminModerationQueue(manualRefresh) {
               <button type="button" onclick="handleAdminQueueDecision('${esc(repId)}', '${esc(repRef)}', 'rejected', ${idx})" class="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">cancel</span>Reject (Fake Report)
               </button>
-              <button type="button" onclick="warnUser('${esc(reporterName)} (${esc(reporterId)})')" class="ml-auto text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">Warn User</button>
-              <button type="button" onclick="blockUser('${esc(reporterName)} (${esc(reporterId)})')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 hover:bg-rose-50 hover:text-rose-700 cursor-pointer">Block User</button>
+              <button type="button" onclick="warnUser('${esc(reporterName)}')" class="ml-auto text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">Warn User</button>
+              ${blockedMatch
+                ? `<button type="button" onclick="unblockUserKey('${esc(blockedMatch.key)}')" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-700 cursor-pointer">Unblock Login</button>`
+                : `<button type="button" data-user-id="${esc(reporterId)}" data-email="${esc(normEmail)}" data-phone="${esc(normPhone)}" data-name="${esc(reporterName)}" data-fake-count="${fakeCount}" data-report-id="${esc(repId)}" onclick="blockUserFromCard(this)" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-600 hover:text-white cursor-pointer transition-colors">Block User &amp; Mail</button>`}
             </div>
           </div>
         </div>
@@ -1232,9 +1280,16 @@ function renderAdminSentNotifications() {
   const listEl = document.getElementById('admin-sent-notifications-log');
   if (!listEl || !window.civicDb || typeof window.civicDb.getAuthorityNotifications !== 'function') return;
   const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const items = window.civicDb.getAuthorityNotifications();
-  if (!items || items.length === 0) {
-    listEl.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">No alerts sent to authorities yet.</div>';
+  const rawItems = window.civicDb.getAuthorityNotifications() || [];
+  const seenKey = new Set();
+  const items = rawItems.filter(n => {
+    const k = `${n.targetDepartment || ''}|${n.reportRef || ''}|${n.title || ''}`;
+    if (seenKey.has(k)) return false;
+    seenKey.add(k);
+    return true;
+  });
+  if (items.length === 0) {
+    listEl.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">No messages sent yet.</div>';
     return;
   }
   listEl.innerHTML = items.map(n => {
@@ -1242,8 +1297,8 @@ function renderAdminSentNotifications() {
       ? '<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">Urgent</span>'
       : '<span class="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">' + esc(n.priority || 'high').toUpperCase() + '</span>';
     const ackBadge = n.readByAuthority
-      ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Acknowledged by Authority</span>'
-      : '<span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Awaiting Authority Ack</span>';
+      ? '<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Seen &#10003;</span>'
+      : '<span class="text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">Sent</span>';
     return `
       <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col gap-1">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -1259,6 +1314,19 @@ function renderAdminSentNotifications() {
       </div>
     `;
   }).join('');
+}
+
+function toggleAdminImportPanel() {
+  const panel = document.getElementById('admin-import-panel');
+  const btn = document.getElementById('toggle-admin-import-btn');
+  if (!panel) return;
+  panel.classList.toggle('hidden');
+  if (btn) {
+    const isHidden = panel.classList.contains('hidden');
+    btn.innerHTML = isHidden
+      ? '<span class="material-symbols-outlined text-[14px]">link</span><span>Import Sync Link / Setup</span>'
+      : '<span class="material-symbols-outlined text-[14px]">close</span><span>Hide Import Box</span>';
+  }
 }
 
 function toggleAdminCloudSqlBox() {
@@ -1282,7 +1350,7 @@ async function handleManualAdminImport(rawTokenOverride) {
   const raw = rawTokenOverride !== undefined ? rawTokenOverride : (input ? input.value.trim() : '');
   if (!raw) {
     if (fb) {
-      fb.textContent = 'Please paste a friend Sync Link (admin.html?import_report=...) or CIVIC-SYNC code.';
+      fb.textContent = 'Please paste a friend Sync Link (admin.html?import_report=...) or sync code.';
       fb.className = 'text-xs font-semibold rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200';
     }
     return { success: false };
@@ -1329,11 +1397,16 @@ window.addEventListener('load', async () => {
       window.__civicAdminImportHandled = true;
       await handleManualAdminImport(importPacket);
       renderAdminSentNotifications();
+      renderBlockedUsersList();
       return;
     }
   } catch (err) {
     window.__adminImportErr = err?.message || String(err);
   }
+  if (window.civicDb && typeof window.civicDb.syncBlockedUsersFromCloud === 'function') {
+    await window.civicDb.syncBlockedUsersFromCloud();
+  }
+  renderBlockedUsersList();
   renderAdminModerationQueue();
   renderAdminSentNotifications();
   if (typeof supabase !== 'undefined' && typeof supabase.channel === 'function') {
@@ -1348,27 +1421,114 @@ window.addEventListener('load', async () => {
     } catch {}
   }
 });
-window.addEventListener('focus', () => { renderAdminModerationQueue(); });
+window.addEventListener('focus', () => { renderAdminModerationQueue(); renderBlockedUsersList(); });
 setInterval(() => { renderAdminModerationQueue(); }, 15000);
 
-function warnUser(userId) {
-  showModerationToast('Warning sent to Citizen #' + userId + '. They will be notified.', 'amber');
-}
-function blockUser(userId, cardId) {
-  if (!confirm('Block Citizen #' + userId + '? They will not be able to submit reports.')) return;
-  const list = document.getElementById('blocked-users-list');
-  if (list) {
-    const row = document.createElement('div');
-    row.className = 'flex items-center justify-between bg-white rounded-xl px-3 py-2 border border-red-200';
-    row.innerHTML = '<div class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-red-100 flex items-center justify-center"><span class="material-symbols-outlined text-red-600 text-[15px]">block</span></span><div><p class="text-xs font-bold text-slate-800">Citizen #' + userId + '</p><p class="text-[10px] text-slate-400">Blocked just now</p></div></div><button onclick="unblockUser(this)" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded-lg hover:bg-blue-100">Unblock</button>';
-    list.appendChild(row);
+function renderBlockedUsersList() {
+  const listEl = document.getElementById('blocked-users-list');
+  const pill = document.getElementById('blocked-users-count-pill');
+  if (!listEl || !window.civicDb || typeof window.civicDb.readBlockedUsersList !== 'function') return;
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const blocked = window.civicDb.readBlockedUsersList().filter(r => r && r.active !== false);
+  if (pill) pill.textContent = `${blocked.length} Blocked`;
+  if (blocked.length === 0) {
+    listEl.innerHTML = '<div class="bg-white rounded-xl px-4 py-3 border border-dashed border-slate-200 text-xs text-slate-400 text-center">No blocked users yet.</div>';
+    return;
   }
-  showModerationToast('Citizen #' + userId + ' has been blocked. They cannot submit new reports.', 'red');
+  listEl.innerHTML = blocked.map(u => {
+    const idText = u.email || (u.phone ? `Phone: ${u.phone}` : (u.userId || u.key));
+    const dateTxt = u.blockedAt ? new Date(u.blockedAt).toLocaleString() : 'Blocked';
+    return `
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-rose-200 shadow-2xs" data-blocked-key="${esc(u.key)}">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[16px]">block</span>
+          </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <p class="text-xs font-bold text-slate-900 truncate">${esc(u.name || 'Citizen User')}</p>
+              ${u.email ? `<span class="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full break-all">${esc(u.email)}</span>` : `<span class="text-[11px] font-mono text-slate-600">${esc(idText)}</span>`}
+              ${u.fakeCount ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">${u.fakeCount} Fake Report(s)</span>` : ''}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${esc(u.reason || 'Login access disabled')} &bull; ${esc(dateTxt)}</p>
+          </div>
+        </div>
+        <button type="button" onclick="unblockUserKey('${esc(u.key)}')" class="shrink-0 text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 cursor-pointer">Restore Access (Unblock)</button>
+      </div>
+    `;
+  }).join('');
 }
-function unblockUser(btn) {
-  const row = btn.closest('div.flex.items-center.justify-between');
-  if (row) { row.style.opacity='0'; row.style.transition='opacity 0.3s'; setTimeout(()=>row.remove(),300); }
-  showModerationToast('User has been unblocked successfully.', 'blue');
+
+async function handleManualBlockEmail() {
+  const emailInp = document.getElementById('manual-block-email');
+  const reasonInp = document.getElementById('manual-block-reason');
+  const identifier = emailInp ? emailInp.value.trim() : '';
+  const reason = (reasonInp ? reasonInp.value.trim() : '') || 'Blocked by Admin for submitting fake reports';
+  if (!identifier) {
+    showModerationToast('Please enter a user email ID or phone number to block.', 'amber');
+    return;
+  }
+  await blockUserAccountWithUI({
+    identifier,
+    email: identifier.includes('@') ? identifier : '',
+    phone: !identifier.includes('@') ? identifier : '',
+    name: identifier.includes('@') ? identifier.split('@')[0] : 'Citizen User',
+    reason
+  });
+  if (emailInp) emailInp.value = '';
+  if (reasonInp) reasonInp.value = '';
+}
+
+async function blockUserFromCard(btnEl) {
+  if (!btnEl) return;
+  const userId = btnEl.dataset.userId || '';
+  const email = btnEl.dataset.email || '';
+  const phone = btnEl.dataset.phone || '';
+  const name = btnEl.dataset.name || 'Citizen Reporter';
+  const fakeCount = Number(btnEl.dataset.fakeCount || '0') || 0;
+  const reportId = btnEl.dataset.reportId || '';
+  const targetLabel = email || phone || name;
+  const reason = fakeCount > 0
+    ? `Submitted ${fakeCount} fake report(s) — login disabled by Admin`
+    : 'Blocked by Admin for fake/spam reporting';
+  await blockUserAccountWithUI({ userId, email, phone, name, fakeCount, reportId, reason, targetLabel });
+}
+
+async function blockUserAccountWithUI(opts) {
+  if (!window.civicDb || typeof window.civicDb.blockUserAccount !== 'function') return;
+  const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const res = await window.civicDb.blockUserAccount({
+    ...opts,
+    blockedBy: profile?.email || profile?.full_name || 'Admin'
+  });
+  if (!res || !res.success) {
+    showModerationToast(res?.message || 'Could not block account.', 'red');
+    return;
+  }
+  renderBlockedUsersList();
+  await renderAdminModerationQueue();
+  showModerationToast(`${opts.email || opts.phone || opts.name} blocked! Their login access is cut immediately.`, 'red');
+}
+
+async function unblockUserKey(key) {
+  if (!window.civicDb || typeof window.civicDb.unblockUserAccount !== 'function') return;
+  await window.civicDb.unblockUserAccount(key);
+  renderBlockedUsersList();
+  await renderAdminModerationQueue();
+  showModerationToast('User access restored (unblocked).', 'blue');
+}
+
+function warnUser(userName) {
+  showModerationToast('Warning logged for ' + userName + '.', 'amber');
+}
+async function blockUser(userIdOrEmail) {
+  await blockUserAccountWithUI({ identifier: String(userIdOrEmail || ''), name: String(userIdOrEmail || '') });
+}
+async function unblockUser(btnOrKey) {
+  if (typeof btnOrKey === 'string') return unblockUserKey(btnOrKey);
+  const row = btnOrKey?.closest ? btnOrKey.closest('[data-blocked-key]') : null;
+  const key = row ? row.getAttribute('data-blocked-key') : '';
+  if (key) await unblockUserKey(key);
 }
 function showModerationToast(msg, color) {
   const colors = { green:'bg-green-600', red:'bg-red-600', amber:'bg-amber-500', blue:'bg-blue-600' };

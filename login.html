@@ -120,6 +120,14 @@
           <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Enter your phone number or sign in with Google to continue.</p>
         </div>
 
+        <div id="blocked-login-alert" class="hidden mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-xs text-rose-900 flex items-start gap-2.5 shadow-xs">
+          <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          <div class="flex-1">
+            <strong class="block text-rose-800">Account Blocked by Admin</strong>
+            <span id="blocked-login-alert-msg" class="text-[11px] text-rose-800 leading-relaxed block mt-0.5">Your login access has been disabled due to repeated fake reports.</span>
+          </div>
+        </div>
+
         <form id="login-form" class="space-y-4" onsubmit="event.preventDefault(); handleSendOTP();">
           <div>
             <label for="identifier-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
@@ -429,6 +437,16 @@
         return;
       }
 
+      const normPhoneCheck = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
+      if (typeof civicCheckAccountBlocked === 'function') {
+        const blk = await civicCheckAccountBlocked({ phone: normPhoneCheck, identifier: val });
+        if (blk && blk.blocked) {
+          showBlockedLoginAlert(normPhoneCheck, blk.reason);
+          showToast('Access denied: this account is blocked by Admin.');
+          return;
+        }
+      }
+
       identifierError.classList.add('hidden');
       userIdentifier = val;
       activeNormalizedPhone = typeof normalizePhoneE164 === 'function' ? normalizePhoneE164(val) : val;
@@ -734,11 +752,28 @@ async function handleAdminLogin() {
 }
 
 async function handleContinue() {
+  const inputEl = document.getElementById('identifier-input');
+  const rawIdentifier = (inputEl && inputEl.value.trim()) || userIdentifier || '';
+  const identifier = activeNormalizedPhone || rawIdentifier;
+
+  if (typeof civicCheckAccountBlocked === 'function') {
+    const chk = await civicCheckAccountBlocked({
+      email: rawIdentifier.includes('@') ? rawIdentifier : '',
+      phone: !rawIdentifier.includes('@') ? identifier : '',
+      identifier
+    });
+    if (chk && chk.blocked) {
+      step2El.classList.add('hidden');
+      step3El.classList.add('hidden');
+      step1El.classList.remove('hidden');
+      showBlockedLoginAlert(identifier, chk.reason);
+      showToast('Access denied: account blocked by Admin.');
+      return;
+    }
+  }
+
   showToast('Redirecting to portal...');
   try { localStorage.removeItem('civic_staff_session_active'); } catch {}
-  const input = document.getElementById('identifier-input');
-  const rawIdentifier = (input && input.value.trim()) || userIdentifier || '';
-  const identifier = activeNormalizedPhone || rawIdentifier;
 
   const session = typeof getSession === 'function' ? await getSession() : null;
   let profile = null;
@@ -829,9 +864,28 @@ async function handleGoogleSignIn() {
   showToast('Supabase Auth not loaded.');
 }
 
-    // Pre-populate input on load and check for any OAuth callback error
+    function showBlockedLoginAlert(who, reason) {
+      const box = document.getElementById('blocked-login-alert');
+      const msg = document.getElementById('blocked-login-alert-msg');
+      if (msg) {
+        msg.textContent = `${who ? who + ' — ' : ''}${reason || 'Login access cut by Admin due to repeated fake reports.'}`;
+      }
+      if (box) box.classList.remove('hidden');
+    }
+
+    // Pre-populate input on load and check for any OAuth / Blocked notice
     window.addEventListener('DOMContentLoaded', () => {
       identifierInput.value = '';
+      try {
+        const p = new URLSearchParams(window.location.search);
+        const noticeRaw = sessionStorage.getItem('civic_blocked_login_notice');
+        if (p.get('blocked') === '1' || noticeRaw) {
+          let notice = null;
+          try { notice = JSON.parse(noticeRaw || 'null'); } catch {}
+          sessionStorage.removeItem('civic_blocked_login_notice');
+          showBlockedLoginAlert(notice?.identifier || '', notice?.reason || 'Your account or email ID has been blocked by Admin due to fake reports.');
+        }
+      } catch {}
       if (typeof getOAuthUrlError === 'function') {
         const oauthErr = getOAuthUrlError();
         if (oauthErr) {

@@ -4,11 +4,46 @@
 // Requires: supabase-config.js loaded first
 // ══════════════════════════════════════════════════════════
 
+async function civicCheckAccountBlocked(identity = {}) {
+  const email = String(identity.email || '').trim().toLowerCase();
+  const phone = String(identity.phone || '').trim();
+  const userId = String(identity.id || identity.userId || '').trim();
+  if (email === 'gowthambit18@gmail.com') return { blocked: false };
+
+  if (window.civicDb && typeof window.civicDb.checkIfUserBlocked === 'function') {
+    try {
+      return await window.civicDb.checkIfUserBlocked({ email, phone, userId });
+    } catch {}
+  }
+
+  try {
+    const raw = JSON.parse(localStorage.getItem('civic_blocked_users') || '[]');
+    if (Array.isArray(raw)) {
+      const phoneDigits = phone.replace(/\D/g, '').slice(-10);
+      for (const r of raw) {
+        if (!r || r.active === false) continue;
+        if (email && String(r.email || '').trim().toLowerCase() === email) {
+          return { blocked: true, record: r, reason: r.reason || 'Blocked by Admin for fake reports.' };
+        }
+        const rDigits = String(r.phone || '').replace(/\D/g, '').slice(-10);
+        if (phoneDigits.length >= 7 && rDigits && rDigits === phoneDigits) {
+          return { blocked: true, record: r, reason: r.reason || 'Blocked by Admin for fake reports.' };
+        }
+      }
+    }
+  } catch {}
+  return { blocked: false };
+}
+
 /**
  * Sign up a new citizen user
  */
 async function civicSignUp(email, password, fullName, phone) {
   try {
+    const blk = await civicCheckAccountBlocked({ email, phone });
+    if (blk && blk.blocked) {
+      return { success: false, blocked: true, message: `Access denied: ${email} is blocked by Admin (${blk.reason}).` };
+    }
     const { data, error } = await supabase.auth.signUp({
       email: email,
       password: password,
@@ -47,6 +82,10 @@ async function civicSignUp(email, password, fullName, phone) {
  */
 async function civicSendEmailOtp(email) {
   try {
+    const blk = await civicCheckAccountBlocked({ email });
+    if (blk && blk.blocked) {
+      return { success: false, blocked: true, message: `Access denied: ${email} has been blocked by Admin (${blk.reason}).` };
+    }
     const { data, error } = await supabase.auth.signInWithOtp({
       email: email,
       options: {
@@ -101,6 +140,15 @@ function normalizePhoneE164(raw) {
 async function civicSendPhoneOtp(phone) {
   const normalizedPhone = normalizePhoneE164(phone);
   try {
+    const blk = await civicCheckAccountBlocked({ phone: normalizedPhone });
+    if (blk && blk.blocked) {
+      return {
+        success: false,
+        blocked: true,
+        phone: normalizedPhone,
+        message: `Access denied: This account has been blocked by Admin (${blk.reason}).`
+      };
+    }
     const settingsRes = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
       headers: { apikey: SUPABASE_ANON_KEY }
     });
@@ -918,6 +966,31 @@ async function enforceCivicPageAccess() {
     staffId: profile.id
   });
   profile.role = role;
+
+  // Enforce Admin user/email block — cut access & sign out immediately
+  if (role !== 'admin') {
+    const blk = await civicCheckAccountBlocked({
+      email: profile.email,
+      phone: profile.phone,
+      id: profile.id
+    });
+    if (blk && blk.blocked) {
+      try { await supabase.auth.signOut(); } catch {}
+      try {
+        localStorage.removeItem('civic_staff_session_active');
+        localStorage.removeItem('civic_current_profile');
+        localStorage.removeItem('civic_user_profile');
+        localStorage.removeItem('civic_user_email');
+        localStorage.removeItem('civicUser');
+        sessionStorage.setItem('civic_blocked_login_notice', JSON.stringify({
+          identifier: profile.email || profile.phone || profile.full_name || 'Your account',
+          reason: blk.reason || 'Too many fake reports submitted.'
+        }));
+      } catch {}
+      window.location.replace('login.html?blocked=1');
+      return;
+    }
+  }
 
   // If Admin just returned to home.html right from Google OAuth, route straight to admin.html
   try {
