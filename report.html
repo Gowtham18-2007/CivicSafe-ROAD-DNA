@@ -13,9 +13,9 @@
 
 
 <style>
-  /* Improve ONLY the brightness of the map view */
+  /* Crisp realistic contrast for map & satellite tiles */
   #leaflet-map .leaflet-tile-pane {
-    filter: brightness(1.18) contrast(1.05) !important;
+    filter: contrast(1.04) saturate(1.06);
   }
 </style>
 
@@ -556,7 +556,7 @@
   </button>
 </div>
 <!-- Live Area Verification Options Dropdown -->
-<div id="area-search-results" class="hidden mt-1.5 bg-white border border-blue-200 rounded-xl shadow-lg max-h-64 overflow-y-auto divide-y divide-slate-100 z-[1200] relative"></div>
+<div id="area-search-results" class="hidden mt-1.5 bg-white border border-blue-200 rounded-xl shadow-lg max-h-80 overflow-y-auto divide-y divide-slate-100 z-[1200] relative"></div>
 </div>
 <button class="px-4 py-2.5 rounded-lg bg-surface-container text-primary hover:bg-surface-container-high transition-colors font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm shrink-0 active:scale-95 cursor-pointer h-[44px]" onclick="simulateGPSLookup()" type="button">
 <span class="material-symbols-outlined text-[18px]">my_location</span>
@@ -571,7 +571,7 @@
     </label>
     <span id="detected-authority-pill" class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Authority: Verify area or city first</span>
   </div>
-  <input id="city-place-input" type="text" list="city-place-suggestions" placeholder="Auto-fills when you pick an area, or type city/place (e.g., Coimbatore, Chennai, Erode, Madurai)..." oninput="updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onchange="updateCityAuthorityMatch(); if(this.value.trim()) searchAreaOptions(this.value.trim(), false); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" class="w-full px-3.5 py-2.5 rounded-lg border border-blue-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
+  <input id="city-place-input" type="text" list="city-place-suggestions" placeholder="Auto-fills when you pick an area, or type city/place (e.g., Erode, Coimbatore, Chennai, Madurai)..." oninput="updateCityAuthorityMatch(); if(typeof updateReportStepChecklist==='function') updateReportStepChecklist();" onchange="handleCityPlaceFocus(this.value);" class="w-full px-3.5 py-2.5 rounded-lg border border-blue-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"/>
   <datalist id="city-place-suggestions">
     <option value="Coimbatore">
     <option value="Sathyamangalam">
@@ -1386,13 +1386,15 @@
     if (typeof syncReportSummary === 'function') syncReportSummary();
   }
 
-  // --- Real Google Maps Tiles & Interface for Sathyamangalam ---
+  // --- Real Google Maps / OSM Street & High-Res Satellite Map ---
   const SATHY_LAT = 11.5034;
   const SATHY_LNG = 77.2441;
   let sathyMap = null;
   let sathyMarker = null;
   let googleRoadmapLayer = null;
+  let osmFallbackLayer = null;
   let googleSatelliteLayer = null;
+  let esriSatelliteGroup = null;
   let currentLayer = 'street';
 
   function initSathyamangalamMap() {
@@ -1409,28 +1411,45 @@
         center: [SATHY_LAT, SATHY_LNG],
         zoom: 15,
         zoomControl: false,
-        attributionControl: false // Clean Google Maps interface
+        attributionControl: false
       });
 
-      // 1. Google Maps Roadmap Tile Layer (Authentic Google Maps Streets)
-      googleRoadmapLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+      // 1. Real Street Map Layers (Google Maps Streets + OpenStreetMap Fallback)
+      googleRoadmapLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}', {
         maxZoom: 20,
         subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
         attribution: '&copy; Google Maps'
       });
+      osmFallbackLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        subdomains: ['a', 'b', 'c'],
+        attribution: '&copy; OpenStreetMap contributors'
+      });
 
-      // 2. High-Resolution Satellite & Aerial Imagery Layer (Google Hybrid lyrs=y + Esri HD Fallback)
-      // Google Hybrid uses 'lyrs=y' (satellite + roads + place labels)
-      googleSatelliteLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+      // 2. High-Resolution Hybrid Satellite Layers (Google Hybrid + Esri World Imagery with Road/Place Labels)
+      googleSatelliteLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=y&hl=en&x={x}&y={y}&z={z}', {
         maxZoom: 20,
         subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
         attribution: '&copy; Google Satellite Imagery'
       });
 
-      // Backup Esri Satellite Layer in case Google satellite blocks network requests
-      const esriSatelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      const esriImagery = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+        attribution: 'Tiles &copy; Esri'
+      });
+      const esriRoads = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19
+      });
+      const esriPlaces = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19
+      });
+      esriSatelliteGroup = L.layerGroup([esriImagery, esriRoads, esriPlaces]);
+
+      googleRoadmapLayer.on('tileerror', function() {
+        if (currentLayer === 'street' && sathyMap.hasLayer(googleRoadmapLayer) && !sathyMap.hasLayer(osmFallbackLayer)) {
+          sathyMap.removeLayer(googleRoadmapLayer);
+          sathyMap.addLayer(osmFallbackLayer);
+        }
       });
 
       // Add default roadmap layer
@@ -1439,12 +1458,10 @@
       // Google Maps Authentic Red Pin Icon
       const getMarkerHtml = (title) => `
         <div style="display:flex; flex-direction:column; align-items:center; transform:translate(-50%, -100%); cursor:grab;">
-          <!-- Hazard Pill Tag -->
           <div style="background:#1e293b; color:#ffffff; padding:3px 9px; border-radius:9999px; font-size:11px; font-weight:700; display:flex; align-items:center; gap:4px; box-shadow:0 3px 10px rgba(0,0,0,0.3); white-space:nowrap; margin-bottom:2px; border:1px solid rgba(255,255,255,0.2);" id="leaflet-hazard-badge">
             <span class="material-symbols-outlined" style="font-size:13px; color:#f59e0b;">warning</span>
             <span id="pin-hazard-title-leaflet">${title}</span>
           </div>
-          <!-- Google Maps Red Pin Teardrop -->
           <svg width="34" height="46" viewBox="0 0 34 46" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35));">
             <path d="M17 0C7.611 0 0 7.611 0 17C0 29.75 17 46 17 46C17 46 34 29.75 34 17C34 7.611 26.389 0 17 0Z" fill="#EA4335"/>
             <circle cx="17" cy="17" r="6.5" fill="#FFFFFF"/>
@@ -1493,8 +1510,10 @@
           e.stopPropagation();
           if (currentLayer !== 'street') {
             if (sathyMap.hasLayer(googleSatelliteLayer)) sathyMap.removeLayer(googleSatelliteLayer);
-            if (sathyMap.hasLayer(esriSatelliteLayer)) sathyMap.removeLayer(esriSatelliteLayer);
-            sathyMap.addLayer(googleRoadmapLayer);
+            if (esriSatelliteGroup && sathyMap.hasLayer(esriSatelliteGroup)) sathyMap.removeLayer(esriSatelliteGroup);
+            if (!sathyMap.hasLayer(googleRoadmapLayer) && !sathyMap.hasLayer(osmFallbackLayer)) {
+              sathyMap.addLayer(googleRoadmapLayer);
+            }
             currentLayer = 'street';
             btnStreet.className = 'px-3 py-1 rounded-md bg-blue-600 text-white shadow-xs transition-all flex items-center gap-1 active:scale-95';
             btnSatellite.className = 'px-3 py-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-all flex items-center gap-1 active:scale-95';
@@ -1505,14 +1524,17 @@
           e.preventDefault();
           e.stopPropagation();
           if (currentLayer !== 'satellite') {
-            sathyMap.removeLayer(googleRoadmapLayer);
+            if (sathyMap.hasLayer(googleRoadmapLayer)) sathyMap.removeLayer(googleRoadmapLayer);
+            if (sathyMap.hasLayer(osmFallbackLayer)) sathyMap.removeLayer(osmFallbackLayer);
             sathyMap.addLayer(googleSatelliteLayer);
 
-            // Resilient fallback to Esri HD satellite if Google satellite tiles are blocked
+            // Resilient fallback to Esri HD Satellite + Roads & Place Labels if Google tiles fail
             googleSatelliteLayer.once('tileerror', function() {
-              if (sathyMap.hasLayer(googleSatelliteLayer)) {
+              if (currentLayer === 'satellite' && sathyMap.hasLayer(googleSatelliteLayer)) {
                 sathyMap.removeLayer(googleSatelliteLayer);
-                sathyMap.addLayer(esriSatelliteLayer);
+                if (esriSatelliteGroup && !sathyMap.hasLayer(esriSatelliteGroup)) {
+                  sathyMap.addLayer(esriSatelliteGroup);
+                }
               }
             });
 
@@ -1541,7 +1563,7 @@
         };
       }
 
-      // Toggle Map Size (Expand 480px / Contract 350px)
+      // Toggle Map Size (Expand 500px / Contract 350px)
       const toggleSizeBtn = document.getElementById('map-toggle-size');
       const mapContainer = document.getElementById('map-container');
       const sizeIcon = document.getElementById('map-size-icon');
@@ -1568,7 +1590,7 @@
       }
 
     } catch (err) {
-      console.error('Error initializing Google Maps Leaflet map:', err);
+      console.error('Error initializing interactive street & satellite map:', err);
     }
   }
 
@@ -1577,29 +1599,80 @@
   let areaSearchTimer = null;
 
   const KNOWN_LOCATIONS = [
-    { key: 'gandhipuram coimbatore', lat: 11.0183, lng: 76.9688, city: 'Coimbatore', title: 'Gandhipuram, Coimbatore, Tamil Nadu', sector: 'Coimbatore Central Corridor' },
-    { key: 'rs puram coimbatore', lat: 11.0086, lng: 76.9502, city: 'Coimbatore', title: 'R.S. Puram, Coimbatore, Tamil Nadu', sector: 'Coimbatore West Corridor' },
-    { key: 'peelamedu coimbatore', lat: 11.0283, lng: 77.0028, city: 'Coimbatore', title: 'Peelamedu (Avinashi Road), Coimbatore, Tamil Nadu', sector: 'Avinashi Highway Sector' },
-    { key: 'singanallur coimbatore', lat: 10.9990, lng: 77.0282, city: 'Coimbatore', title: 'Singanallur, Coimbatore, Tamil Nadu', sector: 'Trichy Road Sector' },
-    { key: 'ukkadam coimbatore', lat: 10.9901, lng: 76.9616, city: 'Coimbatore', title: 'Ukkadam, Coimbatore, Tamil Nadu', sector: 'Pollachi-Coimbatore Junction' },
-    { key: 'saravanampatti coimbatore', lat: 11.0772, lng: 77.0031, city: 'Coimbatore', title: 'Saravanampatti, Coimbatore, Tamil Nadu', sector: 'Sathy Road IT Corridor' },
-    { key: 'coimbatore kovai', lat: 11.0168, lng: 76.9558, city: 'Coimbatore', title: 'Coimbatore City Center, Tamil Nadu', sector: 'NH-544 Coimbatore Metropolitan Hub' },
-    { key: 'sathyamangalam sathy', lat: 11.5034, lng: 77.2441, city: 'Sathyamangalam', title: 'Bhavani Sagar Main Road, Sathyamangalam, Erode District', sector: 'NH-948 Sathyamangalam Corridor' },
-    { key: 'bhavanisagar bhavani sagar', lat: 11.4728, lng: 77.1147, city: 'Sathyamangalam', title: 'Bhavanisagar Dam Road, Sathyamangalam, Erode District', sector: 'SH-82 Bhavanisagar Sector' },
-    { key: 'bannari amman temple bit', lat: 11.4965, lng: 77.2764, city: 'Sathyamangalam', title: 'Bannari Amman Institute / NH-948, Sathyamangalam', sector: 'Sathy-Athani Highway Sector' },
-    { key: 'gobichettipalayam gobi', lat: 11.4552, lng: 77.4426, city: 'Erode', title: 'Gobichettipalayam, Erode District, Tamil Nadu', sector: 'Gobi-Sathy Road Sector' },
-    { key: 'erode', lat: 11.3410, lng: 77.7172, city: 'Erode', title: 'Erode City Center, Tamil Nadu', sector: 'Erode Metropolitan Sector' },
-    { key: 'tiruppur tirupur avinashi', lat: 11.1085, lng: 77.3411, city: 'Tiruppur', title: 'Tiruppur City Center, Tamil Nadu', sector: 'Tiruppur Industrial Corridor' },
-    { key: 'pollachi', lat: 10.6583, lng: 77.0082, city: 'Pollachi', title: 'Pollachi, Coimbatore District, Tamil Nadu', sector: 'Pollachi Main Highway Sector' },
-    { key: 'anna nagar chennai', lat: 13.0850, lng: 80.2101, city: 'Chennai', title: 'Anna Nagar, Chennai, Tamil Nadu', sector: 'Chennai West Arterial Sector' },
-    { key: 't nagar chennai', lat: 13.0418, lng: 80.2341, city: 'Chennai', title: 'T. Nagar, Chennai, Tamil Nadu', sector: 'Chennai Central Sector' },
-    { key: 'adyar chennai', lat: 13.0012, lng: 80.2565, city: 'Chennai', title: 'Adyar, Chennai, Tamil Nadu', sector: 'Chennai South Corridor' },
-    { key: 'chennai', lat: 13.0827, lng: 80.2707, city: 'Chennai', title: 'Chennai Metropolitan Area, Tamil Nadu', sector: 'Chennai Metropolitan Corridor' },
-    { key: 'madurai', lat: 9.9252, lng: 78.1198, city: 'Madurai', title: 'Madurai City Center, Tamil Nadu', sector: 'Madurai Corporation Corridor' },
-    { key: 'salem', lat: 11.6643, lng: 78.1460, city: 'Salem', title: 'Salem City Center, Tamil Nadu', sector: 'NH-44 Salem Corridor' },
-    { key: 'tiruchirappalli trichy', lat: 10.7905, lng: 78.7047, city: 'Tiruchirappalli', title: 'Tiruchirappalli (Trichy), Tamil Nadu', sector: 'Trichy Central Sector' },
-    { key: 'bengaluru bangalore', lat: 12.9716, lng: 77.5946, city: 'Bengaluru', title: 'Bengaluru, Karnataka', sector: 'Bengaluru Metropolitan Corridor' }
+    // Erode City & District Places (Accurate real coordinates)
+    { key: 'erode central bus stand swastik circle', lat: 11.3418, lng: 77.7176, city: 'Erode', title: 'Erode Central Bus Stand / Swastik Circle, Erode, Tamil Nadu', sector: 'Erode Bus Stand Junction', zoom: 16, kind: 'Transit Hub' },
+    { key: 'erode railway junction railway station', lat: 11.3282, lng: 77.7263, city: 'Erode', title: 'Erode Railway Junction / Station Road, Erode, Tamil Nadu', sector: 'Erode Railway Corridor', zoom: 16, kind: 'Transit Hub' },
+    { key: 'perundurai road erode collectorate', lat: 11.3316, lng: 77.7016, city: 'Erode', title: 'Perundurai Road (Near Collectorate), Erode, Tamil Nadu', sector: 'SH-15 Perundurai Road Corridor', zoom: 16, kind: 'Major Road' },
+    { key: 'thindal erode perundurai road', lat: 11.3189, lng: 77.6754, city: 'Erode', title: 'Thindal / Murugan Temple Road, Erode, Tamil Nadu', sector: 'Thindal Arterial Road', zoom: 15, kind: 'Neighborhood' },
+    { key: 'veerappanchatram erode', lat: 11.3526, lng: 77.7081, city: 'Erode', title: 'Veerappanchatram (V. Chatram), Erode, Tamil Nadu', sector: 'Veerappanchatram Ward Sector', zoom: 15, kind: 'Locality' },
+    { key: 'chithode erode bhavani nh544', lat: 11.3965, lng: 77.6691, city: 'Erode', title: 'Chithode Four Roads / NH-544 Junction, Erode, Tamil Nadu', sector: 'NH-544 Chithode Bypass', zoom: 15, kind: 'Highway Junction' },
+    { key: 'bhavani erode cauvery bridge', lat: 11.4488, lng: 77.6820, city: 'Erode', title: 'Bhavani Main Road / Kooduthurai, Erode District, Tamil Nadu', sector: 'NH-544 Bhavani Sector', zoom: 15, kind: 'Town' },
+    { key: 'surampatti four roads erode', lat: 11.3340, lng: 77.7145, city: 'Erode', title: 'Surampatti Four Roads / Nall Road, Erode, Tamil Nadu', sector: 'Surampatti Central Ward', zoom: 16, kind: 'Junction' },
+    { key: 'sampath nagar erode', lat: 11.3382, lng: 77.7042, city: 'Erode', title: 'Sampath Nagar, Perundurai Road, Erode, Tamil Nadu', sector: 'Sampath Nagar Sector', zoom: 16, kind: 'Neighborhood' },
+    { key: 'brough road erode gh hospital', lat: 11.3455, lng: 77.7219, city: 'Erode', title: 'Brough Road (Near Govt. Hospital), Erode, Tamil Nadu', sector: 'Erode Commercial Center', zoom: 16, kind: 'Major Road' },
+    { key: 'mettur road erode', lat: 11.3490, lng: 77.7228, city: 'Erode', title: 'Mettur Road / Manikoondu, Erode, Tamil Nadu', sector: 'Mettur Road Corridor', zoom: 16, kind: 'Major Road' },
+    { key: 'karungalpalayam erode cauvery', lat: 11.3596, lng: 77.7347, city: 'Erode', title: 'Karungalpalayam Main Road, Erode, Tamil Nadu', sector: 'Karungalpalayam River Sector', zoom: 15, kind: 'Locality' },
+    { key: 'solar lakkapuram modakkurichi erode', lat: 11.3095, lng: 77.7438, city: 'Erode', title: 'Solar / Lakkapuram Bypass, Modakkurichi Road, Erode, Tamil Nadu', sector: 'Solar Ring Road Sector', zoom: 15, kind: 'Bypass / Locality' },
+    { key: 'periasemur erode sathy road', lat: 11.3672, lng: 77.7029, city: 'Erode', title: 'Periasemur (Sathy Road), Erode, Tamil Nadu', sector: 'Erode-Sathy Road Corridor', zoom: 15, kind: 'Locality' },
+    { key: 'nasiyanur erode bypass', lat: 11.3452, lng: 77.6512, city: 'Erode', title: 'Nasiyanur, Erode District, Tamil Nadu', sector: 'Nasiyanur West Sector', zoom: 15, kind: 'Locality' },
+    { key: 'perundurai erode nh544 sipcot', lat: 11.2756, lng: 77.5831, city: 'Erode', title: 'Perundurai Bus Stand / NH-544, Erode District, Tamil Nadu', sector: 'NH-544 Perundurai Corridor', zoom: 15, kind: 'Town' },
+    { key: 'chennimalai erode road', lat: 11.1688, lng: 77.6042, city: 'Erode', title: 'Chennimalai Main Road, Erode District, Tamil Nadu', sector: 'Chennimalai Town Sector', zoom: 15, kind: 'Town' },
+    { key: 'kodumudi erode', lat: 11.0762, lng: 77.8878, city: 'Erode', title: 'Kodumudi Main Road, Erode District, Tamil Nadu', sector: 'Kodumudi South Sector', zoom: 15, kind: 'Town' },
+    { key: 'anthiyur erode', lat: 11.5756, lng: 77.5882, city: 'Erode', title: 'Anthiyur Main Road, Erode District, Tamil Nadu', sector: 'Anthiyur Sector', zoom: 15, kind: 'Town' },
+    { key: 'erode city center', lat: 11.3410, lng: 77.7172, city: 'Erode', title: 'Erode City Center (Panir Selvam Park), Tamil Nadu', sector: 'Erode Metropolitan Sector', zoom: 15, kind: 'City Center' },
+    // Coimbatore, Sathyamangalam & Other Tamil Nadu Cities
+    { key: 'gandhipuram coimbatore', lat: 11.0183, lng: 76.9688, city: 'Coimbatore', title: 'Gandhipuram Central Bus Stand, Coimbatore, Tamil Nadu', sector: 'Coimbatore Central Corridor', zoom: 16, kind: 'Transit Hub' },
+    { key: 'rs puram coimbatore', lat: 11.0086, lng: 76.9502, city: 'Coimbatore', title: 'R.S. Puram (D.B. Road), Coimbatore, Tamil Nadu', sector: 'Coimbatore West Corridor', zoom: 16, kind: 'Locality' },
+    { key: 'peelamedu coimbatore', lat: 11.0283, lng: 77.0028, city: 'Coimbatore', title: 'Peelamedu (Avinashi Road), Coimbatore, Tamil Nadu', sector: 'Avinashi Highway Sector', zoom: 16, kind: 'Major Road' },
+    { key: 'singanallur coimbatore', lat: 10.9990, lng: 77.0282, city: 'Coimbatore', title: 'Singanallur (Trichy Road), Coimbatore, Tamil Nadu', sector: 'Trichy Road Sector', zoom: 16, kind: 'Locality' },
+    { key: 'ukkadam coimbatore', lat: 10.9901, lng: 76.9616, city: 'Coimbatore', title: 'Ukkadam Junction, Coimbatore, Tamil Nadu', sector: 'Pollachi-Coimbatore Junction', zoom: 16, kind: 'Junction' },
+    { key: 'saravanampatti coimbatore', lat: 11.0772, lng: 77.0031, city: 'Coimbatore', title: 'Saravanampatti (Sathy Road), Coimbatore, Tamil Nadu', sector: 'Sathy Road IT Corridor', zoom: 15, kind: 'Locality' },
+    { key: 'coimbatore kovai', lat: 11.0168, lng: 76.9558, city: 'Coimbatore', title: 'Coimbatore City Center, Tamil Nadu', sector: 'NH-544 Coimbatore Metropolitan Hub', zoom: 14, kind: 'City Center' },
+    { key: 'sathyamangalam sathy', lat: 11.5034, lng: 77.2441, city: 'Sathyamangalam', title: 'Bhavani Sagar Main Road, Sathyamangalam, Erode District', sector: 'NH-948 Sathyamangalam Corridor', zoom: 15, kind: 'Town' },
+    { key: 'bhavanisagar bhavani sagar', lat: 11.4728, lng: 77.1147, city: 'Sathyamangalam', title: 'Bhavanisagar Dam Road, Sathyamangalam, Erode District', sector: 'SH-82 Bhavanisagar Sector', zoom: 15, kind: 'Locality' },
+    { key: 'bannari amman temple bit', lat: 11.4965, lng: 77.2764, city: 'Sathyamangalam', title: 'Bannari Amman Institute / NH-948, Sathyamangalam', sector: 'Sathy-Athani Highway Sector', zoom: 15, kind: 'Landmark' },
+    { key: 'gobichettipalayam gobi', lat: 11.4552, lng: 77.4426, city: 'Erode', title: 'Gobichettipalayam, Erode District, Tamil Nadu', sector: 'Gobi-Sathy Road Sector', zoom: 15, kind: 'Town' },
+    { key: 'tiruppur tirupur avinashi', lat: 11.1085, lng: 77.3411, city: 'Tiruppur', title: 'Tiruppur City Center (Kumaran Road), Tamil Nadu', sector: 'Tiruppur Industrial Corridor', zoom: 15, kind: 'City Center' },
+    { key: 'pollachi', lat: 10.6583, lng: 77.0082, city: 'Pollachi', title: 'Pollachi Bus Stand & Town Center, Coimbatore District, Tamil Nadu', sector: 'Pollachi Main Highway Sector', zoom: 15, kind: 'Town' },
+    { key: 'anna nagar chennai', lat: 13.0850, lng: 80.2101, city: 'Chennai', title: 'Anna Nagar, Chennai, Tamil Nadu', sector: 'Chennai West Arterial Sector', zoom: 15, kind: 'Locality' },
+    { key: 't nagar chennai', lat: 13.0418, lng: 80.2341, city: 'Chennai', title: 'T. Nagar (Usman Road), Chennai, Tamil Nadu', sector: 'Chennai Central Sector', zoom: 16, kind: 'Locality' },
+    { key: 'adyar chennai', lat: 13.0012, lng: 80.2565, city: 'Chennai', title: 'Adyar (LB Road), Chennai, Tamil Nadu', sector: 'Chennai South Corridor', zoom: 15, kind: 'Locality' },
+    { key: 'chennai', lat: 13.0827, lng: 80.2707, city: 'Chennai', title: 'Chennai Central Metropolitan Area, Tamil Nadu', sector: 'Chennai Metropolitan Corridor', zoom: 14, kind: 'City Center' },
+    { key: 'madurai', lat: 9.9252, lng: 78.1198, city: 'Madurai', title: 'Madurai City Center (Periyar Bus Stand), Tamil Nadu', sector: 'Madurai Corporation Corridor', zoom: 15, kind: 'City Center' },
+    { key: 'salem', lat: 11.6643, lng: 78.1460, city: 'Salem', title: 'Salem City Center (Five Roads), Tamil Nadu', sector: 'NH-44 Salem Corridor', zoom: 15, kind: 'City Center' },
+    { key: 'tiruchirappalli trichy', lat: 10.7905, lng: 78.7047, city: 'Tiruchirappalli', title: 'Tiruchirappalli (Trichy Central), Tamil Nadu', sector: 'Trichy Central Sector', zoom: 15, kind: 'City Center' },
+    { key: 'bengaluru bangalore', lat: 12.9716, lng: 77.5946, city: 'Bengaluru', title: 'Bengaluru (MG Road Center), Karnataka', sector: 'Bengaluru Metropolitan Corridor', zoom: 14, kind: 'City Center' }
   ];
+
+  const CITY_VIEW_CENTERS = {
+    erode: { lat: 11.3410, lng: 77.7172, zoom: 14 },
+    coimbatore: { lat: 11.0168, lng: 76.9558, zoom: 13 },
+    sathyamangalam: { lat: 11.5034, lng: 77.2441, zoom: 14 },
+    tiruppur: { lat: 11.1085, lng: 77.3411, zoom: 13 },
+    chennai: { lat: 13.0827, lng: 80.2707, zoom: 13 },
+    madurai: { lat: 9.9252, lng: 78.1198, zoom: 13 },
+    salem: { lat: 11.6643, lng: 78.1460, zoom: 13 },
+    tiruchirappalli: { lat: 10.7905, lng: 78.7047, zoom: 13 },
+    pollachi: { lat: 10.6583, lng: 77.0082, zoom: 14 },
+    bengaluru: { lat: 12.9716, lng: 77.5946, zoom: 13 }
+  };
+
+  function handleCityPlaceFocus(rawCity) {
+    updateCityAuthorityMatch();
+    if (typeof updateReportStepChecklist === 'function') updateReportStepChecklist();
+    const cityTrim = String(rawCity || '').trim();
+    if (!cityTrim) return;
+    const key = cityTrim.toLowerCase();
+    const matchedCenter = Object.entries(CITY_VIEW_CENTERS).find(([k]) => key.includes(k));
+    if (matchedCenter && sathyMap && !window.__locationVerified) {
+      const cfg = matchedCenter[1];
+      sathyMap.flyTo([cfg.lat, cfg.lng], cfg.zoom, { duration: 0.9 });
+      if (sathyMarker) sathyMarker.setLatLng([cfg.lat, cfg.lng]);
+      const badge = document.getElementById('map-sector-badge');
+      if (badge) badge.textContent = `Showing ${cityTrim} — pick an option or click map pin`;
+    }
+    searchAreaOptions(cityTrim, false);
+  }
 
   function getReportActiveLanguage() {
     if (typeof window.getCivicLanguage === 'function') return window.getCivicLanguage();
@@ -1649,7 +1722,7 @@
     }
     areaSearchTimer = setTimeout(() => {
       searchAreaOptions(rawQuery, false);
-    }, 260);
+    }, 240);
   }
 
   function renderAreaSearchOptions(options, queryLabel) {
@@ -1657,19 +1730,22 @@
     if (!box) return;
     const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     if (!options || options.length === 0) {
-      box.innerHTML = `<div class="px-4 py-3 text-xs text-slate-600">No matching areas found for "<strong>${esc(queryLabel)}</strong>". Try adding city name (e.g. Gandhipuram, Coimbatore) or click directly on the map pin.</div>`;
+      box.innerHTML = `<div class="px-4 py-3 text-xs text-slate-600">No matching areas found for "<strong>${esc(queryLabel)}</strong>". Try adding city name (e.g. Perundurai Road, Erode) or click directly on the map below.</div>`;
       box.classList.remove('hidden');
       return;
     }
     window.__areaSearchOptionCache = options;
-    box.innerHTML = `<div class="px-3.5 py-2 bg-blue-50/80 text-[11px] font-bold text-blue-900 flex items-center justify-between"><span>Select correct area to verify location:</span><button type="button" onclick="document.getElementById('area-search-results').classList.add('hidden')" class="text-slate-500 hover:text-slate-800 cursor-pointer">Close</button></div>` +
+    box.innerHTML = `<div class="px-3.5 py-2 bg-blue-50/90 text-[11px] font-bold text-blue-900 flex items-center justify-between sticky top-0 z-10 border-b border-blue-100"><span>${options.length} places found &mdash; select exact spot to move map pin:</span><button type="button" onclick="document.getElementById('area-search-results').classList.add('hidden')" class="text-slate-500 hover:text-slate-800 cursor-pointer">Close</button></div>` +
       options.map((opt, idx) => `
         <button type="button" onclick="selectVerifiedAreaOption(${idx})" class="w-full text-left px-4 py-2.5 hover:bg-blue-50 transition-colors flex items-center justify-between gap-3 cursor-pointer">
-          <div class="min-w-0">
-            <p class="text-xs font-bold text-slate-900 truncate">${esc(opt.title)}</p>
-            <p class="text-[11px] text-slate-500 truncate">City/District: ${esc(opt.city || 'Detected Area')} &bull; GPS ${Number(opt.lat).toFixed(4)}, ${Number(opt.lng).toFixed(4)}</p>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <p class="text-xs font-bold text-slate-900 truncate">${esc(opt.title)}</p>
+              ${opt.kind ? `<span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">${esc(opt.kind)}</span>` : ''}
+            </div>
+            <p class="text-[11px] text-slate-500 truncate mt-0.5">City: ${esc(opt.city || 'Detected Area')} &bull; GPS ${Number(opt.lat).toFixed(4)}, ${Number(opt.lng).toFixed(4)}</p>
           </div>
-          <span class="shrink-0 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-full">Verify &amp; Select</span>
+          <span class="shrink-0 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">Select Spot</span>
         </button>
       `).join('');
     box.classList.remove('hidden');
@@ -1685,7 +1761,7 @@
     if (cityInput && opt.city) {
       cityInput.value = opt.city;
     }
-    applyNewLocation(opt.lat, opt.lng, opt.title, opt.sector || `Verified Area: ${opt.city || opt.title}`, true);
+    applyNewLocation(opt.lat, opt.lng, opt.title, opt.sector || `Verified Area: ${opt.city || opt.title}`, true, opt.zoom || 16);
   }
 
   async function searchAreaOptions(rawQuery, autoPickSingle) {
@@ -1694,64 +1770,144 @@
     const query = trimmed.toLowerCase();
     const results = [];
     const seenTitle = new Set();
+    const activeCityHint = (document.getElementById('city-place-input')?.value || '').trim();
+    const cityHintLower = activeCityHint.toLowerCase();
 
-    // 1. Instant local calibrated area matches
+    const addUnique = (opt) => {
+      const norm = String(opt.title || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!norm || seenTitle.has(norm)) return;
+      const dupCoord = results.some(r =>
+        Math.abs(Number(r.lat) - Number(opt.lat)) < 0.0004 &&
+        Math.abs(Number(r.lng) - Number(opt.lng)) < 0.0004 &&
+        String(r.title || '').split(',')[0].toLowerCase() === norm.split(',')[0]
+      );
+      if (dupCoord) return;
+      seenTitle.add(norm);
+      results.push(opt);
+    };
+
+    // 1. Score-ranked calibrated Tamil Nadu / Erode / City area options
+    const tokens = query.split(/[\s,]+/).filter(tk => tk.length >= 2);
+    const localMatches = [];
     for (const item of KNOWN_LOCATIONS) {
-      const tokens = query.split(/[\s,]+/).filter(Boolean);
-      const hay = `${item.key} ${item.title.toLowerCase()} ${item.city.toLowerCase()}`;
-      if (tokens.some(tk => tk.length >= 2 && hay.includes(tk))) {
-        if (!seenTitle.has(item.title)) {
-          seenTitle.add(item.title);
-          results.push({ ...item });
-        }
-      }
+      const titleLower = item.title.toLowerCase();
+      const cityLower = item.city.toLowerCase();
+      const hay = `${item.key} ${titleLower} ${cityLower}`;
+      let score = 0;
+      if (tokens.length > 0 && tokens.every(tk => hay.includes(tk))) score += 40;
+      tokens.forEach(tk => {
+        if (titleLower.startsWith(tk)) score += 20;
+        else if (titleLower.includes(tk)) score += 12;
+        if (cityLower === tk) score += 18;
+        else if (cityLower.includes(tk)) score += 8;
+        if (item.key.includes(tk)) score += 6;
+      });
+      if (cityHintLower && cityLower.includes(cityHintLower)) score += 10;
+      if (score > 0) localMatches.push({ item, score });
     }
+    localMatches.sort((a, b) => b.score - a.score);
+    localMatches.forEach(({ item }) => addUnique({ ...item }));
 
     if (results.length > 0 && !autoPickSingle) {
       renderAreaSearchOptions(results, trimmed);
     }
 
-    // 2. Live OpenStreetMap Nominatim multiple area options (strictly matching user's active language)
+    // Determine map/search bias coordinates (active city center or current map center)
+    let biasLat = 11.3410, biasLng = 77.7172;
+    const cityCfg = Object.entries(CITY_VIEW_CENTERS).find(([k]) => query.includes(k) || (cityHintLower && cityHintLower.includes(k)));
+    if (cityCfg) {
+      biasLat = cityCfg[1].lat;
+      biasLng = cityCfg[1].lng;
+    } else if (sathyMap && typeof sathyMap.getCenter === 'function') {
+      const c = sathyMap.getCenter();
+      biasLat = c.lat;
+      biasLng = c.lng;
+    }
+
+    // If user entered city in Step 3 (e.g. "Erode") and searched a road/landmark without repeating city, scope query nicely
+    const searchQueryWithCity = (cityHintLower && !query.includes(cityHintLower) && tokens.length <= 3)
+      ? `${trimmed}, ${activeCityHint}`
+      : trimmed;
+
+    // 2. Live OpenStreetMap Photon (True prefix/street/POI search) + Nominatim Search in parallel
     const activeLang = getReportActiveLanguage();
+    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(searchQueryWithCity)}&limit=12&lang=${encodeURIComponent(activeLang === 'ta' ? 'en' : activeLang)}&lat=${biasLat}&lon=${biasLng}`;
+    const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=12&accept-language=${encodeURIComponent(activeLang)}&q=${encodeURIComponent(searchQueryWithCity)}`;
+
     try {
-      const resp = await fetch(
-        'https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=6&accept-language=' +
-        encodeURIComponent(activeLang) +
-        '&q=' +
-        encodeURIComponent(trimmed)
-      );
-      if (resp.ok) {
-        const data = await resp.json();
+      const [photonResp, nomResp] = await Promise.allSettled([
+        fetch(photonUrl),
+        fetch(nominatimUrl)
+      ]);
+
+      if (photonResp.status === 'fulfilled' && photonResp.value.ok) {
+        const pData = await photonResp.value.json();
+        const features = Array.isArray(pData?.features) ? pData.features : [];
+        features.forEach(feat => {
+          const props = feat.properties || {};
+          const coordsArr = feat.geometry?.coordinates || [];
+          const lng = parseFloat(coordsArr[0]);
+          const lat = parseFloat(coordsArr[1]);
+          if (isNaN(lat) || isNaN(lng)) return;
+          const parts = [props.name, props.street, props.locality || props.district || props.suburb, props.city || props.county, props.state].filter(Boolean);
+          const dedupParts = [];
+          parts.forEach(p => {
+            const clean = formatAddressSingleLanguage(p, null);
+            if (clean && !dedupParts.some(x => x.toLowerCase() === clean.toLowerCase())) dedupParts.push(clean);
+          });
+          const title = dedupParts.join(', ');
+          const city = formatAddressSingleLanguage(props.city || props.town || props.county || extractCityFromDisplay(title, props), null).replace(/\s*District$/i, '').trim();
+          const kindRaw = props.osm_value || props.type || '';
+          const kind = /bus|station|railway/i.test(kindRaw) ? 'Transit'
+            : /road|street|highway|primary|secondary|trunk/i.test(kindRaw) ? 'Road'
+            : /suburb|neighbourhood|village|quarter|locality/i.test(kindRaw) ? 'Area'
+            : /hospital|school|college|temple|park|market/i.test(kindRaw) ? 'Landmark'
+            : (city ? 'Place' : '');
+          addUnique({
+            lat,
+            lng,
+            city,
+            title,
+            kind,
+            zoom: /city|town|administrative/i.test(kindRaw) ? 14 : 16,
+            sector: city ? `Verified Region: ${city}` : 'Verified Geocoded Region'
+          });
+        });
+      }
+
+      if (nomResp.status === 'fulfilled' && nomResp.value.ok) {
+        const data = await nomResp.value.json();
         if (Array.isArray(data)) {
           data.forEach(d => {
             const lat = parseFloat(d.lat);
             const lng = parseFloat(d.lon);
             if (isNaN(lat) || isNaN(lng)) return;
             const title = formatAddressSingleLanguage(d.display_name, d.address) || d.display_name;
-            if (!title || seenTitle.has(title)) return;
-            seenTitle.add(title);
             const city = extractCityFromDisplay(title, d.address);
-            results.push({
+            const isStreet = /road|highway|amenity|bus|station|railway/i.test(String(d.class || d.type || ''));
+            addUnique({
               lat,
               lng,
               city,
               title,
+              kind: isStreet ? 'Road / Spot' : 'Area',
+              zoom: /city|town|administrative/i.test(String(d.type || '')) ? 14 : 16,
               sector: city ? `Verified Region: ${city}` : 'Verified Geocoded Region'
             });
           });
         }
       }
     } catch (err) {
-      console.warn('Online area options lookup failed, showing local matches:', err);
+      console.warn('Online area options lookup failed, showing calibrated matches:', err);
     }
 
-    // 3. Coordinate input fallback "11.0168, 76.9558"
+    // 3. Coordinate input fallback "11.3410, 77.7172"
     const coordParts = trimmed.split(',');
     if (coordParts.length === 2) {
       const lat = parseFloat(coordParts[0].trim());
       const lng = parseFloat(coordParts[1].trim());
       if (!isNaN(lat) && !isNaN(lng)) {
-        results.unshift({ lat, lng, city: '', title: `Coordinates (${lat.toFixed(4)}, ${lng.toFixed(4)})`, sector: 'Custom GPS Coordinates' });
+        results.unshift({ lat, lng, city: '', title: `Coordinates (${lat.toFixed(4)}, ${lng.toFixed(4)})`, kind: 'GPS', zoom: 17, sector: 'Custom GPS Coordinates' });
       }
     }
 
@@ -1760,15 +1916,16 @@
       selectVerifiedAreaOption(0);
       return;
     }
-    renderAreaSearchOptions(results, trimmed);
+    renderAreaSearchOptions(results.slice(0, 18), trimmed);
   }
 
   async function reverseGeocodeAndApply(lat, lng, fallbackLabel) {
     const activeLang = getReportActiveLanguage();
     const coordsOnly = `${fallbackLabel || 'Selected Map Spot'} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
-    applyNewLocation(lat, lng, coordsOnly, 'Map Pin Selected — Resolving Area...', true);
+    const keepZoom = sathyMap ? Math.max(sathyMap.getZoom(), 16) : 16;
+    applyNewLocation(lat, lng, coordsOnly, 'Map Pin Selected — Resolving Area...', true, keepZoom);
     try {
-      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&accept-language=${encodeURIComponent(activeLang)}&lat=${lat}&lon=${lng}`);
+      const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=18&accept-language=${encodeURIComponent(activeLang)}&lat=${lat}&lon=${lng}`);
       if (resp.ok) {
         const d = await resp.json();
         if (d && d.display_name) {
@@ -1776,7 +1933,7 @@
           const city = extractCityFromDisplay(cleanAddress, d.address);
           const cityInput = document.getElementById('city-place-input');
           if (cityInput && city) cityInput.value = city;
-          applyNewLocation(lat, lng, cleanAddress, city ? `Verified Pin Area: ${city}` : 'Verified Map Location', true);
+          applyNewLocation(lat, lng, cleanAddress, city ? `Verified Pin Area: ${city}` : 'Verified Map Location', true, keepZoom);
         }
       }
     } catch {}
@@ -1810,7 +1967,7 @@
     if (typeof updateReportStepChecklist === 'function') updateReportStepChecklist();
   }
 
-  function applyNewLocation(lat, lng, addressName, sectorName, isVerified) {
+  function applyNewLocation(lat, lng, addressName, sectorName, isVerified, targetZoom) {
     const latStr = lat.toFixed(4);
     const lngStr = lng.toFixed(4);
 
@@ -1830,7 +1987,8 @@
     if (sectorBadge && sectorName) sectorBadge.textContent = sectorName;
 
     if (sathyMap) {
-      sathyMap.flyTo([lat, lng], 15, { duration: 1.0 });
+      const nextZoom = Number(targetZoom) || Math.max(sathyMap.getZoom(), 15);
+      sathyMap.flyTo([lat, lng], nextZoom, { duration: 0.9 });
       if (sathyMarker) {
         sathyMarker.setLatLng([lat, lng]);
       }
