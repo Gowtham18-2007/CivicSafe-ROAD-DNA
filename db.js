@@ -2796,6 +2796,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       const renderRoadDnaRecord = (targetRep) => {
         if (!targetRep) return;
         const repRef = targetRep.report_ref || targetRep.id;
+        window.__activeRoadDnaReportRef = repRef;
         const cityLabel = targetRep.city_name || 'Verified City';
         const rev = getReportReviewState(repRef, targetRep.status, targetRep);
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -2954,6 +2955,9 @@ window.addEventListener('DOMContentLoaded', async () => {
             <div class="bg-surface-container-low p-4 rounded-lg"><p class="text-sm font-bold text-slate-900">4. Problem Resolution Status</p><p class="text-xs text-slate-600 mt-0.5">${esc(sum.solvedLabel)}</p></div>
           `;
         }
+        if (typeof syncRoadDnaSiteCheckBadge === 'function') {
+          syncRoadDnaSiteCheckBadge();
+        }
       };
 
       if (allReal.length === 0) {
@@ -3025,6 +3029,18 @@ window.addEventListener('DOMContentLoaded', async () => {
       if (!report) {
         report = allRealAi[0] || null;
       }
+      const aiSel = document.getElementById('ai-report-selector');
+      if (aiSel && allRealAi.length > 0) {
+        aiSel.classList.remove('hidden');
+        aiSel.innerHTML = allRealAi.map(r => {
+          const rRef = r.report_ref || r.id;
+          return `<option value="${String(rRef).replace(/"/g, '&quot;')}">${rRef} — ${r.category || 'Road Issue'}</option>`;
+        }).join('');
+        if (report) aiSel.value = String(report.report_ref || report.id);
+        aiSel.onchange = () => {
+          window.location.href = `ai-analysis.html?ref=${encodeURIComponent(aiSel.value)}`;
+        };
+      }
       const resultsSections = document.getElementById('ai-analysis-results-sections');
       const pendingAiBanner = document.getElementById('ai-pending-admin-banner');
       if (!report) {
@@ -3032,6 +3048,7 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (pendingAiBanner) pendingAiBanner.classList.add('hidden');
       } else {
         const repRef = report.report_ref || report.id;
+        window.__activeAiReportRef = repRef;
         const rev = getReportReviewState(repRef, report.status, report);
         const isApprovedForCitizen = !isCitizenUser || rev.adminStatus === 'approved';
         const refBadge = document.getElementById('ai-ref-badge');
@@ -3106,6 +3123,9 @@ window.addEventListener('DOMContentLoaded', async () => {
           if (badges) badges.classList.remove('hidden');
           if (noPhoto) noPhoto.classList.add('hidden');
           if (hasPhoto) hasPhoto.classList.remove('hidden');
+        }
+        if (typeof syncAiSafetyNoteBadge === 'function') {
+          syncAiSafetyNoteBadge();
         }
         }
       }

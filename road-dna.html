@@ -122,9 +122,13 @@
 </div>
 <div class="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
 <div class="flex flex-col gap-1.5 max-w-xl">
-<div class="flex items-center gap-2.5">
+<div class="flex items-center gap-2.5 flex-wrap">
 <h1 class="text-on-surface font-headline-lg text-headline-lg">Road Record</h1>
 <span class="bg-surface-container text-primary font-label-sm text-label-sm px-2.5 py-1 rounded-full uppercase tracking-wider">Road DNA</span>
+<button type="button" onclick="document.getElementById('road-dna-guide-modal').classList.remove('hidden')" class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-label-sm text-label-sm px-2.5 py-1 rounded-full cursor-pointer transition-colors" title="Understand Road DNA & Health Score">
+  <span class="material-symbols-outlined text-[14px]">help</span>
+  <span>What Road DNA Means</span>
+</button>
 </div>
 <p class="text-on-surface-variant font-body-md text-body-md">
             Digital road profile and structural assessment generated from real incident reports.
@@ -148,12 +152,24 @@
 </div>
 </div>
 </div>
-<div id="road-dna-report-selector-wrap" class="hidden bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-  <label for="road-dna-report-selector" class="text-xs font-bold text-slate-800 flex items-center gap-1.5 shrink-0">
-    <span class="material-symbols-outlined text-[18px] text-primary">history</span>
-    <span>Select Report Record:</span>
-  </label>
-  <select id="road-dna-report-selector" class="w-full sm:w-auto sm:min-w-[340px] px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"></select>
+<div id="road-dna-report-selector-wrap" class="hidden bg-white border border-slate-200 rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-3">
+  <div class="flex items-center gap-2.5 flex-wrap flex-1">
+    <label for="road-dna-report-selector" class="text-xs font-bold text-slate-800 flex items-center gap-1.5 shrink-0">
+      <span class="material-symbols-outlined text-[18px] text-primary">history</span>
+      <span>Select Report Record:</span>
+    </label>
+    <select id="road-dna-report-selector" class="w-full sm:w-auto sm:min-w-[300px] px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"></select>
+  </div>
+  <div class="flex items-center gap-2 shrink-0">
+    <button type="button" onclick="copyRoadDnaSummary(this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition-colors">
+      <span class="material-symbols-outlined text-[15px] text-blue-600">content_copy</span>
+      <span>Copy Record</span>
+    </button>
+    <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition-colors">
+      <span class="material-symbols-outlined text-[15px] text-slate-600">print</span>
+      <span>Save / Print</span>
+    </button>
+  </div>
 </div>
 <div id="road-dna-record-sections" class="hidden">
 <div class="flex flex-col gap-8">
@@ -428,10 +444,17 @@
 
   <div class="bg-gradient-to-r from-blue-50 via-indigo-50/60 to-white border border-blue-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div class="space-y-1">
-      <p class="text-xs font-bold text-blue-900">Status: <span id="road-dna-dispatch-status">Checking routing status...</span></p>
+      <div class="flex flex-wrap items-center gap-2">
+        <p class="text-xs font-bold text-blue-900">Status: <span id="road-dna-dispatch-status">Checking routing status...</span></p>
+        <span id="road-dna-citizen-check-pill" class="hidden text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200"></span>
+      </div>
       <p id="road-dna-dispatch-note" class="text-xs text-slate-700">Matched department details will update automatically after submission.</p>
     </div>
-    <div class="shrink-0">
+    <div class="flex flex-wrap items-center gap-2 shrink-0">
+      <button type="button" onclick="openRoadDnaSiteCheckModal()" class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]">fact_check</span>
+        <span>Confirm On-Site Status</span>
+      </button>
       <button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all cursor-pointer" type="button" onclick="window.location.href='my-reports.html'">
         <span>View All Forwarded Reports</span>
         <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -635,7 +658,142 @@ window.addEventListener('DOMContentLoaded', () => {
     toggleStandaloneNav(true);
   }
 });
+
+function copyRoadDnaSummary(btnEl) {
+  const ref = document.getElementById('road-dna-id')?.textContent?.trim() || document.getElementById('road-dna-ref')?.textContent?.trim() || 'Report';
+  const hash = document.getElementById('road-dna-hash')?.textContent?.trim() || '—';
+  const loc = document.getElementById('road-dna-location')?.textContent?.trim() || '—';
+  const score = document.getElementById('road-dna-score-big')?.textContent?.trim() || '—';
+  const cond = document.getElementById('road-dna-condition')?.textContent?.trim() || '—';
+  const risk = document.getElementById('road-dna-risk')?.textContent?.trim() || '—';
+  const pdr = document.getElementById('road-dna-pdr-value')?.textContent?.trim() || '—';
+  const auth = document.getElementById('road-dna-dispatch-auth')?.textContent?.trim() || '—';
+  const dept = document.getElementById('road-dna-dispatch-dept')?.textContent?.trim() || '—';
+  const text = `CivicSafe Road DNA Record (${ref})\nRoad DNA ID: ${hash}\nLocation: ${loc}\nHealth Score: ${score}/100 (${cond})\nTraffic Risk: ${risk}\nExpected Fix Time (PDR): ${pdr}\nAuthority: ${auth}\nDepartment: ${dept}`;
+  try { navigator.clipboard.writeText(text); } catch {}
+  if (btnEl) {
+    const orig = btnEl.innerHTML;
+    btnEl.innerHTML = '<span class="material-symbols-outlined text-[15px] text-emerald-600">check</span><span>Copied!</span>';
+    setTimeout(() => { btnEl.innerHTML = orig; }, 2000);
+  }
+}
+
+function syncRoadDnaSiteCheckBadge() {
+  const pill = document.getElementById('road-dna-citizen-check-pill');
+  if (!pill) return;
+  const key = String(window.__activeRoadDnaReportRef || document.getElementById('road-dna-id')?.textContent || '').trim();
+  if (!key || key === '—') { pill.classList.add('hidden'); return; }
+  try {
+    const map = JSON.parse(localStorage.getItem('civic_citizen_site_checks') || '{}') || {};
+    const entry = map[key] || map[key.toUpperCase()];
+    if (entry && entry.status) {
+      const isFixed = entry.status === 'fixed';
+      pill.textContent = isFixed
+        ? `Citizen Check: Verified Fixed on Site${entry.note ? ' (' + entry.note + ')' : ''}`
+        : `Citizen Check: Still Needs Repair${entry.note ? ' (' + entry.note + ')' : ''}`;
+      pill.className = isFixed
+        ? 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200'
+        : 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
+      pill.classList.remove('hidden');
+      return;
+    }
+  } catch {}
+  pill.classList.add('hidden');
+}
+
+function openRoadDnaSiteCheckModal() {
+  const modal = document.getElementById('road-dna-verify-modal');
+  if (!modal) return;
+  const key = String(window.__activeRoadDnaReportRef || document.getElementById('road-dna-id')?.textContent || '').trim();
+  try {
+    const map = JSON.parse(localStorage.getItem('civic_citizen_site_checks') || '{}') || {};
+    const entry = map[key] || map[key.toUpperCase()];
+    const sel = document.getElementById('road-dna-site-status');
+    const txt = document.getElementById('road-dna-site-note');
+    if (sel && entry?.status) sel.value = entry.status;
+    if (txt) txt.value = entry?.note || '';
+  } catch {}
+  modal.classList.remove('hidden');
+}
+
+function saveRoadDnaSiteCheck() {
+  const key = String(window.__activeRoadDnaReportRef || document.getElementById('road-dna-id')?.textContent || '').trim();
+  const status = document.getElementById('road-dna-site-status')?.value || 'still_pending';
+  const note = document.getElementById('road-dna-site-note')?.value?.trim() || '';
+  if (key && key !== '—') {
+    try {
+      const map = JSON.parse(localStorage.getItem('civic_citizen_site_checks') || '{}') || {};
+      map[key] = { status, note, updatedAt: new Date().toISOString() };
+      localStorage.setItem('civic_citizen_site_checks', JSON.stringify(map));
+    } catch {}
+  }
+  syncRoadDnaSiteCheckBadge();
+  document.getElementById('road-dna-verify-modal')?.classList.add('hidden');
+}
 </script>
+
+<!-- Plain-English Road DNA Guide Modal -->
+<div id="road-dna-guide-modal" class="hidden fixed inset-0 z-[99998] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) this.classList.add('hidden')">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 flex flex-col gap-3 border border-slate-200">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-[20px]">fingerprint</span>
+        <h3 class="text-sm font-bold text-slate-900">What Road DNA Means</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('road-dna-guide-modal').classList.add('hidden')" class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
+      <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+        <p class="font-bold text-blue-900">1. Road DNA ID (Digital Fingerprint)</p>
+        <p class="mt-0.5">Gives this exact road spot a permanent tracking ID so repeated complaints link together and receive higher priority.</p>
+      </div>
+      <div class="bg-amber-50/70 border border-amber-100 rounded-xl p-3">
+        <p class="font-bold text-amber-900">2. Road Health Score (0 – 100)</p>
+        <p class="mt-0.5">Shows how safe the road is right now. A lower score (under 60) means urgent repair is needed to keep commuters safe.</p>
+      </div>
+      <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3">
+        <p class="font-bold text-emerald-900">3. Expected Fix Window (PDR)</p>
+        <p class="mt-0.5">Tells you how long the repair should take so you can check the spot and confirm when the work is finished.</p>
+      </div>
+    </div>
+    <button type="button" onclick="document.getElementById('road-dna-guide-modal').classList.add('hidden')" class="w-full py-2 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold cursor-pointer">Got It</button>
+  </div>
+</div>
+
+<!-- Citizen On-Site Verification Modal -->
+<div id="road-dna-verify-modal" class="hidden fixed inset-0 z-[99998] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) this.classList.add('hidden')">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 flex flex-col gap-3 border border-slate-200">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-emerald-600 text-[20px]">fact_check</span>
+        <h3 class="text-sm font-bold text-slate-900">Confirm On-Site Road Status</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('road-dna-verify-modal').classList.add('hidden')" class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <p class="text-xs text-slate-600">Let the system know what you currently see at this road location.</p>
+    <div class="flex flex-col gap-2.5">
+      <div>
+        <label class="text-[11px] font-bold text-slate-700 block mb-1" for="road-dna-site-status">Current Condition at Spot</label>
+        <select id="road-dna-site-status" class="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800">
+          <option value="still_pending">Still Needs Repair (Hazard Present)</option>
+          <option value="fixed">Verified Fixed on Site ✓</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-[11px] font-bold text-slate-700 block mb-1" for="road-dna-site-note">Quick Observation (Optional)</label>
+        <input id="road-dna-site-note" type="text" maxlength="100" placeholder="e.g. Road patched cleanly / Still open pothole" class="w-full h-9 px-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800" />
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-2 pt-1">
+      <button type="button" onclick="document.getElementById('road-dna-verify-modal').classList.add('hidden')" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+      <button type="button" onclick="saveRoadDnaSiteCheck()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Save Status Check</button>
+    </div>
+  </div>
+</div>
 <script src="i18n.js"></script>
 
 <!-- Supabase Database Integration -->
