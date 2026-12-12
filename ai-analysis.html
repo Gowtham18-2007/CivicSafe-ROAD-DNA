@@ -227,7 +227,13 @@
         <h2 class="text-sm font-bold text-slate-900">What Our AI Found</h2>
         <p class="text-[10px] text-slate-400">Automatic analysis of your photo and description</p>
       </div>
-      <span class="ml-auto text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">AI Model v4.2</span>
+      <div class="ml-auto flex items-center gap-2">
+        <button type="button" onclick="openAiRepairPlanModal()" class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full cursor-pointer transition-colors" title="See how this problem is typically repaired">
+          <span class="material-symbols-outlined text-[13px]">build</span>
+          <span>View Repair Plan</span>
+        </button>
+        <span class="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">AI Model v4.2</span>
+      </div>
     </div>
 
     <div class="p-5 flex flex-col gap-4">
@@ -319,7 +325,38 @@
     </div>
   </div>
 
-  <!-- ══ SECTION 3: What Happens Next ══ -->
+  <!-- Routed Department & Authority Communication Space -->
+  <div id="ai-routed-dispatch-box" class="bg-white border border-indigo-200 rounded-2xl p-5 shadow-sm flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-indigo-600 text-[20px]">account_balance</span>
+        <h3 class="text-sm font-bold text-slate-900">Forwarded Department &amp; Authority (Location Match)</h3>
+      </div>
+      <span id="ai-dispatch-status" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">Checking route...</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <p class="text-[10px] font-bold uppercase text-slate-400">Location Mentioned</p>
+        <p id="ai-dispatch-place" class="font-bold text-slate-800 mt-0.5">—</p>
+      </div>
+      <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3">
+        <p class="text-[10px] font-bold uppercase text-indigo-600">Forwarded Authority</p>
+        <p id="ai-dispatch-auth" class="font-bold text-indigo-950 mt-0.5">—</p>
+      </div>
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+        <p class="text-[10px] font-bold uppercase text-emerald-600">Department / Govt. Wing</p>
+        <p id="ai-dispatch-dept" class="font-bold text-emerald-950 mt-0.5">—</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Info note -->
+  <div class="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
+    <span class="material-symbols-outlined text-blue-500 text-[18px] shrink-0 mt-0.5">info</span>
+    <p class="text-xs text-slate-600">The AI result is only a suggestion. A <strong>real authority officer</strong> will review your complaint before any action is taken. You'll receive an SMS update at every step.</p>
+  </div>
+
+  <!-- ══ SECTION 3: What Happens Next (Placed at Last) ══ -->
   <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
     <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100" style="background:linear-gradient(135deg,#f0fdf4,#f8fafc)">
       <div class="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center">
@@ -398,37 +435,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Routed Department & Authority Communication Space -->
-  <div id="ai-routed-dispatch-box" class="bg-white border border-indigo-200 rounded-2xl p-5 shadow-sm flex flex-col gap-3">
-    <div class="flex items-center justify-between gap-2 flex-wrap">
-      <div class="flex items-center gap-2">
-        <span class="material-symbols-outlined text-indigo-600 text-[20px]">account_balance</span>
-        <h3 class="text-sm font-bold text-slate-900">Forwarded Department &amp; Authority (Location Match)</h3>
-      </div>
-      <span id="ai-dispatch-status" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">Checking route...</span>
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
-        <p class="text-[10px] font-bold uppercase text-slate-400">Location Mentioned</p>
-        <p id="ai-dispatch-place" class="font-bold text-slate-800 mt-0.5">—</p>
-      </div>
-      <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3">
-        <p class="text-[10px] font-bold uppercase text-indigo-600">Forwarded Authority</p>
-        <p id="ai-dispatch-auth" class="font-bold text-indigo-950 mt-0.5">—</p>
-      </div>
-      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
-        <p class="text-[10px] font-bold uppercase text-emerald-600">Department / Govt. Wing</p>
-        <p id="ai-dispatch-dept" class="font-bold text-emerald-950 mt-0.5">—</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- Info note -->
-  <div class="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3">
-    <span class="material-symbols-outlined text-blue-500 text-[18px] shrink-0 mt-0.5">info</span>
-    <p class="text-xs text-slate-600">The AI result is only a suggestion. A <strong>real authority officer</strong> will review your complaint before any action is taken. You'll receive an SMS update at every step.</p>
   </div>
 
   <!-- Action buttons -->
@@ -610,7 +616,71 @@ function saveAiSafetyNote() {
   syncAiSafetyNoteBadge();
   document.getElementById('ai-safety-note-modal')?.classList.add('hidden');
 }
+
+function openAiRepairPlanModal() {
+  const modal = document.getElementById('ai-repair-plan-modal');
+  if (!modal) return;
+  const cat = (document.getElementById('ai-surface-type')?.textContent || document.getElementById('ai-detected-title')?.textContent || 'Road Hazard').trim();
+  const low = cat.toLowerCase();
+  let method = 'On-site engineering inspection, surface repair, and safety barrier placement.';
+  if (low.includes('pothole') || low.includes('crater') || low.includes('damage')) {
+    method = 'Cleaning debris from the damaged spot, filling with compacted hot-mix asphalt, and sealing edges so water cannot reopen it.';
+  } else if (low.includes('water') || low.includes('drain') || low.includes('flood')) {
+    method = 'Clearing blocked stormwater drains, restoring water runoff slope, and checking road base stability.';
+  } else if (low.includes('light') || low.includes('lamp')) {
+    method = 'Inspecting power lines/pole wiring and replacing faulty street lighting with working LED fixtures for night safety.';
+  } else if (low.includes('sign') || low.includes('signal') || low.includes('marking')) {
+    method = 'Installing clear reflective warning signage or repainting road lane markings to guide traffic safely.';
+  } else if (low.includes('crack') || low.includes('shoulder') || low.includes('pavement')) {
+    method = 'Sealing surface fractures and reinforcing damaged road shoulders before heavy traffic worsens them.';
+  }
+  const score = document.getElementById('ai-dna-score-val')?.textContent?.trim() || 'Calculated on approval';
+  const risk = document.getElementById('ai-risk-level')?.textContent?.trim() || 'Assessed';
+  const pdr = document.getElementById('ai-pdr-value')?.textContent?.trim() || 'Assigned by road office';
+  const auth = document.getElementById('ai-dispatch-auth')?.textContent?.trim() || 'Matched Municipal Authority';
+
+  const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setEl('ai-rp-issue', cat);
+  setEl('ai-rp-method', method);
+  setEl('ai-rp-priority', `${risk} • Score: ${score}`);
+  setEl('ai-rp-team', `${auth} (Expected window: ${pdr})`);
+  modal.classList.remove('hidden');
+}
 </script>
+
+<!-- Recommended Repair Plan Modal (AI Diagnosis Page Only) -->
+<div id="ai-repair-plan-modal" class="hidden fixed inset-0 z-[99998] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) this.classList.add('hidden')">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 flex flex-col gap-3 border border-slate-200">
+    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-emerald-600 text-[20px]">build</span>
+        <h3 class="text-sm font-bold text-slate-900">Recommended Road Repair Plan</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('ai-repair-plan-modal').classList.add('hidden')" class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <p class="text-[10px] font-bold uppercase text-slate-400">Detected Problem</p>
+        <p id="ai-rp-issue" class="font-bold text-slate-900 mt-0.5">&mdash;</p>
+      </div>
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+        <p class="font-bold text-emerald-900">How This Is Typically Fixed</p>
+        <p id="ai-rp-method" class="mt-0.5">&mdash;</p>
+      </div>
+      <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+        <p class="font-bold text-blue-900">Why This Priority</p>
+        <p id="ai-rp-priority" class="mt-0.5">&mdash;</p>
+      </div>
+      <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3">
+        <p class="font-bold text-indigo-900">Handling Road Team &amp; Expected Window</p>
+        <p id="ai-rp-team" class="mt-0.5">&mdash;</p>
+      </div>
+    </div>
+    <button type="button" onclick="document.getElementById('ai-repair-plan-modal').classList.add('hidden')" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">Close</button>
+  </div>
+</div>
 
 <!-- Plain-English Guide Modal (Zero vertical bloat) -->
 <div id="ai-guide-modal" class="hidden fixed inset-0 z-[99998] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) this.classList.add('hidden')">
