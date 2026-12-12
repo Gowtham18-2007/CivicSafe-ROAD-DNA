@@ -322,6 +322,23 @@
           <span id="ai-pdr-target" class="text-[11px] font-semibold text-indigo-800 bg-white border border-indigo-200 px-2.5 py-1 rounded-full shrink-0">&mdash;</span>
         </div>
       </div>
+
+      <!-- Visible Recommended Road Repair Plan Strip (AI Diagnosis Page Only) -->
+      <div id="ai-visible-repair-strip" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-emerald-50/75 border border-emerald-200 rounded-2xl px-4 py-3">
+        <div class="flex items-start gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]">build</span>
+          </span>
+          <div>
+            <p class="text-xs font-bold text-emerald-950">Recommended Road Fix Method</p>
+            <p id="ai-visible-repair-method" class="text-xs text-emerald-900 mt-0.5 leading-relaxed">On-site engineering inspection, surface repair, and safety barrier placement.</p>
+          </div>
+        </div>
+        <button type="button" onclick="openAiRepairPlanModal()" class="inline-flex items-center justify-center gap-1 text-[11px] font-bold px-3 py-1.5 rounded-full bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0 cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[14px]">visibility</span>
+          <span>Full Repair Details</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -356,8 +373,29 @@
     <p class="text-xs text-slate-600">The AI result is only a suggestion. A <strong>real authority officer</strong> will review your complaint before any action is taken. You'll receive an SMS update at every step.</p>
   </div>
 
-  <!-- ══ SECTION 3: What Happens Next (Placed at Last) ══ -->
-  <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">
+  <!-- Action buttons -->
+  <div class="flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" onclick="copyAiDiagnosticSummary(this)" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs cursor-pointer transition-colors">
+        <span class="material-symbols-outlined text-[16px] text-blue-600">content_copy</span><span>Copy Summary</span>
+      </button>
+      <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs cursor-pointer transition-colors">
+        <span class="material-symbols-outlined text-[16px] text-slate-600">print</span><span>Print / Save</span>
+      </button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5 ml-auto">
+      <a href="my-reports.html" class="flex items-center justify-center gap-2 px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-colors">
+        <span class="material-symbols-outlined text-[18px]">list_alt</span>View My Reports
+      </a>
+      <button type="button" onclick="window.location.href='road-dna.html' + (window.__activeAiReportRef ? '?ref=' + encodeURIComponent(window.__activeAiReportRef) : '')" class="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition-colors cursor-pointer">
+        <span>Continue to Road Record</span>
+        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 3: What Happens Next (Kept Last at Bottom of Page) ══ -->
+  <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden mb-2">
     <div class="flex items-center gap-2.5 px-5 py-4 border-b border-slate-100" style="background:linear-gradient(135deg,#f0fdf4,#f8fafc)">
       <div class="w-8 h-8 rounded-xl bg-green-100 flex items-center justify-center">
         <span class="material-symbols-outlined text-green-600 text-[18px]">route</span>
@@ -434,27 +472,6 @@
           <p class="text-xs text-slate-400">A real officer reviews and assigns a repair crew. You'll get notified!</p>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Action buttons -->
-  <div class="flex flex-wrap items-center justify-between gap-2.5 pb-4">
-    <div class="flex flex-wrap items-center gap-2">
-      <button type="button" onclick="copyAiDiagnosticSummary(this)" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs cursor-pointer transition-colors">
-        <span class="material-symbols-outlined text-[16px] text-blue-600">content_copy</span><span>Copy Summary</span>
-      </button>
-      <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm rounded-xl shadow-2xs cursor-pointer transition-colors">
-        <span class="material-symbols-outlined text-[16px] text-slate-600">print</span><span>Print / Save</span>
-      </button>
-    </div>
-    <div class="flex flex-wrap items-center gap-2.5 ml-auto">
-      <a href="my-reports.html" class="flex items-center justify-center gap-2 px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-colors">
-        <span class="material-symbols-outlined text-[18px]">list_alt</span>View My Reports
-      </a>
-      <button type="button" onclick="window.location.href='road-dna.html' + (window.__activeAiReportRef ? '?ref=' + encodeURIComponent(window.__activeAiReportRef) : '')" class="flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition-colors cursor-pointer">
-        <span>Continue to Road Record</span>
-        <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
-      </button>
     </div>
   </div>
   </div>
@@ -617,23 +634,46 @@ function saveAiSafetyNote() {
   document.getElementById('ai-safety-note-modal')?.classList.add('hidden');
 }
 
+function computeAiRepairMethodText(cat) {
+  const low = String(cat || '').toLowerCase();
+  if (low.includes('pothole') || low.includes('crater') || low.includes('damage')) {
+    return 'Cleaning debris from the damaged spot, filling with compacted hot-mix asphalt, and sealing edges so water cannot reopen it.';
+  }
+  if (low.includes('water') || low.includes('drain') || low.includes('flood')) {
+    return 'Clearing blocked stormwater drains, restoring water runoff slope, and checking road base stability.';
+  }
+  if (low.includes('light') || low.includes('lamp')) {
+    return 'Inspecting power lines/pole wiring and replacing faulty street lighting with working LED fixtures for night safety.';
+  }
+  if (low.includes('sign') || low.includes('signal') || low.includes('marking')) {
+    return 'Installing clear reflective warning signage or repainting road lane markings to guide traffic safely.';
+  }
+  if (low.includes('crack') || low.includes('shoulder') || low.includes('pavement')) {
+    return 'Sealing surface fractures and reinforcing damaged road shoulders before heavy traffic worsens them.';
+  }
+  return 'On-site engineering inspection, surface repair, and safety barrier placement.';
+}
+
+function syncVisibleAiRepairMethod() {
+  const cat = (document.getElementById('ai-surface-type')?.textContent || document.getElementById('ai-detected-title')?.textContent || '').trim();
+  const out = document.getElementById('ai-visible-repair-method');
+  if (out) out.textContent = computeAiRepairMethodText(cat);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  syncVisibleAiRepairMethod();
+  const surfEl = document.getElementById('ai-surface-type');
+  if (surfEl && typeof MutationObserver === 'function') {
+    new MutationObserver(syncVisibleAiRepairMethod).observe(surfEl, { childList: true, characterData: true, subtree: true });
+  }
+  setTimeout(syncVisibleAiRepairMethod, 400);
+});
+
 function openAiRepairPlanModal() {
   const modal = document.getElementById('ai-repair-plan-modal');
   if (!modal) return;
   const cat = (document.getElementById('ai-surface-type')?.textContent || document.getElementById('ai-detected-title')?.textContent || 'Road Hazard').trim();
-  const low = cat.toLowerCase();
-  let method = 'On-site engineering inspection, surface repair, and safety barrier placement.';
-  if (low.includes('pothole') || low.includes('crater') || low.includes('damage')) {
-    method = 'Cleaning debris from the damaged spot, filling with compacted hot-mix asphalt, and sealing edges so water cannot reopen it.';
-  } else if (low.includes('water') || low.includes('drain') || low.includes('flood')) {
-    method = 'Clearing blocked stormwater drains, restoring water runoff slope, and checking road base stability.';
-  } else if (low.includes('light') || low.includes('lamp')) {
-    method = 'Inspecting power lines/pole wiring and replacing faulty street lighting with working LED fixtures for night safety.';
-  } else if (low.includes('sign') || low.includes('signal') || low.includes('marking')) {
-    method = 'Installing clear reflective warning signage or repainting road lane markings to guide traffic safely.';
-  } else if (low.includes('crack') || low.includes('shoulder') || low.includes('pavement')) {
-    method = 'Sealing surface fractures and reinforcing damaged road shoulders before heavy traffic worsens them.';
-  }
+  const method = computeAiRepairMethodText(cat);
   const score = document.getElementById('ai-dna-score-val')?.textContent?.trim() || 'Calculated on approval';
   const risk = document.getElementById('ai-risk-level')?.textContent?.trim() || 'Assessed';
   const pdr = document.getElementById('ai-pdr-value')?.textContent?.trim() || 'Assigned by road office';
