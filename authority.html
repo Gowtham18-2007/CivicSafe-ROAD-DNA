@@ -37,6 +37,10 @@
             <span class="material-symbols-outlined text-[16px] text-blue-600">assignment</span>
             <span>Assigned Reports</span>
           </a>
+          <a id="topbar-mod-nearby" href="authority.html?module=nearby" onclick="return switchAuthorityModule('nearby', event)" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+            <span class="material-symbols-outlined text-[16px] text-emerald-600">hub</span>
+            <span>Nearby Authorities</span>
+          </a>
           <a id="topbar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
             <span class="material-symbols-outlined text-[16px] text-orange-500">handyman</span>
             <span>Maintenance &amp; Audit</span>
@@ -589,6 +593,81 @@
     </div>
   </div>
 </div>
+
+  <!-- AUTHORITY MODULE 3: Nearby & Peer Authorities Network (Cross-Verification & Reference) -->
+  <div id="auth-module-nearby" class="hidden flex flex-col gap-3.5">
+    <div class="bg-white border border-emerald-200/90 rounded-2xl p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <span class="material-symbols-outlined text-[22px]">hub</span>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Nearby &amp; Peer Authorities Reference</h2>
+            <span id="nearby-auth-context-pill" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Active Region</span>
+          </div>
+          <p id="nearby-auth-subtitle" class="text-xs text-slate-600 mt-0.5">Verify and connect with neighboring or same-city authorities—whether coordinating road repairs or cross-checking any application difficulties.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="relative w-full sm:w-64">
+          <span class="material-symbols-outlined text-[15px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+          <input id="nearby-auth-search" type="text" oninput="renderAuthorityNearbyDirectory()" placeholder="Search authority, city, corridor, ID..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Scope Tabs -->
+    <div class="bg-white border border-slate-200 rounded-2xl px-4 py-2.5 shadow-xs flex flex-wrap items-center gap-2">
+      <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Scope:</span>
+      <button type="button" id="nearby-tab-recommended" onclick="setNearbyAuthScope('recommended')" class="nearby-scope-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors">Same City &amp; Neighbors</button>
+      <button type="button" id="nearby-tab-same_city" onclick="setNearbyAuthScope('same_city')" class="nearby-scope-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors">Same City / District Only</button>
+      <button type="button" id="nearby-tab-neighbors" onclick="setNearbyAuthScope('neighbors')" class="nearby-scope-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors">Neighboring Corridors</button>
+      <button type="button" id="nearby-tab-all" onclick="setNearbyAuthScope('all')" class="nearby-scope-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors">All App Authorities</button>
+      <span id="nearby-auth-count-label" class="ml-auto text-[11px] font-semibold text-slate-500">0 authorities</span>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <!-- Directory Grid -->
+      <div id="nearby-authorities-grid" class="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-400">Loading nearby &amp; peer authorities...</div>
+      </div>
+
+      <!-- Peer Cross-Verification & App Check Panel -->
+      <div class="xl:col-span-4 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+        <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center gap-2">
+          <span class="material-symbols-outlined text-blue-600 text-[18px]">forum</span>
+          <div>
+            <h3 class="text-xs font-bold text-slate-900">Peer Cross-Verification Note</h3>
+            <p class="text-[10px] text-slate-500">Connect with another authority to verify shared roads or app issues</p>
+          </div>
+        </div>
+        <form id="nearby-peer-connect-form" class="p-4 flex flex-col gap-2.5 border-b border-slate-100" onsubmit="event.preventDefault(); handleSendAuthorityPeerNote();">
+          <div>
+            <label class="text-[11px] font-bold text-slate-700 block mb-1" for="nearby-peer-target">Select Peer Authority</label>
+            <select id="nearby-peer-target" class="w-full h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400" required></select>
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-700 block mb-1" for="nearby-peer-message">Cross-Verification / Coordination Message</label>
+            <textarea id="nearby-peer-message" rows="2" required placeholder="e.g. Checking if ECMC PWD can see the Perundurai Rd report or facing any app sync issue..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"></textarea>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="nearby-peer-sent-msg" class="hidden text-[11px] font-bold text-emerald-700">Note shared!</span>
+            <button type="submit" class="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[15px]">send</span>
+              <span>Send to Peer Authority</span>
+            </button>
+          </div>
+        </form>
+        <div class="p-3.5 bg-slate-50/70">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Recent Peer Cross-Verification Log</p>
+          <div id="nearby-peer-notes-list" class="flex flex-col gap-2 max-h-72 overflow-y-auto">
+            <div class="text-xs text-slate-400 py-3 text-center">No peer cross-verification notes yet.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
 <script>
 const DEFAULT_AUTHORITY_REPORT_DETAILS = {};
@@ -1974,11 +2053,11 @@ function handleAuthSubmitReinspection() {
       </div>
     </div>
 
-    <!-- 3 Authority Portal Modules -->
+    <!-- 4 Authority Portal Modules -->
     <div class="flex flex-col gap-1.5 flex-1">
       <div class="flex items-center justify-between px-1 mb-1">
         <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Authority Portal</span>
-        <span class="text-[11px] text-slate-400 font-medium">3 Modules</span>
+        <span class="text-[11px] text-slate-400 font-medium">4 Modules</span>
       </div>
       <div class="flex flex-col gap-1">
         <a id="sidebar-mod-dashboard" href="authority.html?module=dashboard" onclick="return switchAuthorityModule('dashboard', event)" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
@@ -1991,8 +2070,13 @@ function handleAuthSubmitReinspection() {
           <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">assignment</span>
           <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Assigned Reports</span>
         </a>
-        <a id="sidebar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+        <a id="sidebar-mod-nearby" href="authority.html?module=nearby" onclick="return switchAuthorityModule('nearby', event)" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
           <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">3</span>
+          <span class="material-symbols-outlined text-[20px] text-emerald-600 shrink-0">hub</span>
+          <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Nearby Authorities</span>
+        </a>
+        <a id="sidebar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+          <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">4</span>
           <span class="material-symbols-outlined text-[20px] text-orange-500 shrink-0">handyman</span>
           <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Maintenance &amp; Audit</span>
         </a>
@@ -2024,18 +2108,22 @@ function handleAuthSubmitReinspection() {
 <script>
 function syncAuthorityNavActiveState(activeMod) {
   const isAssigned = activeMod === 'assigned';
+  const isNearby = activeMod === 'nearby';
+  const isDash = !isAssigned && !isNearby;
   const topActive = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap';
   const topIdle = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs';
   const topDash = document.getElementById('topbar-mod-dashboard');
   const topAssn = document.getElementById('topbar-mod-assigned');
-  if (topDash && topAssn) {
-    topDash.className = isAssigned ? topIdle : topActive;
-    topAssn.className = isAssigned ? topActive : topIdle;
-    const iconDash = topDash.querySelector('.material-symbols-outlined');
-    const iconAssn = topAssn.querySelector('.material-symbols-outlined');
-    if (iconDash) iconDash.className = isAssigned ? 'material-symbols-outlined text-[16px] text-blue-600' : 'material-symbols-outlined text-[16px]';
-    if (iconAssn) iconAssn.className = isAssigned ? 'material-symbols-outlined text-[16px]' : 'material-symbols-outlined text-[16px] text-blue-600';
-  }
+  const topNearby = document.getElementById('topbar-mod-nearby');
+  const applyTopState = (el, active, idleIconColor) => {
+    if (!el) return;
+    el.className = active ? topActive : topIdle;
+    const icon = el.querySelector('.material-symbols-outlined');
+    if (icon) icon.className = active ? 'material-symbols-outlined text-[16px]' : `material-symbols-outlined text-[16px] ${idleIconColor}`;
+  };
+  applyTopState(topDash, isDash, 'text-blue-600');
+  applyTopState(topAssn, isAssigned, 'text-blue-600');
+  applyTopState(topNearby, isNearby, 'text-emerald-600');
 
   const sideActive = 'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group';
   const sideIdle = 'flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group';
@@ -2062,20 +2150,234 @@ function syncAuthorityNavActiveState(activeMod) {
         : 'flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900';
     }
   };
-  applySideState(document.getElementById('sidebar-mod-dashboard'), !isAssigned, '1', 'text-blue-600');
+  applySideState(document.getElementById('sidebar-mod-dashboard'), isDash, '1', 'text-blue-600');
   applySideState(document.getElementById('sidebar-mod-assigned'), isAssigned, '2', 'text-blue-600');
-  applySideState(document.getElementById('sidebar-mod-archive'), false, '3', 'text-orange-500');
+  applySideState(document.getElementById('sidebar-mod-nearby'), isNearby, '3', 'text-emerald-600');
+  applySideState(document.getElementById('sidebar-mod-archive'), false, '4', 'text-orange-500');
 }
+
+window.__nearbyAuthScope = 'recommended';
+function setNearbyAuthScope(scope) {
+  window.__nearbyAuthScope = scope || 'recommended';
+  ['recommended', 'same_city', 'neighbors', 'all'].forEach(key => {
+    const btn = document.getElementById('nearby-tab-' + key);
+    if (!btn) return;
+    btn.className = key === window.__nearbyAuthScope
+      ? 'nearby-scope-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors'
+      : 'nearby-scope-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition-colors';
+  });
+  renderAuthorityNearbyDirectory();
+}
+
+function selectPeerAuthorityForNote(authId) {
+  const sel = document.getElementById('nearby-peer-target');
+  if (sel && authId) sel.value = authId;
+  const msg = document.getElementById('nearby-peer-message');
+  if (msg) {
+    msg.focus();
+    msg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function copyPeerAuthorityContact(contactText, btnEl) {
+  if (!contactText) return;
+  try { navigator.clipboard.writeText(contactText); } catch {}
+  if (btnEl) {
+    const orig = btnEl.innerHTML;
+    btnEl.innerHTML = '<span class="material-symbols-outlined text-[13px]">check</span><span>Copied</span>';
+    setTimeout(() => { btnEl.innerHTML = orig; }, 1800);
+  }
+}
+
+async function renderAuthorityNearbyDirectory() {
+  const grid = document.getElementById('nearby-authorities-grid');
+  const pill = document.getElementById('nearby-auth-context-pill');
+  const sub = document.getElementById('nearby-auth-subtitle');
+  const countLbl = document.getElementById('nearby-auth-count-label');
+  const peerSel = document.getElementById('nearby-peer-target');
+  if (!grid || !window.civicDb || typeof window.civicDb.getInvolvedAuthoritiesDirectory !== 'function') return;
+
+  const profile = (typeof getUserProfile === 'function' ? await getUserProfile() : null)
+    || (typeof getCachedLocalProfile === 'function' ? getCachedLocalProfile() : null);
+  const myId = String(profile?.id || '').toUpperCase();
+  const myCityKey = String(profile?.cityKey || '').toLowerCase();
+  const myCityName = String(profile?.cityName || '').trim();
+  const myDirRecord = window.civicDb.getInvolvedAuthoritiesDirectory().find(a => String(a.id).toUpperCase() === myId || (myCityKey && a.cityKey === myCityKey));
+  const myDistrict = String(myDirRecord?.district || myCityName || '').toLowerCase();
+  const myNeighbors = new Set((myDirRecord?.neighbors || []).map(n => String(n).toLowerCase()));
+
+  if (pill) {
+    pill.textContent = myCityName ? `Your City: ${myCityName}${myDirRecord?.district && myDirRecord.district !== myCityName ? ' (' + myDirRecord.district + ' Dist.)' : ''}` : 'All Regions View';
+  }
+  if (sub && myCityName) {
+    sub.textContent = `Showing other authorities in ${myCityName}, nearby district corridors, and peer units across the app so you can cross-verify issues or coordinate repairs.`;
+  }
+
+  const allDirs = window.civicDb.getInvolvedAuthoritiesDirectory().filter(a => String(a.id).toUpperCase() !== myId);
+  const classifyRelation = (a) => {
+    const aCity = String(a.cityKey || '').toLowerCase();
+    const aDist = String(a.district || a.cityName || '').toLowerCase();
+    if (myCityKey && (aCity === myCityKey || (myDistrict && aDist === myDistrict))) return 'same_city';
+    if (myCityKey && (myNeighbors.has(aCity) || (Array.isArray(a.neighbors) && a.neighbors.map(n => n.toLowerCase()).includes(myCityKey)))) return 'neighbors';
+    return 'other';
+  };
+
+  if (peerSel) {
+    const prevVal = peerSel.value;
+    peerSel.innerHTML = allDirs.map(a => {
+      const rel = classifyRelation(a);
+      const tag = rel === 'same_city' ? `[Same City/Dist: ${a.cityName}]` : (rel === 'neighbors' ? `[Nearby: ${a.cityName}]` : `[${a.cityName}]`);
+      return `<option value="${String(a.id).replace(/"/g, '&quot;')}">${tag} ${a.department} (${a.name})</option>`;
+    }).join('');
+    if (prevVal && Array.from(peerSel.options).some(o => o.value === prevVal)) peerSel.value = prevVal;
+  }
+
+  const scope = window.__nearbyAuthScope || 'recommended';
+  const searchVal = (document.getElementById('nearby-auth-search')?.value || '').trim().toLowerCase();
+
+  let list = allDirs.map(a => ({ ...a, _rel: classifyRelation(a) }));
+  if (myCityKey) {
+    if (scope === 'same_city') list = list.filter(a => a._rel === 'same_city');
+    else if (scope === 'neighbors') list = list.filter(a => a._rel === 'neighbors');
+    else if (scope === 'recommended') {
+      const rec = list.filter(a => a._rel === 'same_city' || a._rel === 'neighbors');
+      if (rec.length > 0) list = rec;
+    }
+  }
+  if (searchVal) {
+    list = list.filter(a => `${a.id} ${a.cityName} ${a.district || ''} ${a.name} ${a.position} ${a.department} ${a.govtManagement} ${a.zone}`.toLowerCase().includes(searchVal));
+  }
+
+  const relOrder = { same_city: 0, neighbors: 1, other: 2 };
+  list.sort((a, b) => relOrder[a._rel] - relOrder[b._rel]);
+
+  if (countLbl) countLbl.textContent = `${list.length} authorit${list.length === 1 ? 'y' : 'ies'}`;
+
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escJs = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-200 rounded-2xl p-6 text-center text-xs text-slate-500">No authorities matched this filter. Switch to <strong>All App Authorities</strong> to browse all regions.</div>`;
+  } else {
+    grid.innerHTML = list.map(a => {
+      const relBadge = a._rel === 'same_city'
+        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Same City / District</span>`
+        : (a._rel === 'neighbors'
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Neighboring Corridor</span>`
+          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Peer Authority</span>`);
+      const contactBundle = `${a.name} (${a.department}) | ${a.email} | ${a.phone}`;
+      return `
+        <div class="bg-white border ${a._rel === 'same_city' ? 'border-emerald-200' : 'border-slate-200'} rounded-2xl p-4 shadow-xs flex flex-col justify-between gap-2.5">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800">${esc(a.id)}</span>
+                ${relBadge}
+              </div>
+              <span class="text-[10px] font-bold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-full">${esc(a.cityName)}</span>
+            </div>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">${esc(a.name)}</h4>
+              <p class="text-[11px] font-semibold text-blue-700">${esc(a.position)}</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-[11px] space-y-1">
+              <p><span class="text-slate-400 font-semibold">Department:</span> <strong class="text-indigo-900">${esc(a.department)}</strong></p>
+              <p><span class="text-slate-400 font-semibold">Govt. Wing:</span> <span class="text-emerald-800 font-semibold">${esc(a.govtManagement)}</span></p>
+              <p><span class="text-slate-400 font-semibold">Jurisdiction:</span> <span class="text-slate-700">${esc(a.zone)}</span></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+              <a href="mailto:${esc(a.email)}" class="inline-flex items-center gap-1 text-blue-700 hover:underline truncate"><span class="material-symbols-outlined text-[13px]">mail</span>${esc(a.email)}</a>
+              <span class="text-slate-300">&bull;</span>
+              <a href="tel:${esc(a.phone)}" class="inline-flex items-center gap-1 text-slate-700 hover:underline"><span class="material-symbols-outlined text-[13px]">call</span>${esc(a.phone)}</a>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="selectPeerAuthorityForNote('${escJs(a.id)}')" class="flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[14px]">forum</span>
+              <span>Cross-Verify / Connect</span>
+            </button>
+            <button type="button" onclick="copyPeerAuthorityContact('${escJs(contactBundle)}', this)" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[14px]">content_copy</span>
+              <span>Copy</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderAuthorityPeerNotesLog();
+}
+
+function renderAuthorityPeerNotesLog() {
+  const listEl = document.getElementById('nearby-peer-notes-list');
+  if (!listEl || !window.civicDb || typeof window.civicDb.getAuthorityPeerNotes !== 'function') return;
+  const notes = window.civicDb.getAuthorityPeerNotes();
+  if (notes.length === 0) {
+    listEl.innerHTML = `<div class="text-xs text-slate-400 py-3 text-center">No peer cross-verification notes yet.</div>`;
+    return;
+  }
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  listEl.innerHTML = notes.slice(0, 12).map(n => `
+    <div class="bg-white border border-slate-200 rounded-xl p-2.5 text-[11px] flex flex-col gap-1">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-slate-900 truncate">${esc(n.fromCity)} &rarr; ${esc(n.toCity || n.toName)}</span>
+        <span class="text-[10px] text-slate-400 shrink-0">${new Date(n.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+      </div>
+      <p class="text-[10px] font-semibold text-blue-700 truncate">To: ${esc(n.toDept || n.toName)}</p>
+      <p class="text-slate-700 leading-relaxed">${esc(n.message)}</p>
+    </div>
+  `).join('');
+}
+
+async function handleSendAuthorityPeerNote() {
+  if (!window.civicDb || typeof window.civicDb.sendAuthorityPeerNote !== 'function') return;
+  const targetId = document.getElementById('nearby-peer-target')?.value || '';
+  const msgEl = document.getElementById('nearby-peer-message');
+  const msg = msgEl?.value?.trim() || '';
+  if (!msg) return;
+  const target = (window.civicDb.getInvolvedAuthoritiesDirectory() || []).find(a => a.id === targetId);
+  const profile = (typeof getUserProfile === 'function' ? await getUserProfile() : null)
+    || (typeof getCachedLocalProfile === 'function' ? getCachedLocalProfile() : null);
+
+  window.civicDb.sendAuthorityPeerNote({
+    fromName: profile?.full_name || 'Authority Official',
+    fromCity: profile?.cityName || 'Authority Portal',
+    fromDept: profile?.department || 'Road Authority',
+    toId: targetId,
+    toName: target?.name || targetId,
+    toDept: target?.department || '',
+    toCity: target?.cityName || '',
+    message: msg
+  });
+  if (msgEl) msgEl.value = '';
+  const fb = document.getElementById('nearby-peer-sent-msg');
+  if (fb) {
+    fb.classList.remove('hidden');
+    setTimeout(() => fb.classList.add('hidden'), 2400);
+  }
+  renderAuthorityPeerNotesLog();
+}
+
+document.addEventListener('civic:authority-peer-notes-updated', renderAuthorityPeerNotesLog);
 
 function switchAuthorityModule(moduleName, ev) {
   if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
-  const target = moduleName === 'assigned' ? 'assigned' : 'dashboard';
+  const target = moduleName === 'assigned'
+    ? 'assigned'
+    : (moduleName === 'nearby' ? 'nearby' : 'dashboard');
   window.__activeAuthorityModule = target;
 
   const modDash = document.getElementById('auth-module-dashboard');
   const modAssn = document.getElementById('auth-module-assigned');
+  const modNearby = document.getElementById('auth-module-nearby');
   if (modDash) modDash.classList.toggle('hidden', target !== 'dashboard');
   if (modAssn) modAssn.classList.toggle('hidden', target !== 'assigned');
+  if (modNearby) modNearby.classList.toggle('hidden', target !== 'nearby');
+
+  if (target === 'nearby') {
+    renderAuthorityNearbyDirectory();
+  }
 
   try {
     const url = new URL(window.location.href);
@@ -2117,9 +2419,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('module') === 'assigned' || window.location.hash === '#assigned') {
       initialMod = 'assigned';
+    } else if (params.get('module') === 'nearby' || window.location.hash === '#nearby') {
+      initialMod = 'nearby';
     }
   } catch {}
   switchAuthorityModule(initialMod);
+  setTimeout(() => renderAuthorityNearbyDirectory(), 120);
   // Keep sidebar module badges 1, 2, 3 intact across any async auth.js updates
   setTimeout(() => syncAuthorityNavActiveState(window.__activeAuthorityModule || initialMod), 80);
   setTimeout(() => syncAuthorityNavActiveState(window.__activeAuthorityModule || initialMod), 350);

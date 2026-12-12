@@ -439,6 +439,108 @@ const CIVIC_CITY_AUTHORITY_CATALOG = [
   }
 ];
 
+const CIVIC_CUSTOM_AUTHORITIES_KEY = 'civic_custom_authorities_directory';
+const CIVIC_AUTHORITY_PEER_NOTES_KEY = 'civic_authority_peer_notes';
+
+const CIVIC_INVOLVED_AUTHORITIES_DIRECTORY = [
+  { id: 'POL-CBE-01', cityKey: 'coimbatore', cityName: 'Coimbatore', district: 'Coimbatore', name: 'Inspector R. Kumar', position: 'Inspector of Police — Traffic & Road Safety Enforcement', department: 'Coimbatore Traffic Police', govtManagement: 'Coimbatore City Municipal Corporation (CCMC) — Roads & Highways Dept', zone: 'Gandhipuram, R.S. Puram, Peelamedu, Race Course, Ukkadam, Avinashi Road', email: 'traffic.inspector.cbe@tnpolice.gov.in', phone: '+91 422 230 1122', neighbors: ['tiruppur', 'pollachi', 'erode', 'sathyamangalam'] },
+  { id: 'GOV-AUTH-01', cityKey: 'coimbatore', cityName: 'Coimbatore', district: 'Coimbatore', name: 'Er. S. Karthik', position: 'Assistant Executive Engineer (Roads & Bridges)', department: 'Coimbatore Government Road Authority', govtManagement: 'Coimbatore City Municipal Corporation (CCMC) — Road Engineering Wing', zone: 'Ward 24, East & Central Municipal Zones, Saravanampatti', email: 'aee.roads@ccmc.gov.in', phone: '+91 422 239 0261', neighbors: ['tiruppur', 'pollachi', 'erode', 'sathyamangalam'] },
+  { id: 'AUTH-CBE-01', cityKey: 'coimbatore', cityName: 'Coimbatore', district: 'Coimbatore', name: 'Officer J. Miller', position: 'Traffic & Municipal Liaison Officer', department: 'Coimbatore Traffic Police & Road Authority', govtManagement: 'Coimbatore City Municipal Corporation (CCMC) — Roads & Highways Dept', zone: 'Ward 24, East Zone, Singanallur, Saibaba Colony', email: 'ward24.roads@ccmc.gov.in', phone: '+91 422 239 0104', neighbors: ['tiruppur', 'pollachi', 'erode', 'sathyamangalam'] },
+  { id: 'GOV-CBE-2024-0088', cityKey: 'coimbatore', cityName: 'Coimbatore', district: 'Coimbatore', name: 'Coimbatore Road Authority Officer', position: 'Senior Infrastructure Control Officer', department: 'Coimbatore Road Authority', govtManagement: 'Coimbatore City Municipal Corporation (CCMC) — Infrastructure Control', zone: 'Ward 24, East Zone & Arterial Junctions', email: 'control.cbe@ccmc.gov.in', phone: '+91 422 230 0088', neighbors: ['tiruppur', 'pollachi', 'erode', 'sathyamangalam'] },
+  { id: 'POL-ERD-01', cityKey: 'erode', cityName: 'Erode', district: 'Erode', name: 'Inspector K. Murugan', position: 'Inspector — Erode District Traffic & Road Control', department: 'Erode Traffic Police & Roads Division', govtManagement: 'Erode City Municipal Corporation (ECMC) — Public Works & Roads Dept', zone: 'Erode Junction, Brough Road, Perundurai Road, Chithode', email: 'traffic.erode@tnpolice.gov.in', phone: '+91 424 226 1100', neighbors: ['sathyamangalam', 'tiruppur', 'salem', 'coimbatore'] },
+  { id: 'ECMC-PWD-01', cityKey: 'erode', cityName: 'Erode', district: 'Erode', name: 'Er. T. Senthil', position: 'Executive Engineer — Public Works & Road Maintenance', department: 'Erode City Municipal Corporation (ECMC) — Public Works & Roads Dept', govtManagement: 'Erode City Municipal Corporation (ECMC) — Municipal Engineering Wing', zone: 'Erode Corporation Wards 1–60, Perundurai & Bhavani Ring Corridors', email: 'ee.roads@ecmc.gov.in', phone: '+91 424 225 4100', neighbors: ['sathyamangalam', 'tiruppur', 'salem', 'coimbatore'] },
+  { id: 'ERD-HWY-02', cityKey: 'erode', cityName: 'Erode', district: 'Erode', name: 'Er. P. Kavitha', position: 'Divisional Engineer — District Highways & Bridges', department: 'Erode District Highways & Rural Roads Wing', govtManagement: 'Tamil Nadu Highways & Minor Ports Dept — Erode Division', zone: 'Gobichettipalayam, Bhavani, Perundurai, Chithode & NH-544 Link', email: 'de.highways.erode@tnhighways.gov.in', phone: '+91 424 226 3320', neighbors: ['sathyamangalam', 'tiruppur', 'salem', 'coimbatore'] },
+  { id: 'POL-SATHY-01', cityKey: 'sathyamangalam', cityName: 'Sathyamangalam', district: 'Erode', name: 'Inspector A. Selvam', position: 'Sub-Inspector — NH-948 Highway Patrol', department: 'Sathyamangalam Traffic Police & Highways Dept', govtManagement: 'Sathyamangalam Municipality & Erode District Highways Dept', zone: 'NH-948, Bhavani Sagar, Bannari & Athani Corridor (Erode District)', email: 'sathy.traffic@tnpolice.gov.in', phone: '+91 4295 220 100', neighbors: ['erode', 'coimbatore', 'tiruppur'] },
+  { id: 'POL-TPR-01', cityKey: 'tiruppur', cityName: 'Tiruppur', district: 'Tiruppur', name: 'Inspector S. Nathan', position: 'Traffic Inspector — Industrial Highway Unit', department: 'Tiruppur Traffic Police & Highways Division', govtManagement: 'Tiruppur City Municipal Corporation — Highways & Road Maintenance Dept', zone: 'Tiruppur City, Palladam, Kangeyam & Dharapuram Corridors', email: 'traffic.tiruppur@tnpolice.gov.in', phone: '+91 421 224 2100', neighbors: ['erode', 'coimbatore', 'pollachi'] },
+  { id: 'POL-CHN-01', cityKey: 'chennai', cityName: 'Chennai', district: 'Chennai', name: 'Inspector M. Sundar', position: 'Traffic Inspector — Metropolitan Corridor Safety', department: 'Greater Chennai Traffic Police & Corp. Roads', govtManagement: 'Greater Chennai Corporation (GCC) — Bridges & Road Infrastructure Dept', zone: 'Anna Nagar, T. Nagar, Adyar, Velachery, Tambaram, Guindy, OMR', email: 'traffic.north.chn@tnpolice.gov.in', phone: '+91 44 2345 2360', neighbors: ['bengaluru', 'trichy', 'salem'] },
+  { id: 'GOV-CHN-02', cityKey: 'chennai', cityName: 'Chennai', district: 'Chennai', name: 'Er. K. Divya', position: 'Divisional Engineer — Bus Route Roads', department: 'Greater Chennai Corporation (GCC) — Special Projects & Roads', govtManagement: 'Greater Chennai Corporation (GCC) — Special Projects & Roads Dept', zone: 'Chennai Metropolitan Zones 1–15', email: 'de.roads@chennaicorporation.gov.in', phone: '+91 44 2561 9200', neighbors: ['bengaluru', 'trichy', 'salem'] },
+  { id: 'POL-MDU-01', cityKey: 'madurai', cityName: 'Madurai', district: 'Madurai', name: 'Inspector V. Rajan', position: 'Inspector — Traffic Planning & Road Safety', department: 'Madurai Traffic Police & Road Authority', govtManagement: 'Madurai City Municipal Corporation — Public Works & Road Safety Dept', zone: 'Mattuthavani, Periyar Bus Stand & Ring Road Sectors', email: 'traffic.madurai@tnpolice.gov.in', phone: '+91 452 253 1100', neighbors: ['trichy', 'salem', 'pollachi'] },
+  { id: 'POL-SLM-01', cityKey: 'salem', cityName: 'Salem', district: 'Salem', name: 'Inspector P. Babu', position: 'Traffic Inspector — NH-44 Central Zone', department: 'Salem Traffic Police & Road Authority', govtManagement: 'Salem City Municipal Corporation — Highways & Road Engineering Dept', zone: 'Salem Central, Attur & Mettur Road', email: 'traffic.salem@tnpolice.gov.in', phone: '+91 427 241 1100', neighbors: ['erode', 'trichy', 'tiruppur', 'bengaluru'] },
+  { id: 'POL-TRY-01', cityKey: 'trichy', cityName: 'Tiruchirappalli', district: 'Tiruchirappalli', name: 'Inspector R. Arvind', position: 'Inspector — Urban Traffic Management', department: 'Trichy Traffic Police & Road Authority', govtManagement: 'Tiruchirappalli City Municipal Corporation — Road Infrastructure Dept', zone: 'Trichy Central, Srirangam & Cantonment', email: 'traffic.trichy@tnpolice.gov.in', phone: '+91 431 241 1100', neighbors: ['madurai', 'salem'] },
+  { id: 'POL-PLH-01', cityKey: 'pollachi', cityName: 'Pollachi', district: 'Coimbatore', name: 'Inspector M. Prakash', position: 'Inspector — Rural Highways Traffic Unit', department: 'Pollachi Traffic Police & Rural Infrastructure Board', govtManagement: 'Pollachi Municipality & Rural Road Infrastructure Board', zone: 'Pollachi & Valparai Ghat Corridor', email: 'traffic.pollachi@tnpolice.gov.in', phone: '+91 4259 224 100', neighbors: ['coimbatore', 'tiruppur', 'madurai'] },
+  { id: 'POL-BLR-01', cityKey: 'bengaluru', cityName: 'Bengaluru', district: 'Bengaluru', name: 'Inspector N. Rajesh', position: 'Police Inspector — Traffic East Division', department: 'Bengaluru Traffic Police & BBMP Roads', govtManagement: 'Bruhat Bengaluru Mahanagara Palike (BBMP) — Road Infrastructure Division', zone: 'Whitefield, Indiranagar & Koramangala', email: 'inspector.east@btp.gov.in', phone: '+91 80 2294 2000', neighbors: ['salem', 'chennai'] }
+];
+
+function getInvolvedAuthoritiesDirectory() {
+  let custom = [];
+  try {
+    const raw = localStorage.getItem(CIVIC_CUSTOM_AUTHORITIES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) custom = parsed;
+    }
+  } catch {}
+  return [...CIVIC_INVOLVED_AUTHORITIES_DIRECTORY, ...custom];
+}
+
+function saveCustomAuthorityEntry({ name, region, contact }) {
+  const cleanName = String(name || '').trim();
+  const cleanRegion = String(region || '').trim();
+  const cleanContact = String(contact || '').trim();
+  if (!cleanName || !cleanRegion) return null;
+  const slug = cleanRegion.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6) || 'CITY';
+  const entry = {
+    id: `CUSTOM-${slug.toUpperCase()}-${String(Date.now()).slice(-3)}`,
+    cityKey: cleanRegion.toLowerCase().split(/[\s,]+/)[0] || slug,
+    cityName: cleanRegion,
+    district: cleanRegion,
+    name: `${cleanName} Duty Officer`,
+    position: 'Connected Municipal / Road Authority',
+    department: cleanName,
+    govtManagement: `${cleanRegion} Municipal & Road Infrastructure Authority`,
+    zone: cleanRegion,
+    email: cleanContact.includes('@') ? cleanContact : `contact@${slug}.gov.in`,
+    phone: cleanContact && !cleanContact.includes('@') ? cleanContact : 'Municipal Control Desk',
+    neighbors: [],
+    isCustom: true
+  };
+  let existing = [];
+  try {
+    const raw = localStorage.getItem(CIVIC_CUSTOM_AUTHORITIES_KEY);
+    if (raw) existing = JSON.parse(raw) || [];
+  } catch {}
+  existing.unshift(entry);
+  try {
+    localStorage.setItem(CIVIC_CUSTOM_AUTHORITIES_KEY, JSON.stringify(existing.slice(0, 40)));
+  } catch {}
+  return entry;
+}
+
+function getAuthorityPeerNotes() {
+  try {
+    const raw = localStorage.getItem(CIVIC_AUTHORITY_PEER_NOTES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
+}
+
+function sendAuthorityPeerNote({ fromName, fromCity, fromDept, toId, toName, toDept, toCity, message }) {
+  const cleanMsg = String(message || '').trim();
+  if (!cleanMsg) return null;
+  const list = getAuthorityPeerNotes();
+  const note = {
+    id: 'PEER-' + Date.now() + '-' + Math.floor(100 + Math.random() * 899),
+    fromName: fromName || 'Authority Official',
+    fromCity: fromCity || 'Verified City',
+    fromDept: fromDept || 'Road Authority',
+    toId: toId || '',
+    toName: toName || 'Peer Authority',
+    toDept: toDept || '',
+    toCity: toCity || '',
+    message: cleanMsg,
+    createdAt: new Date().toISOString()
+  };
+  list.unshift(note);
+  try {
+    localStorage.setItem(CIVIC_AUTHORITY_PEER_NOTES_KEY, JSON.stringify(list.slice(0, 80)));
+  } catch {}
+  document.dispatchEvent(new CustomEvent('civic:authority-peer-notes-updated', { detail: list }));
+  return note;
+}
+
 function toTitleCaseCity(raw) {
   return String(raw || '').trim().replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
@@ -659,7 +761,7 @@ function getReportReviewState(reportIdOrRef, fallbackStatus, remoteReport) {
   }
   return enrichReviewBooleans({
     adminStatus: 'pending',
-    adminThought: 'Awaiting Admin review to confirm authenticity before sending to Authorities for verification.',
+    adminThought: 'Your report is currently under administrative verification. Upon approval, it will be formally transferred to the designated municipal authority for field inspection and action.',
     authorityStatus: 'not_sent',
     assignedAuthority: 'Pending Admin Screening',
     authorityVerified: false,
@@ -1861,7 +1963,7 @@ function getUserReportStatusSummary(report) {
   const problemSolved = !isRejectedByAdmin && !isNeedsInfo && rev.problemSolved;
   const aStatus = String(rev.authorityStatus || '').toLowerCase();
 
-  let authorityLabel = `Not Sent Yet — Pending Admin Review (${authorityName})`;
+  let authorityLabel = `Under Administrative Verification — Pending Transfer to ${authorityName}`;
   let authorityTone = 'amber';
   if (isRejectedByAdmin) {
     authorityLabel = 'Not Sent to Authority (Rejected by Admin)';
@@ -1897,7 +1999,9 @@ function getUserReportStatusSummary(report) {
       ? 'Not Applicable (Rejected)'
       : (isNeedsInfo
         ? 'Waiting for Admin Acceptance (More Info Requested)'
-        : (aStatus === 'not_completed' ? 'Not Completed Yet (Reason Logged)' : 'Not Solved Yet (Pending / Under Repair)')));
+        : (!sentToAuthority
+          ? 'Pending Administrative Approval & Authority Transfer'
+          : (aStatus === 'not_completed' ? 'Not Completed Yet (Reason Logged)' : 'Not Solved Yet (Pending / Under Repair)'))));
   let solvedTone = problemSolved ? 'emerald' : (isRejectedByAdmin ? 'red' : 'amber');
 
   return {
@@ -2514,7 +2618,11 @@ window.civicDb = {
   extractSiteTriage,
   extractVoiceNote,
   normalizeReportForActiveLanguage,
-  sanitizeStringSingleLanguage
+  sanitizeStringSingleLanguage,
+  getInvolvedAuthoritiesDirectory,
+  saveCustomAuthorityEntry,
+  getAuthorityPeerNotes,
+  sendAuthorityPeerNote
 };
 
 // Auto-hydrate pages from live Supabase data & active logged-in user on load
@@ -2545,6 +2653,130 @@ window.addEventListener('DOMContentLoaded', async () => {
           h1.textContent = `Welcome back, ${firstName}!`;
         }
       }
+    }
+
+    // 0b. Citizen Topbar Notification Option (Pending / Active Reports -> My Reports -> Road DNA / AI Analysis if verified)
+    const isCitizenModulePage = !path.endsWith('login.html') && !path.endsWith('index.html') && !path.endsWith('admin.html') && !path.endsWith('authority.html') && !path.endsWith('maintenance.html');
+    const isCitizenBellUser = !activeProfile || activeProfile.role === 'citizen';
+    if (isCitizenModulePage && isCitizenBellUser) {
+      const renderUserNotifBell = async (preloadedList) => {
+        const topbar = document.getElementById('civic-topbar');
+        if (!topbar) return;
+        const profBtn = topbar.querySelector('button[onclick*="profile.html"]');
+        if (!profBtn || !profBtn.parentElement) return;
+
+        let wrapper = document.getElementById('user-notif-bell-wrapper');
+        if (!wrapper) {
+          wrapper = document.createElement('div');
+          wrapper.id = 'user-notif-bell-wrapper';
+          wrapper.className = 'relative shrink-0';
+          wrapper.innerHTML = `
+            <button type="button" id="user-header-notif-bell" title="My Pending Reports — Check Status & Re-Analyze Verified Reports"
+                    class="relative w-9 h-9 rounded-full bg-slate-100 hover:bg-blue-50 border border-slate-200 flex items-center justify-center text-slate-700 hover:text-blue-700 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[20px]">notifications</span>
+              <span id="user-bell-count-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm">0</span>
+            </button>
+            <div id="user-notif-dropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden z-[9999]">
+              <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-blue-400 text-[18px]">notifications_active</span>
+                  <span class="text-xs font-bold">My Active Reports</span>
+                </div>
+                <a href="my-reports.html" class="text-[11px] font-semibold text-blue-300 hover:text-white">Open My Reports</a>
+              </div>
+              <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-100 text-[10px] text-slate-500">
+                Select a pending report to view in My Reports. Verified reports can be re-checked in Road DNA &amp; AI Analysis.
+              </div>
+              <div id="user-notif-dropdown-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                <div class="p-4 text-xs text-slate-400 text-center">Loading reports...</div>
+              </div>
+            </div>
+          `;
+          profBtn.parentElement.insertBefore(wrapper, profBtn);
+
+          const bellBtn = document.getElementById('user-header-notif-bell');
+          const dropdown = document.getElementById('user-notif-dropdown');
+          if (bellBtn && dropdown) {
+            bellBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const willOpen = dropdown.classList.contains('hidden');
+              dropdown.classList.toggle('hidden');
+              if (willOpen) renderUserNotifBell();
+            });
+            document.addEventListener('click', (e) => {
+              if (!wrapper.contains(e.target)) {
+                dropdown.classList.add('hidden');
+              }
+            });
+          }
+        }
+
+        const listEl = document.getElementById('user-notif-dropdown-list');
+        const badgeEl = document.getElementById('user-bell-count-badge');
+        if (!listEl) return;
+
+        let scoped = Array.isArray(preloadedList) ? preloadedList : null;
+        if (!scoped) {
+          const sess = typeof getSession === 'function' ? await getSession() : null;
+          scoped = await getUserScopedReports(activeProfile, sess);
+        }
+
+        // Exclude rejected reports AND completed/solved reports (verified & resolved by admin + authority)
+        const eligible = (scoped || []).filter(r => {
+          const rev = getReportReviewState(r.report_ref || r.id, r.status, r);
+          const st = String(r.status || '').toLowerCase();
+          const authSt = String(rev.authorityStatus || '').toLowerCase();
+          const isRejected = rev.adminStatus === 'rejected' || st === 'rejected';
+          const isCompleted = Boolean(rev.problemSolved) ||
+            ['repaired', 'reinspected', 'closed'].includes(st) ||
+            ['repaired', 'reinspected', 'closed'].includes(authSt);
+          return !isRejected && !isCompleted;
+        });
+
+        if (badgeEl) {
+          if (eligible.length > 0) {
+            badgeEl.textContent = String(eligible.length);
+            badgeEl.classList.remove('hidden');
+          } else {
+            badgeEl.classList.add('hidden');
+          }
+        }
+
+        if (eligible.length === 0) {
+          listEl.innerHTML = `<div class="p-4 text-xs text-slate-500 text-center leading-relaxed">No pending reports available. Completed and rejected reports are not shown here.</div>`;
+          return;
+        }
+
+        const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        listEl.innerHTML = eligible.map(r => {
+          const refToken = r.report_ref || r.id || '';
+          const rev = getReportReviewState(refToken, r.status, r);
+          const isVerified = rev.adminStatus === 'approved';
+          const isNeedsInfo = rev.adminStatus === 'needs_info';
+          const statusChip = isVerified
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Verified &bull; Re-Check Ready</span>`
+            : (isNeedsInfo
+              ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 border border-violet-200">Info Requested</span>`
+              : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Pending Verification</span>`);
+          const targetUrl = `my-reports.html?ref=${encodeURIComponent(refToken)}`;
+          return `
+            <a href="${targetUrl}" class="block px-4 py-3 hover:bg-blue-50/70 transition-colors cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900 truncate">${esc(r.category || 'Road Issue')}</span>
+                ${statusChip}
+              </div>
+              <p class="text-[11px] text-slate-600 truncate mt-0.5">${esc(r.address || r.city_name || 'Location attached')}</p>
+              <div class="flex items-center justify-between gap-2 mt-1 text-[10px] text-slate-400">
+                <span class="font-mono font-semibold text-slate-500">${esc(refToken)}</span>
+                <span>${new Date(r.created_at || Date.now()).toLocaleDateString()}</span>
+              </div>
+            </a>
+          `;
+        }).join('');
+      };
+
+      renderUserNotifBell();
+      document.addEventListener('civic:my-reports-updated', () => renderUserNotifBell());
     }
 
     // 1. Road DNA page: hydrate dynamically from ONLY the logged-in user's reports (staff see queue)
@@ -2588,12 +2820,12 @@ window.addEventListener('DOMContentLoaded', async () => {
             ? `Report #${repRef} Rejected by Admin — Scores Not Generated`
             : (isNeedsInfo
               ? `Report #${repRef} Held by Admin — Additional Info ${rev.userRepliedForReview ? 'Submitted for Re-Verification' : 'Requested'}`
-              : `Report #${repRef} Submitted — Waiting for Admin Acceptance`));
+              : `Report #${repRef} — Under Administrative Verification`));
           setTxt('road-dna-pending-desc', isRejected
             ? `Admin rejected this submission ("${rev.adminThought || 'Flagged invalid'}"), so Road Health Score, Road DNA, and AI predictions were not generated.`
             : (isNeedsInfo
               ? `Admin asked for more details ("${rev.adminInfoRequest || rev.adminThought || 'Please share more info'}"). Open My Reports to respond so Admin can re-verify and accept. Road Score, AI Diagnosis, and Authority dispatch remain locked until Admin accepts.`
-              : `Your report (${targetRep.category || 'Road Issue'} at ${targetRep.address || cityLabel}) is currently processing Admin verification. Road Health Score, AI Diagnosis, and Predicted Resolution Time (PDR) will remain fresh and only generate after Admin accepts the report.`));
+              : `Your submission (${targetRep.category || 'Road Issue'} at ${targetRep.address || cityLabel}) is currently being verified by an administrator. Once approved, it will be formally transferred to the designated municipal road authority, and your Road Health Score, AI Diagnosis, and Predicted Resolution Time (PDR) will be generated automatically.`));
           return;
         }
 
@@ -2735,7 +2967,12 @@ window.addEventListener('DOMContentLoaded', async () => {
 
         const urlParams = new URLSearchParams(window.location.search);
         const requestedRef = urlParams.get('ref') || urlParams.get('id') || '';
-        let initialIdx = requestedRef ? allReal.findIndex(r => String(r.report_ref || r.id) === requestedRef) : 0;
+        let initialIdx = requestedRef
+          ? allReal.findIndex(r =>
+              String(r.report_ref || '').toUpperCase() === requestedRef.toUpperCase() ||
+              String(r.id || '') === requestedRef
+            )
+          : 0;
         if (initialIdx < 0) initialIdx = 0;
 
         if (selectorEl) {
@@ -2771,7 +3008,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       const session = typeof getSession === 'function' ? await getSession() : null;
       const isCitizenUser = !activeProfile || activeProfile.role === 'citizen';
       const params = new URLSearchParams(window.location.search);
-      let reportId = params.get('id') || sessionStorage.getItem('latestReportId');
+      let reportId = params.get('id') || params.get('ref') || sessionStorage.getItem('latestReportId');
       const allRealAi = isCitizenUser
         ? await getUserScopedReports(activeProfile, session)
         : await getModerationQueueReports();
@@ -2780,7 +3017,10 @@ window.addEventListener('DOMContentLoaded', async () => {
         report = null;
       }
       if (!report && reportId) {
-        report = allRealAi.find(r => String(r.report_ref || r.id) === reportId) || null;
+        report = allRealAi.find(r =>
+          String(r.id || '') === String(reportId) ||
+          String(r.report_ref || '').toUpperCase() === String(reportId).toUpperCase()
+        ) || null;
       }
       if (!report) {
         report = allRealAi[0] || null;
@@ -2809,12 +3049,12 @@ window.addEventListener('DOMContentLoaded', async () => {
             ? `Report #${repRef} Rejected by Admin — Diagnosis Blocked`
             : (isNeedsInfo
               ? `Report #${repRef} Held by Admin — Additional Info Needed Before Analysis`
-              : `Report #${repRef} Pending Admin Acceptance — AI Scores Waiting`));
+              : `Report #${repRef} — Under Administrative Verification`));
           setTxt('ai-pending-desc', isRejected
             ? `Admin declined this submission ("${rev.adminThought || 'Flagged invalid'}"). No Road DNA score, AI diagnosis, or resolution time was generated.`
             : (isNeedsInfo
               ? `Admin asked for more information ("${rev.adminInfoRequest || rev.adminThought || 'Please share more details'}"). Reply on My Reports so Admin can re-verify and accept. AI diagnosis, Road DNA score, and Authority dispatch happen only after Admin acceptance.`
-              : `Your report is submitted and awaiting Admin verification. Health score, Road DNA score, AI diagnosis, confidence, and PDR remain fresh until Admin accepts your report.`));
+              : `An administrator is reviewing your report to verify its details prior to formal approval and transfer to the municipal road authority. Your Road Health Score, AI Diagnosis, confidence metrics, and Predicted Resolution Time (PDR) will be generated as soon as the submission is approved.`));
           setTxt('ai-problem-type', report.category || 'Road Hazard');
           setTxt('ai-problem-priority', isRejected ? 'Rejected' : (isNeedsInfo ? 'More Info Requested' : 'Pending Admin'));
           setTxt('ai-voice-transcript', report.description || 'Submitted hazard description recorded.');
@@ -2938,7 +3178,11 @@ window.addEventListener('DOMContentLoaded', async () => {
                 ${sum.review?.userRepliedForReview
                   ? `<p class="text-[11px] text-violet-800 mt-1"><strong>Your Reply:</strong> ${esc(sum.review.userAdditionalInfo || '')}</p>`
                   : `<a href="my-reports.html" class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold text-violet-700 hover:underline">Reply with Additional Info in My Reports &rarr;</a>`}
-              </div>` : ''}
+              </div>` : (!sum.sentToAuthority && sum.review?.adminStatus !== 'rejected' ? `
+              <div class="border border-amber-200 bg-amber-50/80 text-amber-950 rounded-xl px-3 py-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Administrative Verification in Progress</p>
+                <p class="text-xs text-amber-900 mt-0.5 leading-relaxed">An administrator is currently verifying your report details prior to formal approval and transfer to <strong>${esc(sum.authorityName)}</strong>. You will be notified once the submission is approved or declined.</p>
+              </div>` : '')}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div class="border border-indigo-200 bg-indigo-50/70 text-indigo-900 rounded-xl px-3 py-2 sm:col-span-2">
                   <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">${sum.sentToAuthority ? 'Communicated' : 'Matched'} Department &amp; Authority (${esc(sum.placeLabel)})</p>
@@ -3145,15 +3389,15 @@ window.addEventListener('DOMContentLoaded', async () => {
                     ${userReplyFormHtml}
                   </div>`;
               } else {
-                badgeHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">hourglass_top</span>Pending Admin Review</span>`;
+                badgeHtml = `<span class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-100 px-2.5 py-1.5 rounded-full"><span class="material-symbols-outlined text-[14px]">hourglass_top</span>Under Admin Verification</span>`;
                 adminCardHtml = `
                   <div class="mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                      <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">policy</span>Awaiting Admin Verification</span>
+                    <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+                      <span class="text-[11px] font-bold text-amber-900 flex items-center gap-1"><span class="material-symbols-outlined text-[15px]">policy</span>Administrative Verification in Progress</span>
                       <span class="text-[10px] font-semibold text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">Read-Only User View</span>
                     </div>
-                    <p class="text-xs text-amber-900"><strong>Admin's Thought:</strong> ${esc(rev.adminThought)}</p>
-                    <p class="text-[10px] text-amber-700 mt-1">Once approved by Admin, this report will be forwarded to Authorities for field verification.</p>
+                    <p class="text-xs text-amber-950 leading-relaxed">An administrator is carefully reviewing your submitted details and supporting evidence. Upon approval, this report will be formally transferred to the designated municipal road authority for inspection and repair; if the submission cannot be verified, an official decision notice will appear here.</p>
+                    <p class="text-[11px] text-amber-800 mt-1.5"><strong>Current Status:</strong> ${esc(rev.adminThought)}</p>
                   </div>`;
               }
 
@@ -3170,6 +3414,17 @@ window.addEventListener('DOMContentLoaded', async () => {
                       <span class="material-symbols-outlined text-[13px]">share</span>Copy Admin Sync Link
                     </button>
                     ${r.cloud_synced === false ? `<button type="button" onclick="window.civicRetryCloudSync('${esc(refToken)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer"><span class="material-symbols-outlined text-[13px]">cloud_upload</span>Retry Cloud Sync</button>` : ''}
+                  </div>` : '';
+                const verifiedReCheckHtml = (isApproved && !isRejected) ? `
+                  <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                    <a href="road-dna.html?ref=${encodeURIComponent(refToken)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs transition-colors">
+                      <span class="material-symbols-outlined text-[14px]">fingerprint</span>
+                      <span>Check Road DNA &amp; Score</span>
+                    </a>
+                    <a href="ai-analysis.html?ref=${encodeURIComponent(refToken)}&id=${encodeURIComponent(r.id || refToken)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-xs transition-colors">
+                      <span class="material-symbols-outlined text-[14px]">psychology</span>
+                      <span>Re-Check AI Road Analysis</span>
+                    </a>
                   </div>` : '';
                 adminCardHtml += `
                   <div class="mt-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl p-2.5 text-indigo-950">
@@ -3188,6 +3443,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                       <p class="text-xs font-bold mt-0.5">${esc(summary.solvedLabel)}</p>
                     </div>
                   </div>
+                  ${verifiedReCheckHtml}
                   ${pendingBridgeHtml}`;
               }
 
@@ -3202,7 +3458,7 @@ window.addEventListener('DOMContentLoaded', async () => {
                 : '';
 
               return `
-                <div class="bg-white border ${isRejected ? 'border-red-200' : (isApproved ? 'border-emerald-200' : 'border-blue-200')} rounded-2xl shadow-sm overflow-hidden report-card" data-status="${statusKey}" data-report-ref="${esc(r.report_ref || r.id)}">
+                <div id="report-card-${safeSlug}" class="bg-white border ${isRejected ? 'border-red-200' : (isApproved ? 'border-emerald-200' : 'border-blue-200')} rounded-2xl shadow-sm overflow-hidden report-card" data-status="${statusKey}" data-report-ref="${esc(r.report_ref || r.id)}" data-report-id="${esc(r.id || r.report_ref)}">
                   <div class="flex items-center justify-between px-5 py-4 border-b ${isRejected ? 'border-red-100 bg-red-50/60' : (isApproved ? 'border-emerald-100 bg-emerald-50/50' : 'border-blue-100 bg-gradient-to-r from-blue-50/70 to-amber-50/40')}">
                     <div>
                       <div class="flex items-center gap-2 flex-wrap">
@@ -3232,6 +3488,23 @@ window.addEventListener('DOMContentLoaded', async () => {
           }
         }
         document.dispatchEvent(new CustomEvent('civic:my-reports-updated'));
+        const focusRefParam = new URLSearchParams(window.location.search).get('ref');
+        if (focusRefParam) {
+          const targetCard = Array.from(document.querySelectorAll('.report-card')).find(card =>
+            String(card.dataset.reportRef || '').toUpperCase() === focusRefParam.toUpperCase() ||
+            String(card.dataset.reportId || '').toUpperCase() === focusRefParam.toUpperCase()
+          );
+          if (targetCard) {
+            targetCard.style.display = '';
+            targetCard.classList.add('ring-2', 'ring-blue-500', 'shadow-lg');
+            setTimeout(() => {
+              targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 120);
+            setTimeout(() => {
+              targetCard.classList.remove('ring-2', 'ring-blue-500', 'shadow-lg');
+            }, 4000);
+          }
+        }
         if (!window.__civicMyReportsBridgeBound) {
           window.__civicMyReportsBridgeBound = true;
           window.civicSubmitUserAdditionalInfo = async (repId, repRef, safeSlug, btnEl) => {

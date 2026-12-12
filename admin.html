@@ -148,7 +148,11 @@
       <p id="admin-notif-banner-desc" class="text-xs text-slate-600 mt-0.5">All citizen-submitted road problems arrive here so you can accept genuine ones or reject fake reports.</p>
     </div>
   </div>
-  <div class="flex items-center gap-2 shrink-0">
+  <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <button type="button" onclick="openAdminAuthoritiesDirectory()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-800 text-xs font-bold shadow-2xs cursor-pointer">
+      <span class="material-symbols-outlined text-[16px]">badge</span>
+      <span>Involved Authorities List</span>
+    </button>
     <button type="button" onclick="openAdminLoginAlertModal(true)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-100 border border-amber-300 hover:bg-amber-200 text-amber-900 text-xs font-bold shadow-2xs cursor-pointer">
       <span class="material-symbols-outlined text-[16px]">notifications_active</span>
       <span>View Alert Popup</span>
@@ -457,16 +461,51 @@ CREATE POLICY "CivicSafe ai_analysis open write" ON public.ai_analysis FOR ALL T
   </div>
 </section>
 <!-- Connected Authorities Management Section -->
-<section class="flex flex-col gap-space-md">
+<section id="admin-connected-authorities-section" class="flex flex-col gap-space-md">
 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-sm">
 <div>
 <h2 class="font-headline-md text-headline-md text-on-surface">Connected Authorities</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Authenticated civic engineering boards receiving approved reports</p>
 </div>
+<div class="flex flex-wrap items-center gap-2">
+<button id="btn-toggle-involved-authorities" class="flex items-center gap-space-xs bg-indigo-600 text-white px-space-md py-2.5 rounded-lg shadow-sm hover:bg-indigo-700 transition-colors font-label-md text-label-md cursor-pointer" type="button" onclick="toggleAdminInvolvedAuthoritiesPanel()">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+<span>Involved Authorities Directory</span>
+</button>
 <button class="flex items-center gap-space-xs bg-primary text-on-primary px-space-md py-2.5 rounded-lg shadow-sm hover:bg-primary-container transition-colors font-label-md text-label-md cursor-pointer" type="button" onclick="document.getElementById('connect-authority-modal').classList.remove('hidden')">
 <span class="material-symbols-outlined text-[18px]">add_moderator</span>
 <span>+ Connect Authority</span>
 </button>
+</div>
+</div>
+<!-- Admin-Only Complete List of Involved Authorities (For Easy Reference & Report Transfer) -->
+<div id="admin-involved-authorities-panel" class="bg-white border border-indigo-200 rounded-2xl shadow-sm overflow-hidden">
+  <div class="bg-gradient-to-r from-indigo-50 via-blue-50/70 to-white border-b border-indigo-100 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[18px]">account_balance</span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-sm font-bold text-slate-900">List of All Involved Authorities (Admin Reference)</h3>
+          <span id="admin-involved-auth-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">0 Authorities</span>
+        </div>
+        <p class="text-[11px] text-slate-600 mt-0.5">Refer to all Police, Municipal &amp; Highways authorities registered in this application to apply and transfer reports accurately.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+      <div class="relative flex-1 sm:w-64">
+        <span class="material-symbols-outlined text-[15px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+        <input id="admin-auth-dir-search" type="text" oninput="renderAdminInvolvedAuthoritiesDirectory()" placeholder="Search ID, city, place, department..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+      <select id="admin-auth-dir-city" onchange="renderAdminInvolvedAuthoritiesDirectory()" class="px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+        <option value="all">All Cities</option>
+      </select>
+    </div>
+  </div>
+  <div id="admin-involved-authorities-grid" class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[540px] overflow-y-auto">
+    <div class="col-span-full text-center text-xs text-slate-400 py-4">Loading involved authorities...</div>
+  </div>
 </div>
 <div id="admin-dispatch-verification-box" class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 shadow-xs flex flex-col gap-3">
   <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
@@ -817,6 +856,9 @@ async function renderAdminModerationQueue(manualRefresh) {
     const problemsChips = String(r.category || 'Road Issue').split(',').map(s => s.trim()).filter(Boolean)
       .map(p => `<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-orange-50 text-orange-800 border border-orange-200 px-2.5 py-0.5 rounded-full">${esc(p)}</span>`).join('');
 
+    const dirList = (window.civicDb && typeof window.civicDb.getInvolvedAuthoritiesDirectory === 'function')
+      ? window.civicDb.getInvolvedAuthoritiesDirectory().map(a => a.department)
+      : [];
     const presetAuthorities = [
       routedAuth,
       'Coimbatore Traffic Police',
@@ -827,7 +869,8 @@ async function renderAdminModerationQueue(manualRefresh) {
       'Greater Chennai Traffic Police & Corp. Roads',
       'Madurai Traffic Police & Road Authority',
       'Salem Traffic Police & Road Authority',
-      'Pollachi Traffic Police & Rural Infrastructure Board'
+      'Pollachi Traffic Police & Rural Infrastructure Board',
+      ...dirList
     ].filter((v, i, a) => v && a.indexOf(v) === i);
 
     const cardTheme = isRejected
@@ -1124,6 +1167,147 @@ function renderAdminAuthorityDispatchSummary(queue) {
     </table>
   `;
 }
+
+function toggleAdminInvolvedAuthoritiesPanel(forceOpen) {
+  const panel = document.getElementById('admin-involved-authorities-panel');
+  if (!panel) return;
+  if (typeof forceOpen === 'boolean') {
+    panel.classList.toggle('hidden', !forceOpen);
+  } else {
+    panel.classList.toggle('hidden');
+  }
+  if (!panel.classList.contains('hidden')) {
+    renderAdminInvolvedAuthoritiesDirectory();
+  }
+}
+
+function openAdminAuthoritiesDirectory() {
+  toggleAdminInvolvedAuthoritiesPanel(true);
+  const el = document.getElementById('admin-involved-authorities-panel');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function applyAuthorityToMessageForm(deptName) {
+  const sel = document.getElementById('notif-target-dept');
+  if (sel && deptName) {
+    let opt = Array.from(sel.options).find(o => o.value.toLowerCase() === deptName.toLowerCase());
+    if (!opt) {
+      opt = document.createElement('option');
+      opt.value = deptName;
+      opt.textContent = deptName;
+      sel.appendChild(opt);
+    }
+    sel.value = opt.value;
+  }
+  const sec = document.getElementById('admin-notify-authority-section');
+  if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  showModerationToast(`Selected "${deptName}" in Direct Message form.`, 'blue');
+}
+
+function applyAuthorityToReportTransfers(deptName) {
+  if (!deptName) return;
+  const selects = document.querySelectorAll('select[id^="admin-auth-select-"]');
+  let updatedCount = 0;
+  selects.forEach(sel => {
+    let opt = Array.from(sel.options).find(o => o.value.toLowerCase() === deptName.toLowerCase());
+    if (!opt) {
+      opt = document.createElement('option');
+      opt.value = deptName;
+      opt.textContent = deptName;
+      sel.appendChild(opt);
+    }
+    sel.value = opt.value;
+    sel.classList.add('ring-2', 'ring-indigo-500');
+    setTimeout(() => sel.classList.remove('ring-2', 'ring-indigo-500'), 3000);
+    updatedCount++;
+  });
+  const inbox = document.getElementById('admin-report-inbox-section');
+  if (inbox) inbox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (updatedCount > 0) {
+    showModerationToast(`Applied "${deptName}" to pending report transfer selector(s). Click Accept & Send to transfer.`, 'green');
+  } else {
+    showModerationToast(`Selected "${deptName}". Pending reports in the inbox can now be transferred to it.`, 'blue');
+  }
+}
+
+function renderAdminInvolvedAuthoritiesDirectory() {
+  const grid = document.getElementById('admin-involved-authorities-grid');
+  const countBadge = document.getElementById('admin-involved-auth-count');
+  const citySel = document.getElementById('admin-auth-dir-city');
+  const searchVal = (document.getElementById('admin-auth-dir-search')?.value || '').trim().toLowerCase();
+  if (!grid || !window.civicDb || typeof window.civicDb.getInvolvedAuthoritiesDirectory !== 'function') return;
+
+  const all = window.civicDb.getInvolvedAuthoritiesDirectory();
+  if (citySel && citySel.options.length <= 1) {
+    const cities = [...new Set(all.map(a => a.cityName).filter(Boolean))];
+    citySel.innerHTML = `<option value="all">All Cities (${all.length})</option>` +
+      cities.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+  }
+  const cityFilter = (citySel?.value || 'all').toLowerCase();
+
+  const filtered = all.filter(a => {
+    if (cityFilter !== 'all' && String(a.cityName || '').toLowerCase() !== cityFilter) return false;
+    if (searchVal) {
+      const hay = `${a.id} ${a.cityName} ${a.district || ''} ${a.name} ${a.position} ${a.department} ${a.govtManagement} ${a.zone} ${a.email}`.toLowerCase();
+      if (!hay.includes(searchVal)) return false;
+    }
+    return true;
+  });
+
+  if (countBadge) {
+    countBadge.textContent = `${filtered.length} of ${all.length} Authorities`;
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-6">No matching authorities found in directory.</div>`;
+    return;
+  }
+
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const escJs = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+  grid.innerHTML = filtered.map(a => `
+    <div class="bg-slate-50 border border-slate-200 hover:border-indigo-300 rounded-xl p-3.5 flex flex-col justify-between gap-2.5 transition-colors">
+      <div class="flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800">${esc(a.id)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">${esc(a.cityName)}${a.district && a.district !== a.cityName ? ` (${esc(a.district)} Dist.)` : ''}</span>
+              ${a.isCustom ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Added</span>` : ''}
+            </div>
+            <h4 class="text-xs sm:text-sm font-bold text-slate-900 mt-1.5">${esc(a.name)}</h4>
+            <p class="text-[11px] font-semibold text-blue-700">${esc(a.position)}</p>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-lg p-2.5 text-[11px] space-y-1">
+          <p><span class="text-slate-400 font-semibold">Authority:</span> <strong class="text-indigo-900">${esc(a.department)}</strong></p>
+          <p><span class="text-slate-400 font-semibold">Govt. Wing:</span> <span class="text-emerald-800 font-semibold">${esc(a.govtManagement)}</span></p>
+          <p><span class="text-slate-400 font-semibold">Coverage:</span> <span class="text-slate-700">${esc(a.zone)}</span></p>
+          <p class="text-[10px] text-slate-500 pt-0.5 truncate">${esc(a.email)} &bull; ${esc(a.phone)}</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/70">
+        <button type="button" onclick="applyAuthorityToTransferWrapper('${escJs(a.department)}')" class="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[14px]">forward_to_inbox</span>
+          <span>Apply to Transfer</span>
+        </button>
+        <button type="button" onclick="applyAuthorityToMessageForm('${escJs(a.department)}')" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-800 text-[11px] font-bold cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[14px]">campaign</span>
+          <span>Message</span>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function applyAuthorityToTransferWrapper(deptName) {
+  applyAuthorityToReportTransfers(deptName);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => renderAdminInvolvedAuthoritiesDirectory(), 120);
+});
 
 function toggleAdminNotifDrawer(forceOpen) {
   const dd = document.getElementById('admin-notif-dropdown');
@@ -1726,6 +1910,30 @@ function showModerationToast(msg, color) {
   if (caForm) {
     caForm.addEventListener('submit', function(e) {
       e.preventDefault();
+      const authNameVal = document.getElementById('auth-name')?.value?.trim() || '';
+      const authRegionVal = document.getElementById('auth-region')?.value?.trim() || '';
+      const authContactVal = document.getElementById('auth-contact')?.value?.trim() || '';
+      if (window.civicDb && typeof window.civicDb.saveCustomAuthorityEntry === 'function') {
+        const added = window.civicDb.saveCustomAuthorityEntry({
+          name: authNameVal,
+          region: authRegionVal,
+          contact: authContactVal
+        });
+        if (added) {
+          const citySel = document.getElementById('admin-auth-dir-city');
+          if (citySel) citySel.innerHTML = '<option value="all">All Cities</option>';
+          if (typeof renderAdminInvolvedAuthoritiesDirectory === 'function') {
+            renderAdminInvolvedAuthoritiesDirectory();
+          }
+          const notifSel = document.getElementById('notif-target-dept');
+          if (notifSel && !Array.from(notifSel.options).some(o => o.value === added.department)) {
+            const opt = document.createElement('option');
+            opt.value = added.department;
+            opt.textContent = added.department;
+            notifSel.appendChild(opt);
+          }
+        }
+      }
       caSubmitBtn.disabled = true;
       caSubmitBtn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">autorenew</span> Connecting...';
       setTimeout(() => {
@@ -1741,8 +1949,8 @@ function showModerationToast(msg, color) {
           caSubmitBtn.classList.replace('bg-green-600', 'bg-blue-600');
           caSuccess.classList.add('hidden');
           caSuccess.classList.remove('flex');
-        }, 1800);
-      }, 700);
+        }, 1400);
+      }, 450);
     });
   }
 })();

@@ -2840,7 +2840,7 @@
                   reportId: savedReport.id,
                   reportRef: savedReport.report_ref || savedReport.id,
                   adminStatus: 'pending',
-                  adminThought: 'Awaiting Admin review to accept or reject as fake.',
+                  adminThought: 'Your submission is currently under administrative verification. Once validated, it will be formally transferred to the designated municipal road authority.',
                   routedCity: routed.cityName,
                   routedCityKey: routed.cityKey,
                   assignedAuthority: routed.authorityName
@@ -3128,8 +3128,9 @@
               <div class="flex items-start gap-3">
                 <span class="w-6 h-6 rounded-full border-2 border-amber-600 border-t-transparent animate-spin shrink-0 mt-0.5"></span>
                 <div>
-                  <p class="font-label-lg text-label-lg text-amber-900 font-bold">Submitted (Ticket #${esc(activeRef)}) &mdash; Awaiting Admin Review</p>
-                  <p class="font-body-sm text-body-sm text-amber-800 mt-0.5">You are NOT blocked! Continue to <strong>AI Analysis</strong>, <strong>Road DNA</strong>, or <strong>My Reports</strong> below. Auto-syncs Admin decision every 8 seconds.</p>
+                  <p class="font-label-lg text-label-lg text-amber-900 font-bold">Report Submitted (Ticket #${esc(activeRef)}) &mdash; Under Administrative Verification</p>
+                  <p class="font-body-sm text-body-sm text-amber-900 mt-1 leading-relaxed">An administrator is currently reviewing and verifying your submission details before granting approval and formally transferring this report to the designated municipal road authority for action. If the report is declined, you will be notified of the decision.</p>
+                  <p class="font-body-sm text-body-sm text-amber-800/90 mt-1">You may proceed to <strong>AI Analysis</strong>, <strong>Road DNA</strong>, or <strong>My Reports</strong> below while updates sync automatically every 8 seconds.</p>
                   ${cloudNote}
                 </div>
               </div>
@@ -3215,9 +3216,9 @@
         badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
         thoughtEl.innerHTML = `<strong>Admin Note:</strong> "${String(rev.adminThought || '').replace(/</g, '&lt;')}" <span class="block text-[11px] text-emerald-700 mt-1 font-semibold">Sent to ${String(rev.assignedAuthority || 'local road office').replace(/</g, '&lt;')} to check and repair.</span>`;
       } else {
-        badge.textContent = `Sent for Checking (${targetRef})`;
-        badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
-        thoughtEl.innerHTML = `<strong>Report Submitted:</strong> Waiting for Admin review before sending to the road team. <span class="block text-[11px] text-blue-700 mt-1 font-semibold">You can view AI Analysis and Road DNA results below.</span>`;
+        badge.textContent = `Under Admin Verification (${targetRef})`;
+        badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
+        thoughtEl.innerHTML = `<strong>Administrative Verification in Progress:</strong> Your report is being reviewed by an administrator to confirm its validity prior to formal approval and transfer to the assigned municipal road authority. You will be notified once a decision is recorded. <span class="block text-[11px] text-blue-700 mt-1 font-semibold">You can view preliminary submission details in AI Analysis and Road DNA below.</span>`;
       }
     } else if (typeof syncReportSummary === 'function') {
       if (postActions) {
