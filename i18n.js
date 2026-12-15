@@ -5230,6 +5230,45 @@ window.civicTranslate = function(text, targetLang) {
 let _civicTranslating = false;
 
 /**
+ * Injects uniform typography rules for non-English languages (ta, hi, es, de, ja)
+ * without altering English styling or any HTML structure:
+ * - Titles (h1-h6): constant 18px
+ * - All other text & information: constant 14px
+ */
+function ensureCivicNonEnglishTypographyStyles() {
+  if (!document.head || document.getElementById('civic-i18n-uniform-typography')) return;
+  const style = document.createElement('style');
+  style.id = 'civic-i18n-uniform-typography';
+  style.textContent = `
+    html[data-civic-i18n-uniform="true"] body,
+    html[data-civic-i18n-uniform="true"] body :where(
+      div, p, span, a, button, label, li, dt, dd, td, th,
+      input, select, textarea, strong, em, b, i, small, code, pre
+    ):where(:not(.material-symbols-outlined):not(.material-icons):not(svg):not(svg *)) {
+      font-size: 14px !important;
+      line-height: 1.55 !important;
+      letter-spacing: 0 !important;
+    }
+
+    html[data-civic-i18n-uniform="true"] body :is(button, a, input, select, textarea):where(:not(.material-symbols-outlined):not(.material-icons)) {
+      line-height: 1.4 !important;
+    }
+
+    html[data-civic-i18n-uniform="true"] body #civic-topbar :is(p, span, a, button, select):where(:not(.material-symbols-outlined):not(.material-icons)) {
+      line-height: 1.25 !important;
+    }
+
+    html[data-civic-i18n-uniform="true"] body :is(h1, h2, h3, h4, h5, h6),
+    html[data-civic-i18n-uniform="true"] body :is(h1, h2, h3, h4, h5, h6) :where(:not(.material-symbols-outlined):not(.material-icons):not(svg):not(svg *)) {
+      font-size: 18px !important;
+      line-height: 1.45 !important;
+      letter-spacing: 0 !important;
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+/**
  * Robust DOM translation engine that preserves pristine original values
  * allowing unlimited switching between any of the 6 supported languages
  */
@@ -5239,8 +5278,15 @@ function translateDOM(targetLang) {
 
   _civicTranslating = true;
   try {
-    // Update document language tag
+    // Update document language tag and uniform non-English typography state
     document.documentElement.lang = targetLang;
+    const isEn = (targetLang === 'en');
+    if (isEn) {
+      document.documentElement.removeAttribute('data-civic-i18n-uniform');
+    } else {
+      ensureCivicNonEnglishTypographyStyles();
+      document.documentElement.setAttribute('data-civic-i18n-uniform', 'true');
+    }
 
     // Translate page <title>
     if (window._origDocTitle === undefined) {
@@ -5256,8 +5302,6 @@ function translateDOM(targetLang) {
         sel.value = targetLang;
       }
     });
-
-    const isEn = (targetLang === 'en');
 
     // Text nodes walker (skips icons, scripts, styles, svg, and language switchers)
     const walker = document.createTreeWalker(
