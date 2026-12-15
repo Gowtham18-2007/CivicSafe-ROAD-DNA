@@ -34,6 +34,10 @@
             <span class="material-symbols-outlined text-[16px] text-blue-600">assignment</span>
             <span>Assigned Reports</span>
           </a>
+          <a id="topbar-mod-nearby" href="authority.html?module=nearby" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-slate-100 border border-slate-200/90 text-slate-700 hover:text-slate-900 text-xs sm:text-sm font-semibold transition-all whitespace-nowrap shadow-2xs">
+            <span class="material-symbols-outlined text-[16px] text-emerald-600">hub</span>
+            <span>Nearby Authorities</span>
+          </a>
           <a id="topbar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-blue-500/25 transition-all whitespace-nowrap">
             <span class="material-symbols-outlined text-[16px]" style="font-variation-settings:'FILL' 1;">handyman</span>
             <span>Maintenance &amp; Audit</span>
@@ -608,11 +612,11 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     </div>
 
-    <!-- 3 Constant Authority Portal Modules -->
+    <!-- 4 Constant Authority Portal Modules -->
     <div class="flex flex-col gap-1.5 flex-1">
       <div class="flex items-center justify-between px-1 mb-1">
         <span class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Authority Portal</span>
-        <span class="text-[11px] text-slate-400 font-medium">3 Modules</span>
+        <span class="text-[11px] text-slate-400 font-medium">4 Modules</span>
       </div>
       <div class="flex flex-col gap-1">
         <a id="sidebar-mod-dashboard" href="authority.html?module=dashboard" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
@@ -625,8 +629,13 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="material-symbols-outlined text-[20px] text-blue-600 shrink-0">assignment</span>
           <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Assigned Reports</span>
         </a>
+        <a id="sidebar-mod-nearby" href="authority.html?module=nearby" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900 group">
+          <span class="w-6 h-6 rounded-lg bg-slate-100 group-hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">3</span>
+          <span class="material-symbols-outlined text-[20px] text-emerald-600 shrink-0">hub</span>
+          <span class="flex-1 font-medium truncate text-slate-700 group-hover:text-slate-900">Nearby Authorities</span>
+        </a>
         <a id="sidebar-mod-archive" href="maintenance.html?module=audit" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm transition-all bg-blue-600 text-white font-semibold shadow-md shadow-blue-500/20 group">
-          <span class="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
+          <span class="w-6 h-6 rounded-lg bg-white/20 text-white font-bold text-xs flex items-center justify-center shrink-0">4</span>
           <span class="material-symbols-outlined text-[20px] text-white shrink-0">handyman</span>
           <span class="flex-1 font-medium truncate text-white">Maintenance &amp; Audit</span>
         </a>
@@ -675,7 +684,8 @@ function syncAuditAuthoritySidebarBadges() {
   const map = [
     ['sidebar-mod-dashboard', '1'],
     ['sidebar-mod-assigned', '2'],
-    ['sidebar-mod-archive', '3']
+    ['sidebar-mod-nearby', '3'],
+    ['sidebar-mod-archive', '4']
   ];
   map.forEach(([id, num]) => {
     const el = document.getElementById(id);
@@ -684,6 +694,12 @@ function syncAuditAuthoritySidebarBadges() {
     el.style.display = '';
     const b = el.querySelector('span.w-6.h-6');
     if (b) b.textContent = num;
+  });
+  ['topbar-mod-dashboard', 'topbar-mod-assigned', 'topbar-mod-nearby', 'topbar-mod-archive'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.style.display = '';
   });
 }
 window.addEventListener('DOMContentLoaded', () => {
