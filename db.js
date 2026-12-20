@@ -2617,6 +2617,7 @@ function computeRealisticReportMetrics(report, allReports = []) {
 }
 
 function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
+function extractCitizenReportViewData(reportObj = {}, opts = {}) {
   const report = (reportObj && typeof reportObj === 'object') ? reportObj : {};
   const extras = extractRemoteReportExtras(report);
   const triage = extractSiteTriage(report);
@@ -2624,7 +2625,7 @@ function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
   const isDraft = Boolean(opts.isDraft || report.isDraft);
 
   const rawRef = String(report.report_ref || report.id || opts.ref || '').trim();
-  const refDisplay = rawRef || 'DRAFT-NOT-SUBMITTED';
+  const refDisplay = rawRef || 'DRAFT-PERSONAL';
 
   const dateObj = report.created_at ? new Date(report.created_at) : new Date();
   const dateDisplay = isNaN(dateObj.getTime())
@@ -2653,12 +2654,13 @@ function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
   const lngNum = Number(report.longitude);
   const hasGps = Number.isFinite(latNum) && Number.isFinite(lngNum) && (latNum !== 0 || lngNum !== 0);
   const gpsText = hasGps ? `${latNum.toFixed(5)}, ${lngNum.toFixed(5)}` : 'Not pinned';
-  const mapsLink = hasGps ? `https://www.google.com/maps?q=${latNum.toFixed(6)},${lngNum.toFixed(6)}` : 'Not available';
+  const mapsLink = hasGps ? `https://www.google.com/maps?q=${latNum.toFixed(6)},${lngNum.toFixed(6)}` : '';
 
   const severityRaw = String(opts.priorityLabel || report.severity || 'medium').trim().toUpperCase();
-  const hasPhoto = Boolean(opts.hasPhoto || report.photo_url || extras.photo_url);
+  const photoUrl = String(opts.photoDataUrl || report.photo_url || extras.photo_url || '').trim();
+  const hasPhoto = Boolean(opts.hasPhoto || photoUrl);
   const photoNote = hasPhoto
-    ? 'Yes — Photo evidence is attached to this report in CivicSafe.'
+    ? 'Yes — Photo evidence is attached to this report.'
     : 'No photo attached.';
 
   const voiceNoteText = voice
@@ -2695,7 +2697,7 @@ function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
     : null;
 
   const statusText = isDraft
-    ? 'Personal / Private Summary (Not submitted to Government Authority)'
+    ? 'Personal / Private Summary (Not submitted to Authority)'
     : (statusSummary.problemSolved
       ? 'Problem Marked as Solved / Repaired'
       : (statusSummary.authorityVerified
@@ -2708,6 +2710,37 @@ function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
               ? 'More Information Requested'
               : 'Submitted (Waiting for Admin Verification)')))));
 
+  return {
+    report,
+    isDraft,
+    refDisplay,
+    dateDisplay,
+    probsList: probsList.length ? probsList : [problemTitle],
+    problemTitle,
+    cleanDesc,
+    cityName,
+    addressText,
+    landmarkText,
+    hasGps,
+    gpsText,
+    mapsLink,
+    severityRaw,
+    photoUrl,
+    hasPhoto,
+    photoNote,
+    voice,
+    voiceNoteText,
+    reporterName,
+    reporterLine,
+    triage,
+    statusSummary,
+    statusText,
+    metrics
+  };
+}
+
+function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
+  const d = extractCitizenReportViewData(reportObj, opts);
   const lines = [
     '============================================================',
     '           CIVICSAFE ROAD & TRAFFIC REPORT SUMMARY          ',
@@ -2718,63 +2751,55 @@ function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
     '',
     '1. REPORT OVERVIEW',
     '------------------------------------------------------------',
-    `Report Reference : ${refDisplay}`,
-    `Date & Time      : ${dateDisplay}`,
-    `Current Status   : ${statusText}`,
-    `Priority / Risk  : ${severityRaw}`,
-    ...(metrics ? [
-      `Road Condition   : ${metrics.conditionLabel} (Score: ${metrics.scoreVal}/100)`,
-      `Traffic Safety   : ${metrics.trafficRisk} Risk`,
-      `Est. Fix Time    : ${metrics.pdrLabel}`
+    `Report Reference : ${d.refDisplay}`,
+    `Date & Time      : ${d.dateDisplay}`,
+    `Current Status   : ${d.statusText}`,
+    `Priority / Risk  : ${d.severityRaw}`,
+    ...(d.metrics ? [
+      `Road Condition   : ${d.metrics.conditionLabel} (Score: ${d.metrics.scoreVal}/100)`,
+      `Traffic Safety   : ${d.metrics.trafficRisk} Risk`,
+      `Est. Fix Time    : ${d.metrics.pdrLabel}`
     ] : []),
     '',
     '2. WHAT IS THE PROBLEM',
     '------------------------------------------------------------',
-    `Problem Type(s)  : ${problemTitle}`,
-    `Simple Details   : ${cleanDesc}`,
+    `Problem Type(s)  : ${d.problemTitle}`,
+    `Simple Details   : ${d.cleanDesc}`,
     '',
     '3. EXACT PLACE & LOCATION',
     '------------------------------------------------------------',
-    `City / Town      : ${cityName}`,
-    `Area / Address   : ${addressText}`,
-    `Nearest Landmark : ${landmarkText}`,
-    `GPS Coordinates  : ${gpsText}`,
-    `Google Maps Link : ${mapsLink}`,
+    `City / Town      : ${d.cityName}`,
+    `Area / Address   : ${d.addressText}`,
+    `Nearest Landmark : ${d.landmarkText}`,
+    `GPS Coordinates  : ${d.gpsText}`,
+    `Google Maps Link : ${d.mapsLink || 'Not available'}`,
     '',
     '4. SITE & TRAFFIC CONDITIONS',
     '------------------------------------------------------------',
-    `How Long Active  : ${triage.issueDuration || 'Not specified'}`,
-    `Traffic Impact   : ${triage.trafficImpact || 'Not specified'}`,
-    `Road / Place Type: ${triage.roadType || 'Not specified'}`,
+    `How Long Active  : ${d.triage.issueDuration || 'Not specified'}`,
+    `Traffic Impact   : ${d.triage.trafficImpact || 'Not specified'}`,
+    `Road / Place Type: ${d.triage.roadType || 'Not specified'}`,
     '',
     '5. PHOTO & VOICE EVIDENCE',
     '------------------------------------------------------------',
-    `Photo Attached   : ${photoNote}`,
-    `Voice Note       : ${voiceNoteText}`,
+    `Photo Attached   : ${d.photoNote}`,
+    `Voice Note       : ${d.voiceNoteText}`,
     '',
     '6. REPORTER & OFFICE REFERENCE',
     '------------------------------------------------------------',
-    `Reported By      : ${reporterLine}`,
-    `Local Office Ref : ${statusSummary.authorityName || 'General Road Safety Team'} (${statusSummary.departmentName || 'Road Maintenance'})`,
-    ...(statusSummary.review?.authorityNote ? [`Authority Note   : ${statusSummary.review.authorityNote}`] : []),
-    ...(statusSummary.review?.adminThought && !isDraft ? [`Verification Note: ${statusSummary.review.adminThought}`] : []),
+    `Reported By      : ${d.reporterLine}`,
+    `Local Office Ref : ${d.statusSummary.authorityName || 'General Road Safety Team'} (${d.statusSummary.departmentName || 'Road Maintenance'})`,
+    ...(d.statusSummary.review?.authorityNote ? [`Authority Note   : ${d.statusSummary.review.authorityNote}`] : []),
+    ...(d.statusSummary.review?.adminThought && !d.isDraft ? [`Verification Note: ${d.statusSummary.review.adminThought}`] : []),
     '',
     '============================================================',
     'Generated by CivicSafe (Road Safety & Citizen Report Portal)',
     '============================================================'
   ];
-
   return lines.join('\n');
 }
 
-function downloadCitizenReportSummary(reportObj = {}, opts = {}) {
-  const text = buildCitizenShareableReportText(reportObj, opts);
-  const rawRef = String(reportObj?.report_ref || reportObj?.id || opts.ref || 'Summary').trim();
-  const safeRef = rawRef.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Report';
-  const dateStamp = new Date().toISOString().slice(0, 10);
-  const filename = `CivicSafe_Report_${safeRef}_${dateStamp}.txt`;
-
-  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+function triggerBrowserBlobDownload(blob, filename) {
   const blobUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = blobUrl;
@@ -2785,8 +2810,701 @@ function downloadCitizenReportSummary(reportObj = {}, opts = {}) {
   setTimeout(() => {
     try { document.body.removeChild(a); } catch {}
     try { URL.revokeObjectURL(blobUrl); } catch {}
-  }, 1500);
-  return { success: true, filename, text };
+  }, 1800);
+}
+
+async function loadImageSafelyForCanvas(src) {
+  const cleanSrc = String(src || '').trim();
+  if (!cleanSrc) return null;
+  let dataUri = '';
+  if (cleanSrc.startsWith('data:image/')) {
+    dataUri = cleanSrc;
+  } else if (/^https?:\/\//i.test(cleanSrc)) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3000);
+      const resp = await fetch(cleanSrc, { mode: 'cors', signal: ctrl.signal });
+      clearTimeout(timer);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        dataUri = await new Promise((res) => {
+          const fr = new FileReader();
+          fr.onload = () => res(typeof fr.result === 'string' ? fr.result : '');
+          fr.onerror = () => res('');
+          fr.readAsDataURL(blob);
+        });
+      }
+    } catch {}
+  }
+  if (!dataUri) return null;
+  return await new Promise((resolve) => {
+    const img = new Image();
+    const t = setTimeout(() => resolve(null), 2000);
+    img.onload = () => { clearTimeout(t); resolve(img); };
+    img.onerror = () => { clearTimeout(t); resolve(null); };
+    img.src = dataUri;
+  });
+}
+
+function canvasRoundRectPath(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+function wrapCanvasTextLines(ctx, text, maxWidth, maxLines = 6) {
+  const raw = String(text || '').trim();
+  if (!raw) return ['—'];
+  const words = raw.split(/\s+/);
+  const lines = [];
+  let current = '';
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const next = current ? `${current} ${word}` : word;
+    if (ctx.measureText(next).width <= maxWidth) {
+      current = next;
+    } else {
+      if (current) lines.push(current);
+      if (ctx.measureText(word).width > maxWidth) {
+        let chunk = '';
+        for (const ch of word) {
+          if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+            lines.push(chunk);
+            chunk = ch;
+          } else {
+            chunk += ch;
+          }
+        }
+        current = chunk;
+      } else {
+        current = word;
+      }
+      if (lines.length >= maxLines) break;
+    }
+  }
+  if (current && lines.length < maxLines) lines.push(current);
+  if (lines.length === maxLines && words.length > 1) {
+    const last = lines[maxLines - 1];
+    if (last.length > 3 && raw.length > lines.join(' ').length) {
+      lines[maxLines - 1] = last.slice(0, Math.max(1, last.length - 3)) + '...';
+    }
+  }
+  return lines.length ? lines : ['—'];
+}
+
+function buildPdfBlobFromA4Canvas(canvas, mapsLinkRect = null) {
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const base64 = dataUrl.split(',')[1] || '';
+  const binStr = atob(base64);
+  const jpegBytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) jpegBytes[i] = binStr.charCodeAt(i);
+
+  const enc = new TextEncoder();
+  const parts = [];
+  let offset = 0;
+  const pushU8 = (u8) => { parts.push(u8); offset += u8.length; };
+  const pushStr = (s) => pushU8(enc.encode(s));
+
+  pushU8(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+  const offsets = [];
+
+  const safeUrl = mapsLinkRect && mapsLinkRect.url
+    ? String(mapsLinkRect.url).replace(/[()\\\r\n]/g, '')
+    : '';
+  const hasAnnot = Boolean(safeUrl);
+
+  offsets.push(offset);
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  offsets.push(offset);
+  pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+  offsets.push(offset);
+  pushStr(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R${hasAnnot ? ' /Annots [6 0 R]' : ''} >>\nendobj\n`);
+
+  offsets.push(offset);
+  pushStr(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+  pushU8(jpegBytes);
+  pushStr('\nendstream\nendobj\n');
+
+  const contentStream = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+  offsets.push(offset);
+  pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream\nendobj\n`);
+
+  if (hasAnnot) {
+    const scaleX = 595 / canvas.width;
+    const scaleY = 842 / canvas.height;
+    const x1 = (mapsLinkRect.x * scaleX).toFixed(2);
+    const y2 = (842 - mapsLinkRect.y * scaleY).toFixed(2);
+    const x2 = ((mapsLinkRect.x + mapsLinkRect.w) * scaleX).toFixed(2);
+    const y1 = (842 - (mapsLinkRect.y + mapsLinkRect.h) * scaleY).toFixed(2);
+    offsets.push(offset);
+    pushStr(`6 0 obj\n<< /Type /Annot /Subtype /Link /Rect [${x1} ${y1} ${x2} ${y2}] /Border [0 0 0] /A << /Type /Action /S /URI /URI (${safeUrl}) >> >>\nendobj\n`);
+  }
+
+  const xrefOffset = offset;
+  const totalCount = offsets.length + 1;
+  pushStr(`xref\n0 ${totalCount}\n0000000000 65535 f \n`);
+  offsets.forEach((off) => {
+    pushStr(String(off).padStart(10, '0') + ' 00000 n \n');
+  });
+  pushStr(`trailer\n<< /Size ${totalCount} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+  const merged = new Uint8Array(offset);
+  let cursor = 0;
+  parts.forEach((u8) => {
+    merged.set(u8, cursor);
+    cursor += u8.length;
+  });
+  return new Blob([merged], { type: 'application/pdf' });
+}
+
+async function downloadCitizenReportPdf(reportObj = {}, opts = {}) {
+  const d = extractCitizenReportViewData(reportObj, opts);
+  const W = 1240;
+  const H = 1754;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const fontStack = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+
+  // Page background
+  ctx.fillStyle = '#F8FAFC';
+  ctx.fillRect(0, 0, W, H);
+
+  // Header Banner Gradient
+  const hdrGrad = ctx.createLinearGradient(0, 0, W, 170);
+  hdrGrad.addColorStop(0, '#0F172A');
+  hdrGrad.addColorStop(0.55, '#1E3A8A');
+  hdrGrad.addColorStop(1, '#065F46');
+  ctx.fillStyle = hdrGrad;
+  ctx.fillRect(0, 0, W, 170);
+
+  // Brand badge + Header Title
+  canvasRoundRectPath(ctx, 56, 36, 48, 48, 12);
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fill();
+  ctx.fillStyle = '#34D399';
+  ctx.font = `bold 24px ${fontStack}`;
+  ctx.fillText('CS', 64, 69);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `bold 32px ${fontStack}`;
+  ctx.fillText('CIVICSAFE REPORT SUMMARY', 120, 68);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.font = `500 18px ${fontStack}`;
+  ctx.fillText('Clear Road & Traffic Summary  •  Ready for Private or Public Sharing', 120, 102);
+
+  ctx.fillStyle = '#A7F3D0';
+  ctx.font = `600 16px ${fontStack}`;
+  ctx.fillText(`Status: ${d.statusText}`, 56, 144);
+
+  // Right Ticket Badge
+  canvasRoundRectPath(ctx, W - 360, 34, 304, 102, 16);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#93C5FD';
+  ctx.font = `bold 13px ${fontStack}`;
+  ctx.fillText('REPORT REFERENCE', W - 338, 60);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `bold 22px ${fontStack}`;
+  const refLines = wrapCanvasTextLines(ctx, d.refDisplay, 260, 1);
+  ctx.fillText(refLines[0], W - 338, 92);
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = `500 14px ${fontStack}`;
+  ctx.fillText(d.dateDisplay, W - 338, 120);
+
+  // Sharing Info Banner
+  canvasRoundRectPath(ctx, 56, 192, W - 112, 54, 14);
+  ctx.fillStyle = '#ECFDF5';
+  ctx.fill();
+  ctx.strokeStyle = '#A7F3D0';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#065F46';
+  ctx.font = `600 17px ${fontStack}`;
+  ctx.fillText('Shareable with private companies, schools, apartments, campuses, institutions, or municipal contacts.', 80, 225);
+
+  // 4 KPI Cards
+  const kpiGap = 18;
+  const kpiW = (W - 112 - kpiGap * 3) / 4;
+  const kpiY = 268;
+  const kpiH = 104;
+  const sevColor = d.severityRaw === 'CRITICAL' || d.severityRaw === 'HIGH' ? '#DC2626' : (d.severityRaw === 'LOW' ? '#059669' : '#D97706');
+  const kpis = [
+    { label: 'PRIORITY LEVEL', val: d.severityRaw, sub: 'Urgency Rating', accent: sevColor },
+    { label: 'ROAD CONDITION', val: d.metrics ? `${d.metrics.scoreVal} / 100` : 'Assessed', sub: d.metrics ? d.metrics.conditionLabel : 'Road Quality', accent: '#2563EB' },
+    { label: 'TRAFFIC RISK', val: d.metrics ? `${d.metrics.trafficRisk} Risk` : 'Moderate', sub: 'Public Safety', accent: '#7C3AED' },
+    { label: 'EST. FIX WINDOW', val: d.metrics ? d.metrics.pdrLabel : '24 - 48 hrs', sub: 'Suggested Action', accent: '#059669' }
+  ];
+  kpis.forEach((k, idx) => {
+    const x = 56 + idx * (kpiW + kpiGap);
+    canvasRoundRectPath(ctx, x, kpiY, kpiW, kpiH, 16);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#64748B';
+    ctx.font = `bold 13px ${fontStack}`;
+    ctx.fillText(k.label, x + 20, kpiY + 30);
+    ctx.fillStyle = k.accent;
+    ctx.font = `bold 24px ${fontStack}`;
+    ctx.fillText(wrapCanvasTextLines(ctx, k.val, kpiW - 40, 1)[0], x + 20, kpiY + 64);
+    ctx.fillStyle = '#475569';
+    ctx.font = `500 14px ${fontStack}`;
+    ctx.fillText(wrapCanvasTextLines(ctx, k.sub, kpiW - 40, 1)[0], x + 20, kpiY + 89);
+  });
+
+  // Helper to draw styled card
+  const drawCard = (x, y, w, h, title, accentHex) => {
+    canvasRoundRectPath(ctx, x, y, w, h, 18);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = accentHex;
+    canvasRoundRectPath(ctx, x, y + 18, 6, Math.min(36, h - 36), 3);
+    ctx.fill();
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `bold 20px ${fontStack}`;
+    ctx.fillText(title, x + 24, y + 42);
+    ctx.strokeStyle = '#F1F5F9';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x + 24, y + 58);
+    ctx.lineTo(x + w - 24, y + 58);
+    ctx.stroke();
+  };
+
+  // Section 1: Problem & Details
+  drawCard(56, 396, W - 112, 232, '1. What Is The Problem', '#2563EB');
+  ctx.fillStyle = '#475569';
+  ctx.font = `bold 15px ${fontStack}`;
+  ctx.fillText('PROBLEM TYPE(S):', 82, 488);
+  ctx.fillStyle = '#1E40AF';
+  ctx.font = `bold 19px ${fontStack}`;
+  const probLines = wrapCanvasTextLines(ctx, d.problemTitle, W - 320, 2);
+  probLines.forEach((ln, i) => ctx.fillText(ln, 250, 488 + i * 26));
+
+  ctx.fillStyle = '#475569';
+  ctx.font = `bold 15px ${fontStack}`;
+  ctx.fillText('DETAILED SUMMARY:', 82, 542);
+  ctx.fillStyle = '#1E293B';
+  ctx.font = `400 18px ${fontStack}`;
+  const descLines = wrapCanvasTextLines(ctx, d.cleanDesc, W - 164, 3);
+  descLines.forEach((ln, i) => ctx.fillText(ln, 82, 572 + i * 25));
+
+  // Section 2: Location & GPS Map Card
+  drawCard(56, 650, W - 112, 240, '2. Exact Place & Location', '#059669');
+  const locRows = [
+    ['CITY / TOWN', d.cityName],
+    ['AREA / ADDRESS', d.addressText],
+    ['LANDMARK', d.landmarkText],
+    ['GPS SPOT', d.gpsText]
+  ];
+  locRows.forEach(([lbl, val], i) => {
+    const ry = 740 + i * 32;
+    ctx.fillStyle = '#64748B';
+    ctx.font = `bold 14px ${fontStack}`;
+    ctx.fillText(lbl, 82, ry);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `600 17px ${fontStack}`;
+    ctx.fillText(wrapCanvasTextLines(ctx, val, W - 320, 1)[0], 250, ry);
+  });
+
+  let mapsLinkRect = null;
+  if (d.mapsLink) {
+    mapsLinkRect = { x: 82, y: 848, w: W - 164, h: 30, url: d.mapsLink };
+    canvasRoundRectPath(ctx, mapsLinkRect.x, mapsLinkRect.y, mapsLinkRect.w, mapsLinkRect.h, 8);
+    ctx.fillStyle = '#EFF6FF';
+    ctx.fill();
+    ctx.fillStyle = '#1D4ED8';
+    ctx.font = `bold 15px ${fontStack}`;
+    ctx.fillText(`Open Exact Location on Google Maps:  ${d.mapsLink}`, 96, 869);
+  }
+
+  // Section 3: Site & Traffic Conditions (3 sub-boxes)
+  drawCard(56, 912, W - 112, 164, '3. Site & Traffic Conditions', '#D97706');
+  const condW = (W - 160 - 32) / 3;
+  const conds = [
+    ['HOW LONG ACTIVE', d.triage.issueDuration || 'Not specified'],
+    ['TRAFFIC IMPACT', d.triage.trafficImpact || 'Not specified'],
+    ['ROAD / PLACE TYPE', d.triage.roadType || 'Not specified']
+  ];
+  conds.forEach(([lbl, val], i) => {
+    const cx = 80 + i * (condW + 16);
+    canvasRoundRectPath(ctx, cx, 984, condW, 74, 12);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#64748B';
+    ctx.font = `bold 13px ${fontStack}`;
+    ctx.fillText(lbl, cx + 14, 1008);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `bold 16px ${fontStack}`;
+    wrapCanvasTextLines(ctx, val, condW - 28, 2).forEach((ln, li) => {
+      ctx.fillText(ln, cx + 14, 1034 + li * 20);
+    });
+  });
+
+  // Section 4: Photo & Voice Evidence (with real embedded photo when available)
+  drawCard(56, 1098, W - 112, 290, '4. Photo & Voice Evidence', '#7C3AED');
+  const loadedPhoto = await loadImageSafelyForCanvas(d.photoUrl);
+  const textRightLimit = loadedPhoto ? (W - 440) : (W - 164);
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = `bold 14px ${fontStack}`;
+  ctx.fillText('PHOTO EVIDENCE:', 82, 1188);
+  ctx.fillStyle = d.hasPhoto ? '#047857' : '#475569';
+  ctx.font = `600 17px ${fontStack}`;
+  wrapCanvasTextLines(ctx, d.photoNote, textRightLimit - 24, 2).forEach((ln, i) => {
+    ctx.fillText(ln, 82, 1214 + i * 24);
+  });
+
+  ctx.fillStyle = '#64748B';
+  ctx.font = `bold 14px ${fontStack}`;
+  ctx.fillText('VOICE NOTE / SPOKEN DETAILS:', 82, 1278);
+  ctx.fillStyle = '#0F172A';
+  ctx.font = `500 16px ${fontStack}`;
+  wrapCanvasTextLines(ctx, d.voiceNoteText, textRightLimit - 24, 3).forEach((ln, i) => {
+    ctx.fillText(ln, 82, 1304 + i * 23);
+  });
+
+  if (loadedPhoto) {
+    const boxX = W - 368;
+    const boxY = 1170;
+    const boxW = 286;
+    const boxH = 196;
+    canvasRoundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    const ratio = Math.min(boxW / Math.max(1, loadedPhoto.width), boxH / Math.max(1, loadedPhoto.height));
+    const dw = loadedPhoto.width * ratio;
+    const dh = loadedPhoto.height * ratio;
+    ctx.drawImage(loadedPhoto, boxX + (boxW - dw) / 2, boxY + (boxH - dh) / 2, dw, dh);
+    ctx.restore();
+    canvasRoundRectPath(ctx, boxX, boxY, boxW, boxH, 14);
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Section 5: Reporter & Reference
+  drawCard(56, 1410, W - 112, 248, '5. Reporter & Reference Details', '#0F172A');
+  const repRows = [
+    ['REPORTED BY', d.reporterLine],
+    ['PUBLIC OFFICE REF', `${d.statusSummary.authorityName || 'General Road Safety Team'} (${d.statusSummary.departmentName || 'Road Maintenance'})`],
+    ['NOTE / UPDATE', d.statusSummary.review?.authorityNote || (!d.isDraft ? d.statusSummary.review?.adminThought : '') || 'Ready to share with private companies, organizations, or contacts.']
+  ];
+  repRows.forEach(([lbl, val], i) => {
+    const ry = 1500 + i * 44;
+    ctx.fillStyle = '#64748B';
+    ctx.font = `bold 14px ${fontStack}`;
+    ctx.fillText(lbl, 82, ry);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = `600 16px ${fontStack}`;
+    wrapCanvasTextLines(ctx, val, W - 340, 2).forEach((ln, li) => {
+      ctx.fillText(ln, 260, ry + li * 21);
+    });
+  });
+
+  // Footer Bar
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillRect(56, 1682, W - 112, 1.5);
+  ctx.fillStyle = '#475569';
+  ctx.font = `600 15px ${fontStack}`;
+  ctx.fillText('CivicSafe Road DNA  •  Attractive Citizen Summary Report', 56, 1716);
+  ctx.fillStyle = '#64748B';
+  ctx.font = `500 14px ${fontStack}`;
+  ctx.fillText(`Generated on ${new Date().toLocaleString()}`, W - 360, 1716);
+
+  const pdfBlob = buildPdfBlobFromA4Canvas(canvas, mapsLinkRect);
+  const safeRef = d.refDisplay.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Report';
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = `CivicSafe_Report_${safeRef}_${dateStamp}.pdf`;
+  triggerBrowserBlobDownload(pdfBlob, filename);
+  return { success: true, filename };
+}
+
+function buildCitizenShareableReportHtml(reportObj = {}, opts = {}) {
+  const d = extractCitizenReportViewData(reportObj, opts);
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const sevBadgeBg = (d.severityRaw === 'CRITICAL' || d.severityRaw === 'HIGH')
+    ? 'background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;'
+    : (d.severityRaw === 'LOW'
+      ? 'background:#d1fae5;color:#047857;border:1px solid #a7f3d0;'
+      : 'background:#fef3c7;color:#b45309;border:1px solid #fde68a;');
+  const photoSection = d.photoUrl
+    ? `<img src="${esc(d.photoUrl)}" alt="Road Problem Photo" style="width:100%;max-height:280px;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;margin-top:8px;" />`
+    : `<p style="color:#64748b;font-size:13px;margin:6px 0 0;">${esc(d.photoNote)}</p>`;
+  const mapBtn = d.mapsLink
+    ? `<a href="${esc(d.mapsLink)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:10px;background:#2563eb;color:#fff;text-decoration:none;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700;">Open Exact Pin on Google Maps</a>`
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CivicSafe Report - ${esc(d.refDisplay)}</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:#f1f5f9; color:#0f172a; margin:0; padding:24px 14px; }
+  .sheet { max-width:860px; margin:0 auto; background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 14px 38px rgba(15,23,42,.12); border:1px solid #e2e8f0; }
+  .hero { background:linear-gradient(120deg,#0f172a 0%,#1e3a8a 55%,#065f46 100%); color:#fff; padding:26px 28px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; }
+  .pill { display:inline-block; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+  .content { padding:24px 28px; display:grid; gap:16px; }
+  .grid4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
+  .kpi { background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:12px 14px; }
+  .kpi small { display:block; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.04em; }
+  .kpi strong { display:block; font-size:18px; margin-top:4px; color:#0f172a; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:16px 18px; }
+  .card h2 { margin:0 0 10px; font-size:15px; color:#1e3a8a; border-bottom:1px solid #f1f5f9; padding-bottom:8px; }
+  .row { margin:6px 0; font-size:14px; line-height:1.5; }
+  .lbl { font-weight:700; color:#475569; margin-right:6px; }
+  .actions { padding:16px 28px; background:#f8fafc; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+  .btn { background:#059669; color:#fff; border:0; padding:9px 16px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer; }
+  @media print { body { background:#fff; padding:0; } .sheet { box-shadow:none; border:0; } .no-print { display:none; } }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="hero">
+      <div>
+        <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a7f3d0;font-weight:700;">CivicSafe Road &amp; Traffic Summary</div>
+        <h1 style="margin:4px 0 6px;font-size:24px;">${esc(d.problemTitle)}</h1>
+        <div style="font-size:13px;color:#e2e8f0;">Status: <strong>${esc(d.statusText)}</strong></div>
+      </div>
+      <div style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:12px 16px;border-radius:14px;text-align:right;">
+        <div style="font-size:11px;color:#bfdbfe;font-weight:700;">REFERENCE ID</div>
+        <div style="font-size:18px;font-weight:800;font-family:monospace;">${esc(d.refDisplay)}</div>
+        <div style="font-size:12px;color:#e2e8f0;margin-top:2px;">${esc(d.dateDisplay)}</div>
+      </div>
+    </div>
+    <div class="content">
+      <div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:600;">
+        Prepared for sharing with private companies, schools, institutions, gated communities, or local contacts.
+      </div>
+      <div class="grid4">
+        <div class="kpi"><small>Priority Level</small><span class="pill" style="margin-top:6px;${sevBadgeBg}">${esc(d.severityRaw)}</span></div>
+        <div class="kpi"><small>Road Condition</small><strong>${d.metrics ? esc(`${d.metrics.scoreVal}/100 (${d.metrics.conditionLabel})`) : 'Assessed'}</strong></div>
+        <div class="kpi"><small>Traffic Safety</small><strong>${d.metrics ? esc(`${d.metrics.trafficRisk} Risk`) : 'Moderate'}</strong></div>
+        <div class="kpi"><small>Est. Fix Window</small><strong>${d.metrics ? esc(d.metrics.pdrLabel) : '24 - 48 hrs'}</strong></div>
+      </div>
+      <div class="card">
+        <h2>1. Problem Description</h2>
+        <div class="row"><span class="lbl">Problem Type(s):</span> ${esc(d.problemTitle)}</div>
+        <div class="row"><span class="lbl">Simple Details:</span> ${esc(d.cleanDesc)}</div>
+      </div>
+      <div class="card">
+        <h2>2. Exact Place &amp; Map Location</h2>
+        <div class="row"><span class="lbl">City / Town:</span> ${esc(d.cityName)}</div>
+        <div class="row"><span class="lbl">Area / Address:</span> ${esc(d.addressText)}</div>
+        <div class="row"><span class="lbl">Nearest Landmark:</span> ${esc(d.landmarkText)}</div>
+        <div class="row"><span class="lbl">GPS Coordinates:</span> ${esc(d.gpsText)}</div>
+        ${mapBtn}
+      </div>
+      <div class="card">
+        <h2>3. Site &amp; Traffic Conditions</h2>
+        <div class="row"><span class="lbl">How Long Active:</span> ${esc(d.triage.issueDuration || 'Not specified')}</div>
+        <div class="row"><span class="lbl">Traffic Impact:</span> ${esc(d.triage.trafficImpact || 'Not specified')}</div>
+        <div class="row"><span class="lbl">Road / Place Type:</span> ${esc(d.triage.roadType || 'Not specified')}</div>
+      </div>
+      <div class="card">
+        <h2>4. Photo &amp; Voice Evidence</h2>
+        <div class="row"><span class="lbl">Voice Note:</span> ${esc(d.voiceNoteText)}</div>
+        ${photoSection}
+      </div>
+      <div class="card">
+        <h2>5. Reporter &amp; Reference Details</h2>
+        <div class="row"><span class="lbl">Reported By:</span> ${esc(d.reporterLine)}</div>
+        <div class="row"><span class="lbl">Local Office Ref:</span> ${esc(d.statusSummary.authorityName || 'General Road Safety Team')} (${esc(d.statusSummary.departmentName || 'Road Maintenance')})</div>
+        ${d.statusSummary.review?.authorityNote ? `<div class="row"><span class="lbl">Authority Update:</span> ${esc(d.statusSummary.review.authorityNote)}</div>` : ''}
+      </div>
+    </div>
+    <div class="actions">
+      <span style="font-size:12px;color:#64748b;">Generated by CivicSafe Road DNA Portal</span>
+      <button class="btn no-print" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+function downloadCitizenReportHtml(reportObj = {}, opts = {}) {
+  const d = extractCitizenReportViewData(reportObj, opts);
+  const html = buildCitizenShareableReportHtml(reportObj, opts);
+  const safeRef = d.refDisplay.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Report';
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = `CivicSafe_Report_${safeRef}_${dateStamp}.html`;
+  triggerBrowserBlobDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), filename);
+  return { success: true, filename };
+}
+
+async function downloadCitizenReportSummary(reportObj = {}, opts = {}) {
+  return await downloadCitizenReportPdf(reportObj, opts);
+}
+
+function openCitizenReportSummaryModal(reportObj = {}, opts = {}) {
+  const d = extractCitizenReportViewData(reportObj, opts);
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  window.__civicModalActivePayload = { report: reportObj, opts };
+
+  const prev = document.getElementById('civic-report-summary-modal');
+  if (prev) prev.remove();
+
+  const sevCls = (d.severityRaw === 'CRITICAL' || d.severityRaw === 'HIGH')
+    ? 'bg-rose-100 text-rose-800 border-rose-200'
+    : (d.severityRaw === 'LOW'
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+      : 'bg-amber-100 text-amber-800 border-amber-200');
+
+  const modal = document.createElement('div');
+  modal.id = 'civic-report-summary-modal';
+  modal.className = 'fixed inset-0 z-[9999] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5';
+  modal.innerHTML = `
+    <div class="bg-white w-full max-w-3xl max-h-[90vh] rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-emerald-900 text-white px-5 py-4 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Report Summary Preview</p>
+          <h2 class="text-lg font-bold text-white leading-snug mt-0.5">${esc(d.problemTitle)}</h2>
+          <p class="text-xs text-slate-200 mt-0.5">Ref: <span class="font-mono font-bold">${esc(d.refDisplay)}</span> &bull; ${esc(d.dateDisplay)}</p>
+        </div>
+        <button type="button" id="civic-modal-close-x" class="shrink-0 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer" aria-label="Close">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 bg-slate-50/80 flex-1">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-emerald-900 flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-emerald-600 shrink-0">verified_user</span>
+          <span>Review all details below, then download as an attractive PDF or HTML card to share with private companies, institutions, or contacts.</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Priority Level</p>
+            <span class="inline-block mt-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${sevCls}">${esc(d.severityRaw)}</span>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Road Condition</p>
+            <p class="text-sm font-bold text-slate-900 mt-1">${d.metrics ? esc(`${d.metrics.scoreVal}/100 (${d.metrics.conditionLabel})`) : 'Assessed'}</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Traffic Risk</p>
+            <p class="text-sm font-bold text-slate-900 mt-1">${d.metrics ? esc(`${d.metrics.trafficRisk} Risk`) : 'Moderate'}</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-3">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Est. Fix Time</p>
+            <p class="text-sm font-bold text-emerald-700 mt-1">${d.metrics ? esc(d.metrics.pdrLabel) : '24 - 48 hrs'}</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-blue-700">1. Problem &amp; Simple Description</p>
+          <p class="text-sm text-slate-800 leading-relaxed">${esc(d.cleanDesc)}</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">2. Exact Place &amp; Location</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700">
+            <p><strong class="text-slate-900">City / Town:</strong> ${esc(d.cityName)}</p>
+            <p><strong class="text-slate-900">Nearest Landmark:</strong> ${esc(d.landmarkText)}</p>
+            <p class="sm:col-span-2"><strong class="text-slate-900">Area / Address:</strong> ${esc(d.addressText)}</p>
+            <p><strong class="text-slate-900">GPS Coordinates:</strong> <span class="font-mono">${esc(d.gpsText)}</span></p>
+          </div>
+          ${d.mapsLink ? `<a href="${esc(d.mapsLink)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold transition-colors"><span class="material-symbols-outlined text-[15px]">map</span><span>Open Exact Pin on Google Maps</span></a>` : ''}
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-amber-700">3. Site &amp; Traffic Conditions</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5"><p class="text-[10px] font-bold text-slate-500 uppercase">How Long Active</p><p class="font-semibold text-slate-900 mt-0.5">${esc(d.triage.issueDuration || 'Not specified')}</p></div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5"><p class="text-[10px] font-bold text-slate-500 uppercase">Traffic Impact</p><p class="font-semibold text-slate-900 mt-0.5">${esc(d.triage.trafficImpact || 'Not specified')}</p></div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5"><p class="text-[10px] font-bold text-slate-500 uppercase">Road / Place Type</p><p class="font-semibold text-slate-900 mt-0.5">${esc(d.triage.roadType || 'Not specified')}</p></div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-violet-700">4. Photo &amp; Voice Evidence</p>
+          <p class="text-xs text-slate-700"><strong class="text-slate-900">Voice Note:</strong> ${esc(d.voiceNoteText)}</p>
+          ${d.photoUrl
+            ? `<img src="${esc(d.photoUrl)}" alt="Attached evidence photo" class="w-full max-h-56 object-cover rounded-xl border border-slate-200" />`
+            : `<p class="text-xs text-slate-500">${esc(d.photoNote)}</p>`}
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1.5 text-xs text-slate-700">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-700">5. Reporter &amp; Reference Status</p>
+          <p><strong class="text-slate-900">Reported By:</strong> ${esc(d.reporterLine)}</p>
+          <p><strong class="text-slate-900">Current Status:</strong> ${esc(d.statusText)}</p>
+          <p><strong class="text-slate-900">Local Office Reference:</strong> ${esc(d.statusSummary.authorityName || 'General Road Safety Team')} (${esc(d.statusSummary.departmentName || 'Road Maintenance')})</p>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" id="civic-modal-copy-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[15px]">content_copy</span>
+          <span>Copy Text</span>
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="civic-modal-html-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-xs font-bold cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[15px]">web</span>
+            <span>Download Web Card (.html)</span>
+          </button>
+          <button type="button" id="civic-modal-pdf-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[15px]">picture_as_pdf</span>
+            <span>Download PDF</span>
+          </button>
+          <button type="button" id="civic-modal-close-btn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">
+            <span>Close</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  const closeFn = () => modal.remove();
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeFn(); });
+  modal.querySelector('#civic-modal-close-x')?.addEventListener('click', closeFn);
+  modal.querySelector('#civic-modal-close-btn')?.addEventListener('click', closeFn);
+  modal.querySelector('#civic-modal-pdf-btn')?.addEventListener('click', async function() {
+    const orig = this.innerHTML;
+    this.disabled = true;
+    this.innerHTML = '<span class="material-symbols-outlined text-[15px]">hourglass_top</span><span>Creating PDF...</span>';
+    await downloadCitizenReportPdf(reportObj, opts);
+    this.disabled = false;
+    this.innerHTML = '<span class="material-symbols-outlined text-[15px]">check_circle</span><span>PDF Downloaded!</span>';
+    setTimeout(() => { this.innerHTML = orig; }, 2200);
+  });
+  modal.querySelector('#civic-modal-html-btn')?.addEventListener('click', function() {
+    const orig = this.innerHTML;
+    downloadCitizenReportHtml(reportObj, opts);
+    this.innerHTML = '<span class="material-symbols-outlined text-[15px]">check_circle</span><span>HTML Downloaded!</span>';
+    setTimeout(() => { this.innerHTML = orig; }, 2200);
+  });
+  modal.querySelector('#civic-modal-copy-btn')?.addEventListener('click', async function() {
+    const orig = this.innerHTML;
+    await copyCitizenReportSummary(reportObj, opts);
+    this.innerHTML = '<span class="material-symbols-outlined text-[15px]">check</span><span>Copied!</span>';
+    setTimeout(() => { this.innerHTML = orig; }, 2200);
+  });
 }
 
 async function copyCitizenReportSummary(reportObj = {}, opts = {}) {
@@ -2865,33 +3583,59 @@ window.civicDb = {
   getAuthorityPeerNotes,
   sendAuthorityPeerNote,
   buildCitizenShareableReportText,
+  buildCitizenShareableReportHtml,
+  downloadCitizenReportPdf,
+  downloadCitizenReportHtml,
   downloadCitizenReportSummary,
-  copyCitizenReportSummary
+  copyCitizenReportSummary,
+  openCitizenReportSummaryModal
+};
+
+async function resolveCitizenReportByRef(refToken) {
+  const key = String(refToken || '').trim();
+  const map = window.__civicCitizenReportMap || {};
+  let rec = map[key] || null;
+  if (!rec && typeof readLocalReports === 'function') {
+    rec = readLocalReports().find(r =>
+      String(r.report_ref || r.id || '').toUpperCase() === key.toUpperCase()
+    ) || null;
+  }
+  if (!rec && key && typeof getReportById === 'function') {
+    try { rec = await getReportById(key); } catch {}
+  }
+  return rec || { report_ref: key || 'REPORT', id: key || 'REPORT' };
+}
+
+window.civicViewUserReportSummary = async (refToken) => {
+  try {
+    const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    if (prof && prof.role && prof.role !== 'citizen') return;
+    const rec = await resolveCitizenReportByRef(refToken);
+    openCitizenReportSummaryModal(rec);
+  } catch (err) {
+    console.warn('View summary failed:', err);
+  }
 };
 
 window.civicDownloadUserReportSummary = async (refToken, btnEl) => {
   try {
     const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     if (prof && prof.role && prof.role !== 'citizen') return;
-    const key = String(refToken || '').trim();
-    const map = window.__civicCitizenReportMap || {};
-    let rec = map[key] || null;
-    if (!rec && typeof readLocalReports === 'function') {
-      rec = readLocalReports().find(r =>
-        String(r.report_ref || r.id || '').toUpperCase() === key.toUpperCase()
-      ) || null;
-    }
-    if (!rec && key && typeof getReportById === 'function') {
-      try { rec = await getReportById(key); } catch {}
-    }
-    downloadCitizenReportSummary(rec || { report_ref: key || 'REPORT', id: key || 'REPORT' });
+    const orig = btnEl ? btnEl.innerHTML : '';
     if (btnEl) {
-      const orig = btnEl.innerHTML;
-      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check_circle</span><span>Downloaded!</span>';
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">hourglass_top</span><span>Creating PDF...</span>';
+    }
+    const rec = await resolveCitizenReportByRef(refToken);
+    await downloadCitizenReportPdf(rec);
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check_circle</span><span>PDF Downloaded!</span>';
       setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
     }
   } catch (err) {
     console.warn('Download summary failed:', err);
+    if (btnEl) btnEl.disabled = false;
   }
 };
 
@@ -2899,18 +3643,8 @@ window.civicCopyUserReportSummary = async (refToken, btnEl) => {
   try {
     const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     if (prof && prof.role && prof.role !== 'citizen') return;
-    const key = String(refToken || '').trim();
-    const map = window.__civicCitizenReportMap || {};
-    let rec = map[key] || null;
-    if (!rec && typeof readLocalReports === 'function') {
-      rec = readLocalReports().find(r =>
-        String(r.report_ref || r.id || '').toUpperCase() === key.toUpperCase()
-      ) || null;
-    }
-    if (!rec && key && typeof getReportById === 'function') {
-      try { rec = await getReportById(key); } catch {}
-    }
-    await copyCitizenReportSummary(rec || { report_ref: key || 'REPORT', id: key || 'REPORT' });
+    const rec = await resolveCitizenReportByRef(refToken);
+    await copyCitizenReportSummary(rec);
     if (btnEl) {
       const orig = btnEl.innerHTML;
       btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check</span><span>Copied!</span>';
@@ -3520,10 +4254,16 @@ window.addEventListener('DOMContentLoaded', async () => {
               </div>
               <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-[11px] text-slate-500">Share with private companies or contacts:</span>
-                <button type="button" onclick="event.stopPropagation(); window.civicDownloadUserReportSummary('${esc(refLabel)}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer transition-colors shadow-xs">
-                  <span class="material-symbols-outlined text-[14px]">download</span>
-                  <span>Download Summary</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="event.stopPropagation(); window.civicViewUserReportSummary('${esc(refLabel)}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer transition-colors">
+                    <span class="material-symbols-outlined text-[14px]">visibility</span>
+                    <span>View Summary</span>
+                  </button>
+                  <button type="button" onclick="event.stopPropagation(); window.civicDownloadUserReportSummary('${esc(refLabel)}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer transition-colors shadow-xs">
+                    <span class="material-symbols-outlined text-[14px]">picture_as_pdf</span>
+                    <span>Download PDF</span>
+                  </button>
+                </div>
               </div>
             </div>
           `;
@@ -3776,17 +4516,17 @@ window.addEventListener('DOMContentLoaded', async () => {
                   ${pendingBridgeHtml}
                   <div class="mt-3 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     <div>
-                      <p class="text-[11px] font-bold text-emerald-950">Extract &amp; Download Full Report Summary</p>
-                      <p class="text-[11px] text-emerald-800">Save a clear detailed file to your Downloads to share with private companies, institutions, or personal contacts.</p>
+                      <p class="text-[11px] font-bold text-emerald-950">Extract, View &amp; Download Report Summary</p>
+                      <p class="text-[11px] text-emerald-800">Preview the styled summary card or download it as a formatted PDF / Web Card to share with private companies, institutions, or personal contacts.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
-                      <button type="button" onclick="window.civicDownloadUserReportSummary('${esc(refToken)}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors">
-                        <span class="material-symbols-outlined text-[14px]">download</span>
-                        <span>Download Summary</span>
+                      <button type="button" onclick="window.civicViewUserReportSummary('${esc(refToken)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-emerald-300 text-emerald-900 text-[11px] font-bold cursor-pointer transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">visibility</span>
+                        <span>View Summary</span>
                       </button>
-                      <button type="button" onclick="window.civicCopyUserReportSummary('${esc(refToken)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold cursor-pointer transition-colors">
-                        <span class="material-symbols-outlined text-[14px]">content_copy</span>
-                        <span>Copy Summary</span>
+                      <button type="button" onclick="window.civicDownloadUserReportSummary('${esc(refToken)}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">picture_as_pdf</span>
+                        <span>Download PDF</span>
                       </button>
                     </div>
                   </div>`;

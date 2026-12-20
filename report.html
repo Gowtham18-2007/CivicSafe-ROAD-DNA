@@ -875,18 +875,18 @@
       <div class="min-w-0">
         <p class="text-[11px] font-bold text-emerald-950 flex items-center gap-1">
           <span class="material-symbols-outlined text-[15px] text-emerald-700">description</span>
-          <span>Download or Share Complete Report Summary</span>
+          <span>View or Download Styled Report Summary</span>
         </p>
-        <p class="text-[11px] text-emerald-800 leading-snug mt-0.5">Save a complete, simple-word report file to your Downloads to send to private companies, institutions, or contacts—even without submitting to public authorities.</p>
+        <p class="text-[11px] text-emerald-800 leading-snug mt-0.5">Preview the full formatted summary card or download as a styled PDF / Web Card to share with private companies, institutions, or contacts—even without submitting to public authorities.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button type="button" onclick="downloadCurrentReportSummary(this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors">
-          <span class="material-symbols-outlined text-[14px]">download</span>
-          <span>Download Summary</span>
+        <button type="button" onclick="viewCurrentReportSummary()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-emerald-300 text-emerald-900 text-[11px] font-bold cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[14px]">visibility</span>
+          <span>View Summary</span>
         </button>
-        <button type="button" onclick="copyCurrentReportSummary(this)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold cursor-pointer transition-colors">
-          <span class="material-symbols-outlined text-[14px]">content_copy</span>
-          <span>Copy Summary</span>
+        <button type="button" onclick="downloadCurrentReportSummary(this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[14px]">picture_as_pdf</span>
+          <span>Download PDF</span>
         </button>
       </div>
     </div>
@@ -3272,7 +3272,11 @@
       ? window.civicDb.resolveAuthorityByCityOrPlace({ cityText: cityPlace, addressText: rawAddress, descriptionText: description, category })
       : { cityName: cityPlace, authorityName: 'General / Private Contact' };
     const photoInput = document.getElementById('report-photo-input');
-    const hasPhoto = Boolean((photoInput && photoInput.files && photoInput.files[0]) || window.__submittedSummaryMeta?.hasPhoto);
+    const previewImg = document.getElementById('report-image-preview');
+    const previewSrc = (previewImg && previewImg.src && !previewImg.classList.contains('hidden') && previewImg.src.startsWith('data:image/'))
+      ? previewImg.src
+      : '';
+    const hasPhoto = Boolean((photoInput && photoInput.files && photoInput.files[0]) || previewSrc || window.__submittedSummaryMeta?.hasPhoto);
     const hasVoice = Boolean((typeof recordedAudioBlob !== 'undefined' && recordedAudioBlob) || window.__latestRecordedVoiceDataUrl);
     const voiceDur = document.getElementById('voice-duration')?.textContent?.trim() || '';
     const voiceTranscript = window.__latestRecordedVoiceTranscript || '';
@@ -3285,6 +3289,7 @@
         category: category || 'Road / Traffic Issue',
         problems_list: probs,
         description: description || 'No description entered yet.',
+        photo_url: previewSrc || '',
         city_name: cityPlace || routed.cityName || '',
         address: rawAddress || cityPlace || 'Not specified',
         latitude: coords ? coords.lat : null,
@@ -3300,20 +3305,34 @@
       opts: {
         isDraft: !activeRef,
         hasPhoto,
+        photoDataUrl: previewSrc || '',
         priorityLabel: String(prio.label || 'MEDIUM').replace(/\s+PRIORITY$/i, '')
       }
     };
+  }
+
+  async function viewCurrentReportSummary() {
+    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    if (profile && profile.role && profile.role !== 'citizen') return;
+    if (!window.civicDb || typeof window.civicDb.openCitizenReportSummaryModal !== 'function') return;
+    const { report, opts } = await collectCurrentReportForSummary();
+    window.civicDb.openCitizenReportSummaryModal(report, opts);
   }
 
   async function downloadCurrentReportSummary(btnEl) {
     const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     if (profile && profile.role && profile.role !== 'citizen') return;
     if (!window.civicDb || typeof window.civicDb.downloadCitizenReportSummary !== 'function') return;
-    const { report, opts } = await collectCurrentReportForSummary();
-    window.civicDb.downloadCitizenReportSummary(report, opts);
+    const orig = btnEl ? btnEl.innerHTML : '';
     if (btnEl) {
-      const orig = btnEl.innerHTML;
-      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check_circle</span><span>Downloaded!</span>';
+      btnEl.disabled = true;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">hourglass_top</span><span>Creating PDF...</span>';
+    }
+    const { report, opts } = await collectCurrentReportForSummary();
+    await window.civicDb.downloadCitizenReportSummary(report, opts);
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check_circle</span><span>PDF Downloaded!</span>';
       setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
     }
   }
