@@ -5946,7 +5946,19 @@ const CIVIC_DICTIONARY = {
   "How satisfied are you with the completed road repair?": { "ta": "முடிக்கப்பட்ட சாலை பழுதுபார்த்தல் பணியில் நீங்கள் எவ்வளவு திருப்தியடைகிறீர்கள்?", "hi": "पूर्ण हुए सड़क सुधार कार्य से आप कितने संतुष्ट हैं?", "es": "¿Qué tan satisfecho está con la reparación vial completada?", "de": "Wie zufrieden sind Sie mit der abgeschlossenen Straßenreparatur?", "ja": "完了した道路修理にどの程度ご満足ですか？" },
   "Report Reference": { "ta": "புகார் குறிப்பு எண்", "hi": "रिपोर्ट संदर्भ संख्या", "es": "Referencia del Reporte", "de": "Berichtsreferenz", "ja": "報告参照番号" },
   "Verified City / Area": { "ta": "சரிபார்க்கப்பட்ட நகரம் / பகுதி", "hi": "सत्यापित शहर / क्षेत्र", "es": "Ciudad / Área Verificada", "de": "Geprüfte Stadt / Region", "ja": "確認済み都市・エリア" },
-  "AI Detection Confidence": { "ta": "AI கண்டறிதல் நம்பகத்தன்மை", "hi": "AI पहचान विश्वास स्तर", "es": "Confianza de Detección IA", "de": "KI-Erkennungsgenauigkeit", "ja": "AI検出信頼度" }
+  "AI Detection Confidence": { "ta": "AI கண்டறிதல் நம்பகத்தன்மை", "hi": "AI पहचान विश्वास स्तर", "es": "Confianza de Detección IA", "de": "KI-Erkennungsgenauigkeit", "ja": "AI検出信頼度" },
+  "Report Time": { "ta": "புகார் நேரம்", "hi": "रिपोर्ट समय", "es": "Hora del Reporte", "de": "Meldezeit", "ja": "報告時刻" },
+  "Related Location Reports & Community Verification": { "ta": "தொடர்புடைய இடப் புகார்கள் & பொதுமக்கள் சரிபார்ப்பு", "hi": "संबंधित स्थान रिपोर्ट और सामुदायिक सत्यापन", "es": "Reportes Relacionados y Verificación Ciudadana", "de": "Verwandte Ortsberichte & Bürgerprüfung", "ja": "関連地域の報告と市民確認" },
+  "Verify Same Problem Exists at This Location": { "ta": "இந்த இடத்தில் அதே பிரச்சனை உள்ளதை உறுதிப்படுத்துக", "hi": "इस स्थान पर यही समस्या होने की पुष्टि करें", "es": "Verificar que el Mismo Problema Existe Aquí", "de": "Gleiches Problem an diesem Ort bestätigen", "ja": "同じ問題がこの場所にあるか確認" },
+  "If you have also seen this issue here, verify below so Admin & Authority receive confirmed multi-citizen proof.": { "ta": "நீங்களும் இந்தப் பிரச்சனையை இங்கு பார்த்திருந்தால் கீழே உறுதிப்படுத்தவும்; நிர்வாகி & அதிகாரிக்கு பல குடிமக்கள் உறுதிப்படுத்தல் அனுப்பப்படும்.", "hi": "यदि आपने भी यह समस्या यहाँ देखी है, तो नीचे सत्यापित करें ताकि एडमिन व प्राधिकरण को पक्का प्रमाण मिले।", "es": "Si también vio este problema aquí, verifíquelo abajo para notificar a Admin y Autoridad.", "de": "Wenn Sie dieses Problem hier auch gesehen haben, bestätigen Sie unten für Admin & Behörde.", "ja": "ここでも同じ問題を見た場合は下から確認してください。管理者と機関に複数市民の証拠が自動送信されます。" },
+  "Verify Same Problem Exists": { "ta": "அதே பிரச்சனை உள்ளதை உறுதி செய்", "hi": "यही समस्या होने की पुष्टि करें", "es": "Confirmar Mismo Problema", "de": "Gleiches Problem bestätigen", "ja": "同じ問題を確認" },
+  "Verified Same Problem Exists": { "ta": "அதே பிரச்சனை உறுதிப்படுத்தப்பட்டது", "hi": "समस्या की पुष्टि हो गई", "es": "Mismo Problema Confirmado", "de": "Problem bestätigt", "ja": "同じ問題を確認済み" },
+  "Open Related Record": { "ta": "தொடர்புடைய பதிவைத் திற", "hi": "संबंधित रिकॉर्ड खोलें", "es": "Abrir Registro Relacionado", "de": "Verwandten Bericht öffnen", "ja": "関連記録を開く" },
+  "First Logged Report Here": { "ta": "இங்கு பதிவு செய்யப்பட்ட முதல் புகார்", "hi": "यहाँ दर्ज पहली रिपोर्ट", "es": "Primer Reporte Aquí", "de": "Erster Bericht hier", "ja": "この場所の初回報告" },
+  "Same Location & Problem": { "ta": "அதே இடம் & பிரச்சனை", "hi": "समान स्थान और समस्या", "es": "Mismo Lugar y Problema", "de": "Gleicher Ort & Problem", "ja": "同じ場所・同じ問題" },
+  "Same Location / Nearby": { "ta": "அதே இடம் / அருகில்", "hi": "समान स्थान / पास में", "es": "Mismo Lugar / Cercano", "de": "Gleicher Ort / Nähe", "ja": "同じ場所・周辺" },
+  "Similar Road Problem": { "ta": "இதே போன்ற சாலைப் பிரச்சனை", "hi": "समान सड़क समस्या", "es": "Problema Vial Similar", "de": "Ähnliches Straßenproblem", "ja": "類似の道路問題" },
+  "Checking Matches...": { "ta": "பொருத்தங்கள் சரிபார்க்கப்படுகின்றன...", "hi": "मिलान जाँचा जा रहा है...", "es": "Buscando coincidencias...", "de": "Prüfe Treffer...", "ja": "一致を確認中..." }
 };
 
 const CIVIC_VALID_LANG_CODES = ['en', 'ta', 'hi', 'es', 'de', 'ja'];

@@ -36,7 +36,12 @@ function getDefaultAuthorityNotificationsSeed() {
 function getAuthorityNotificationDedupeKey(notif) {
   const n = notif || {};
   const ref = String(n.reportRef || '').trim().toUpperCase();
-  if (ref && ref !== 'REPORT') return `ref:${ref}`;
+  const sentBy = String(n.sentBy || '').trim().toLowerCase();
+  if (ref && ref !== 'REPORT') {
+    if (sentBy.includes('auto-matcher')) return `ref:${ref}:related`;
+    if (sentBy.includes('corroboration') || sentBy.includes('citizen verification')) return `ref:${ref}:corroboration`;
+    return `ref:${ref}`;
+  }
   const dept = String(n.targetDepartment || '').trim().toLowerCase();
   const title = String(n.title || '').trim().toLowerCase();
   const message = String(n.message || '').trim().toLowerCase();
@@ -173,6 +178,189 @@ function acknowledgeAuthorityNotification(notifId, acknowledgedBy) {
   saveAuthorityNotifications(updated);
   document.dispatchEvent(new CustomEvent('civic:authority-notifications-updated', { detail: updated }));
   return updated;
+}
+
+const CIVIC_CORROBORATIONS_KEY = 'civic_citizen_corroborations_v1';
+const CIVIC_RELATED_NOTIFIED_KEY = 'civic_related_notified_refs_v1';
+
+function readCorroborationsMap() {
+  try {
+    return JSON.parse(localStorage.getItem(CIVIC_CORROBORATIONS_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCorroborationsMap(map) {
+  try {
+    localStorage.setItem(CIVIC_CORROBORATIONS_KEY, JSON.stringify(map || {}));
+  } catch {}
+}
+
+function findRelatedRoadReports(targetRep, pool = []) {
+  if (!targetRep || typeof targetRep !== 'object') return [];
+  const targetRef = String(targetRep.report_ref || targetRep.id || '').trim().toUpperCase();
+  const targetId = String(targetRep.id || '').trim();
+
+  const extractTokens = (str) => String(str || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 3 && !['road', 'street', 'lane', 'main', 'near', 'the', 'and', 'tamil', 'nadu', 'india', 'city', 'area', 'sector', 'verified', 'zone'].includes(w));
+
+  const targetAddrTokens = new Set([
+    ...extractTokens(targetRep.address),
+    ...extractTokens(targetRep.city_name)
+  ]);
+  const targetCity = String(targetRep.city_name || '').trim().toLowerCase();
+  const targetProblems = String(targetRep.category || '')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean);
+  const tLat = Number(targetRep.latitude);
+  const tLng = Number(targetRep.longitude);
+  const hasTargetGps = Number.isFinite(tLat) && Number.isFinite(tLng) && (tLat !== 0 || tLng !== 0);
+
+  const seen = new Set();
+  const matches = [];
+
+  (Array.isArray(pool) ? pool : []).forEach(cand => {
+    if (!cand || typeof cand !== 'object') return;
+    const cRef = String(cand.report_ref || cand.id || '').trim();
+    const cRefUpper = cRef.toUpperCase();
+    const cId = String(cand.id || '').trim();
+    if (!cRef) return;
+    if ((targetRef && cRefUpper === targetRef) || (targetId && cId && cId === targetId)) return;
+    if (seen.has(cRefUpper)) return;
+    seen.add(cRefUpper);
+
+    const candRev = typeof getReportReviewState === 'function' ? getReportReviewState(cRef, cand.status, cand) : null;
+    if (candRev && candRev.adminStatus === 'rejected') return;
+
+    const cAddrTokens = extractTokens((cand.address || '') + ' ' + (cand.city_name || ''));
+    const sharedLocTokens = cAddrTokens.filter(t => targetAddrTokens.has(t));
+    const cCity = String(cand.city_name || '').trim().toLowerCase();
+    const sameCity = Boolean(targetCity && cCity && targetCity !== 'verified city' && cCity === targetCity);
+
+    let nearGps = false;
+    const cLat = Number(cand.latitude);
+    const cLng = Number(cand.longitude);
+    if (hasTargetGps && Number.isFinite(cLat) && Number.isFinite(cLng) && (cLat !== 0 || cLng !== 0)) {
+      nearGps = Math.abs(tLat - cLat) <= 0.035 && Math.abs(tLng - cLng) <= 0.035;
+    }
+
+    const locationMatch = nearGps || sharedLocTokens.length >= 2 || (sameCity && sharedLocTokens.length >= 1) || sameCity;
+
+    const cProblems = String(cand.category || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean);
+    const sharedProbs = cProblems.filter(p => targetProblems.some(tp => tp === p || tp.includes(p) || p.includes(tp)));
+    const problemMatch = sharedProbs.length > 0;
+
+    if (!locationMatch && !problemMatch) return;
+
+    let rank = 1;
+    let matchType = 'problem';
+    let matchLabel = 'Same Problem Type';
+    if (locationMatch && problemMatch) {
+      rank = 3;
+      matchType = 'location_and_problem';
+      matchLabel = 'Same Location & Problem';
+    } else if (locationMatch) {
+      rank = 2;
+      matchType = 'location';
+      matchLabel = 'Same Location / Nearby';
+    }
+
+    const dt = new Date(cand.created_at || Date.now());
+    const dateLabel = isNaN(dt.getTime()) ? '—' : dt.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' });
+    const timeLabel = isNaN(dt.getTime()) ? '—' : dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const sum = typeof getUserReportStatusSummary === 'function' ? getUserReportStatusSummary(cand) : null;
+    const statusLabel = sum
+      ? (sum.problemSolved ? 'Problem Solved' : (sum.authorityVerified ? 'Authority Verified' : (sum.sentToAuthority ? 'Sent to Authority' : 'Pending Admin')))
+      : (cand.status || 'Submitted');
+
+    matches.push({
+      rank,
+      matchType,
+      matchLabel,
+      ref: cRef,
+      id: cand.id || cRef,
+      category: cand.category || 'Road Issue',
+      locationLabel: cand.address || cand.city_name || 'Verified Area',
+      cityLabel: cand.city_name || 'Verified City',
+      dateLabel,
+      timeLabel,
+      statusLabel,
+      description: String(cand.description || '').replace(/\[Triage:[^\]]*\]/gi, '').replace(/\[VoiceNote:[^\]]*\]/gi, '').trim(),
+      report: cand
+    });
+  });
+
+  matches.sort((a, b) => (b.rank - a.rank) || ((Date.parse(b.report?.created_at || 0) || 0) - (Date.parse(a.report?.created_at || 0) || 0)));
+  return matches.slice(0, 8);
+}
+
+function autoNotifyRelatedMatchForAdminAndAuthority(targetRep, matches = []) {
+  if (!targetRep || !Array.isArray(matches) || matches.length === 0) return null;
+  const repRef = String(targetRep.report_ref || targetRep.id || '').trim();
+  if (!repRef) return null;
+  const topRefs = matches.slice(0, 3).map(m => m.ref).join(', ');
+  const key = `${repRef}:${matches.length}:${topRefs}`;
+  try {
+    const sentMap = JSON.parse(localStorage.getItem(CIVIC_RELATED_NOTIFIED_KEY) || '{}') || {};
+    if (sentMap[repRef] === key) return null;
+    sentMap[repRef] = key;
+    localStorage.setItem(CIVIC_RELATED_NOTIFIED_KEY, JSON.stringify(sentMap));
+  } catch {}
+
+  const authDept = targetRep.routed_authority || (typeof resolveAuthorityByCityOrPlace === 'function'
+    ? resolveAuthorityByCityOrPlace({ cityText: targetRep.city_name, addressText: targetRep.address, category: targetRep.category }).authorityName
+    : 'All Authorities (Police & Government)');
+
+  return sendAuthorityNotification({
+    targetDepartment: authDept,
+    reportRef: repRef,
+    title: `Related Reports Auto-Match (${matches.length} Prior Report${matches.length > 1 ? 's' : ''})`,
+    message: `Auto-Match Alert for Admin & Authority: ${repRef} (${targetRep.category || 'Road Issue'} at ${targetRep.address || targetRep.city_name || 'Reported Spot'}) matches ${matches.length} existing report(s): ${topRefs}. Multiple reports confirm issue reliability.`,
+    priority: matches.some(m => m.matchType === 'location_and_problem') ? 'urgent' : 'high',
+    sentBy: 'Road DNA Auto-Matcher'
+  });
+}
+
+function recordCitizenProblemCorroboration(targetRep, actorInfo = {}) {
+  if (!targetRep || typeof targetRep !== 'object') return { count: 0, verifiedByCurrent: false, list: [] };
+  const repRef = String(targetRep.report_ref || targetRep.id || '').trim();
+  if (!repRef) return { count: 0, verifiedByCurrent: false, list: [] };
+  const actorKey = String(actorInfo.email || actorInfo.phone || actorInfo.id || actorInfo.name || 'citizen-user').trim().toLowerCase();
+  const actorName = String(actorInfo.name || actorInfo.email || 'Citizen User').trim();
+  const note = String(actorInfo.note || '').trim();
+  const map = readCorroborationsMap();
+  const cur = Array.isArray(map[repRef]) ? map[repRef] : [];
+  const alreadyIdx = cur.findIndex(x => String(x.actorKey || '').toLowerCase() === actorKey);
+  const entry = {
+    actorKey,
+    actorName,
+    note,
+    verifiedAt: new Date().toISOString()
+  };
+  if (alreadyIdx >= 0) cur[alreadyIdx] = entry;
+  else cur.unshift(entry);
+  map[repRef] = cur;
+  writeCorroborationsMap(map);
+
+  const authDept = targetRep.routed_authority || 'All Authorities (Police & Government)';
+  sendAuthorityNotification({
+    targetDepartment: authDept,
+    reportRef: repRef,
+    title: `Citizen On-Site Corroboration (${cur.length} Verification${cur.length > 1 ? 's' : ''})`,
+    message: `Reliability Update for Admin & Authority: ${actorName} verified that ${targetRep.category || 'this issue'} exists at ${targetRep.address || targetRep.city_name || 'reported location'}${note ? ` ("${note}")` : ''}. Total citizen confirmations: ${cur.length}.`,
+    priority: 'high',
+    sentBy: 'Road DNA Citizen Verification'
+  });
+
+  return { count: cur.length, verifiedByCurrent: true, list: cur };
 }
 
 function readReviewsMap() {
@@ -1013,6 +1201,10 @@ async function submitReport(opts = {}) {
       sync_error: window.__lastReportCloudErr
     });
     const packet = buildReportAdminShareLink(localSaved);
+    try {
+      const localMatches = findRelatedRoadReports(localSaved, readLocalReports());
+      if (localMatches.length > 0) autoNotifyRelatedMatchForAdminAndAuthority(localSaved, localMatches);
+    } catch {}
     return {
       success: true,
       syncMode: 'local',
@@ -1065,6 +1257,11 @@ async function submitReport(opts = {}) {
   });
 
   const packet = buildReportAdminShareLink(cloudSavedLocal || data);
+  try {
+    const remotePool = await getAllReports();
+    const matches = findRelatedRoadReports(cloudSavedLocal || data, [...(remotePool || []), ...readLocalReports()]);
+    if (matches.length > 0) autoNotifyRelatedMatchForAdminAndAuthority(cloudSavedLocal || data, matches);
+  } catch {}
   return {
     success: true,
     syncMode: 'cloud',
@@ -3587,7 +3784,9 @@ window.civicDb = {
   downloadCitizenReportHtml,
   downloadCitizenReportSummary,
   copyCitizenReportSummary,
-  openCitizenReportSummaryModal
+  openCitizenReportSummaryModal,
+  findRelatedRoadReports,
+  recordCitizenProblemCorroboration
 };
 
 async function resolveCitizenReportByRef(refToken) {
@@ -3875,10 +4074,14 @@ window.addEventListener('DOMContentLoaded', async () => {
           statusPill.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm ${pillTone}`;
         }
         setTxt('road-dna-ref', repRef);
-        setTxt('road-dna-header-time', new Date(targetRep.created_at || Date.now()).toLocaleString());
+        const createdDt = new Date(targetRep.created_at || Date.now());
+        const dateOnlyStr = isNaN(createdDt.getTime()) ? '—' : createdDt.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeOnlyStr = isNaN(createdDt.getTime()) ? '—' : createdDt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setTxt('road-dna-header-time', `${dateOnlyStr} • ${timeOnlyStr}`);
         setTxt('road-dna-id', repRef);
         setTxt('road-dna-location', targetRep.address || cityLabel);
-        setTxt('road-dna-date', new Date(targetRep.created_at || Date.now()).toLocaleString());
+        setTxt('road-dna-date', dateOnlyStr);
+        setTxt('road-dna-time', timeOnlyStr);
         setTxt('road-dna-current-status', statusShort);
         setTxt('road-dna-routed-auth', targetRep.routed_authority || rev.assignedAuthority || `${cityLabel} Traffic Police`);
         setTxt('road-dna-jurisdiction', `City: ${cityLabel}`);
@@ -3997,6 +4200,133 @@ window.addEventListener('DOMContentLoaded', async () => {
         if (typeof syncRoadDnaSiteCheckBadge === 'function') {
           syncRoadDnaSiteCheckBadge();
         }
+
+        // Related Location / Same-Problem Reports + Community Corroboration + Auto-Notify Admin & Authority
+        (async () => {
+          try {
+            const escR = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            let remotePool = [];
+            try { remotePool = session ? ((await getAllReports()) || []) : []; } catch {}
+            const combinedPool = [...remotePool, ...allReal, ...readLocalReports()];
+            const matches = findRelatedRoadReports(targetRep, combinedPool);
+            if (matches.length > 0) {
+              autoNotifyRelatedMatchForAdminAndAuthority(targetRep, matches);
+            }
+
+            const corMap = readCorroborationsMap();
+            const corList = Array.isArray(corMap[repRef]) ? corMap[repRef] : [];
+            const curActorKey = String(activeProfile?.email || activeProfile?.phone || activeProfile?.id || activeProfile?.full_name || 'citizen-user').trim().toLowerCase();
+            const alreadyVerified = corList.some(x => String(x.actorKey || '').toLowerCase() === curActorKey);
+
+            const relBadge = document.getElementById('road-dna-related-badge');
+            const relNotifyNote = document.getElementById('road-dna-related-notify-note');
+            const relListEl = document.getElementById('road-dna-related-list');
+            const corCountBadge = document.getElementById('road-dna-corroboration-badge');
+            const corBtn = document.getElementById('road-dna-corroborate-btn');
+
+            const totalSignals = matches.length + corList.length;
+            if (relBadge) {
+              if (totalSignals >= 2) {
+                relBadge.textContent = `High Reliability (${matches.length} Related • ${corList.length} Confirmed)`;
+                relBadge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+              } else if (totalSignals === 1) {
+                relBadge.textContent = `Corroborated (${matches.length} Related • ${corList.length} Confirmed)`;
+                relBadge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+              } else {
+                relBadge.textContent = 'First Logged Report Here';
+                relBadge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200';
+              }
+            }
+
+            if (relNotifyNote) {
+              relNotifyNote.textContent = matches.length > 0
+                ? `Auto-synced to Admin & Authority: ${matches.length} matching report(s) found for this location or problem (${matches.slice(0, 3).map(m => m.ref).join(', ')}).`
+                : 'When related reports appear at this location or problem type, Admin & Authority are automatically notified for fast verification.';
+            }
+
+            if (corCountBadge) {
+              corCountBadge.textContent = `${corList.length} Citizen Confirmation${corList.length === 1 ? '' : 's'}`;
+            }
+
+            if (corBtn) {
+              corBtn.innerHTML = alreadyVerified
+                ? '<span class="material-symbols-outlined text-[16px]">verified</span><span>Verified Same Problem Exists</span>'
+                : '<span class="material-symbols-outlined text-[16px]">how_to_reg</span><span>Verify Same Problem Exists</span>';
+              corBtn.onclick = () => {
+                const noteIn = document.getElementById('road-dna-corroborate-note');
+                const noteVal = noteIn ? noteIn.value.trim() : '';
+                const res = recordCitizenProblemCorroboration(targetRep, {
+                  id: activeProfile?.id || '',
+                  email: activeProfile?.email || '',
+                  phone: activeProfile?.phone || '',
+                  name: activeProfile?.full_name || activeProfile?.email || 'Citizen User',
+                  note: noteVal
+                });
+                if (noteIn) noteIn.value = '';
+                if (corCountBadge) {
+                  corCountBadge.textContent = `${res.count} Citizen Confirmation${res.count === 1 ? '' : 's'}`;
+                }
+                if (relBadge) {
+                  const newSignals = matches.length + res.count;
+                  relBadge.textContent = `${newSignals >= 2 ? 'High Reliability' : 'Corroborated'} (${matches.length} Related • ${res.count} Confirmed)`;
+                  relBadge.className = 'text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+                }
+                corBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]">verified</span><span>Verified Same Problem Exists</span>';
+                if (relNotifyNote) {
+                  relNotifyNote.textContent = `Verification saved & automatically sent to Admin and Authority (${res.count} total confirmation${res.count === 1 ? '' : 's'}).`;
+                }
+              };
+            }
+
+            if (relListEl) {
+              if (matches.length === 0) {
+                relListEl.innerHTML = `<div class="col-span-full bg-slate-50 border border-dashed border-slate-200 rounded-xl p-5 text-center text-xs text-slate-600">No earlier reports matched this exact location or problem yet. Use <strong>Verify Same Problem Exists</strong> below if you also observed this road issue.</div>`;
+              } else {
+                relListEl.innerHTML = matches.map(m => {
+                  const badgeCls = m.matchType === 'location_and_problem'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : (m.matchType === 'location' ? 'bg-blue-100 text-blue-800 border-blue-200' : 'bg-amber-100 text-amber-800 border-amber-200');
+                  return `
+                    <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-4 flex flex-col gap-2.5 hover:border-blue-300 transition-colors">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-xs font-bold text-slate-900">${escR(m.ref)}</span>
+                        <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${badgeCls}">${escR(m.matchLabel)}</span>
+                      </div>
+                      <div class="divide-y divide-slate-200/70 text-xs">
+                        <div class="py-1.5 flex flex-col gap-0.5">
+                          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Problem Type</span>
+                          <span class="font-semibold text-slate-900">${escR(m.category)}</span>
+                        </div>
+                        <div class="py-1.5 flex flex-col gap-0.5">
+                          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Location</span>
+                          <span class="font-medium text-slate-800">${escR(m.locationLabel)}</span>
+                        </div>
+                        <div class="py-1.5 flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Date</span>
+                          <span class="font-medium text-slate-800">${escR(m.dateLabel)}</span>
+                        </div>
+                        <div class="py-1.5 flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Time</span>
+                          <span class="font-medium text-slate-800">${escR(m.timeLabel)}</span>
+                        </div>
+                        <div class="py-1.5 flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Status</span>
+                          <span class="font-bold text-blue-700">${escR(m.statusLabel)}</span>
+                        </div>
+                      </div>
+                      <a href="road-dna.html?ref=${encodeURIComponent(m.ref)}" class="mt-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-blue-700 text-[11px] font-bold transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">open_in_new</span>
+                        <span>Open Related Record</span>
+                      </a>
+                    </div>
+                  `;
+                }).join('');
+              }
+            }
+          } catch (relErr) {
+            console.warn('Related Road DNA lookup skipped:', relErr);
+          }
+        })();
       };
 
       if (allReal.length === 0) {
