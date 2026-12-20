@@ -2616,7 +2616,6 @@ function computeRealisticReportMetrics(report, allReports = []) {
   };
 }
 
-function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
 function extractCitizenReportViewData(reportObj = {}, opts = {}) {
   const report = (reportObj && typeof reportObj === 'object') ? reportObj : {};
   const extras = extractRemoteReportExtras(report);
