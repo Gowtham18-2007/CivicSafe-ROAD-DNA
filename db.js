@@ -2616,6 +2616,203 @@ function computeRealisticReportMetrics(report, allReports = []) {
   };
 }
 
+function buildCitizenShareableReportText(reportObj = {}, opts = {}) {
+  const report = (reportObj && typeof reportObj === 'object') ? reportObj : {};
+  const extras = extractRemoteReportExtras(report);
+  const triage = extractSiteTriage(report);
+  const voice = extractVoiceNote(report);
+  const isDraft = Boolean(opts.isDraft || report.isDraft);
+
+  const rawRef = String(report.report_ref || report.id || opts.ref || '').trim();
+  const refDisplay = rawRef || 'DRAFT-NOT-SUBMITTED';
+
+  const dateObj = report.created_at ? new Date(report.created_at) : new Date();
+  const dateDisplay = isNaN(dateObj.getTime())
+    ? new Date().toLocaleString()
+    : dateObj.toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  const probsList = Array.isArray(report.problems_list) && report.problems_list.length
+    ? report.problems_list
+    : (Array.isArray(extras.problems_list) && extras.problems_list.length ? extras.problems_list : []);
+  const problemTitle = probsList.length
+    ? probsList.join(', ')
+    : (String(report.category || '').trim() || 'Road / Traffic Problem');
+
+  const rawDesc = String(report.description || '').trim();
+  const cleanDesc = rawDesc
+    .replace(/\[Triage:[^\]]*\]/gi, '')
+    .replace(/\[VoiceNote:[^\]]*\]/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim() || 'No detailed description entered.';
+
+  const cityName = String(report.city_name || extras.city_name || opts.cityName || '').trim() || 'Not specified';
+  const addressText = String(report.address || opts.address || '').trim() || 'Not specified';
+  const landmarkText = triage.landmark || String(report.landmark || '').trim() || 'Not mentioned';
+
+  const latNum = Number(report.latitude);
+  const lngNum = Number(report.longitude);
+  const hasGps = Number.isFinite(latNum) && Number.isFinite(lngNum) && (latNum !== 0 || lngNum !== 0);
+  const gpsText = hasGps ? `${latNum.toFixed(5)}, ${lngNum.toFixed(5)}` : 'Not pinned';
+  const mapsLink = hasGps ? `https://www.google.com/maps?q=${latNum.toFixed(6)},${lngNum.toFixed(6)}` : 'Not available';
+
+  const severityRaw = String(opts.priorityLabel || report.severity || 'medium').trim().toUpperCase();
+  const hasPhoto = Boolean(opts.hasPhoto || report.photo_url || extras.photo_url);
+  const photoNote = hasPhoto
+    ? 'Yes — Photo evidence is attached to this report in CivicSafe.'
+    : 'No photo attached.';
+
+  const voiceNoteText = voice
+    ? `Yes — Voice note recorded (${voice.duration || 'Recorded'})${voice.transcript ? ` | Spoken words: "${voice.transcript}"` : ''}`
+    : 'No voice note recorded.';
+
+  const reporterName = String(
+    opts.reporterName ||
+    report.submitted_by ||
+    report.profiles?.full_name ||
+    extras.submitted_by ||
+    'Citizen Reporter'
+  ).trim();
+  const reporterEmail = String(
+    opts.reporterEmail ||
+    report.submitted_email ||
+    report.profiles?.email ||
+    extras.submitted_email ||
+    ''
+  ).trim();
+  const reporterPhone = String(
+    opts.reporterPhone ||
+    report.submitted_phone ||
+    report.profiles?.phone ||
+    extras.submitted_phone ||
+    ''
+  ).trim();
+  const contactParts = [reporterEmail, reporterPhone].filter(Boolean);
+  const reporterLine = contactParts.length ? `${reporterName} (${contactParts.join(' | ')})` : reporterName;
+
+  const statusSummary = getUserReportStatusSummary(report);
+  const metrics = typeof computeRealisticReportMetrics === 'function'
+    ? computeRealisticReportMetrics(report)
+    : null;
+
+  const statusText = isDraft
+    ? 'Personal / Private Summary (Not submitted to Government Authority)'
+    : (statusSummary.problemSolved
+      ? 'Problem Marked as Solved / Repaired'
+      : (statusSummary.authorityVerified
+        ? 'Verified by Road Authority — Repair Action in Progress'
+        : (statusSummary.sentToAuthority
+          ? 'Approved by Admin & Sent to Authority'
+          : (statusSummary.review?.adminStatus === 'rejected'
+            ? 'Not Accepted by Admin Review'
+            : (statusSummary.review?.adminStatus === 'needs_info'
+              ? 'More Information Requested'
+              : 'Submitted (Waiting for Admin Verification)')))));
+
+  const lines = [
+    '============================================================',
+    '           CIVICSAFE ROAD & TRAFFIC REPORT SUMMARY          ',
+    '============================================================',
+    'Note: You can share this report directly with private',
+    'companies, schools, colleges, gated communities, institutions,',
+    'or local contacts to help resolve road or traffic problems.',
+    '',
+    '1. REPORT OVERVIEW',
+    '------------------------------------------------------------',
+    `Report Reference : ${refDisplay}`,
+    `Date & Time      : ${dateDisplay}`,
+    `Current Status   : ${statusText}`,
+    `Priority / Risk  : ${severityRaw}`,
+    ...(metrics ? [
+      `Road Condition   : ${metrics.conditionLabel} (Score: ${metrics.scoreVal}/100)`,
+      `Traffic Safety   : ${metrics.trafficRisk} Risk`,
+      `Est. Fix Time    : ${metrics.pdrLabel}`
+    ] : []),
+    '',
+    '2. WHAT IS THE PROBLEM',
+    '------------------------------------------------------------',
+    `Problem Type(s)  : ${problemTitle}`,
+    `Simple Details   : ${cleanDesc}`,
+    '',
+    '3. EXACT PLACE & LOCATION',
+    '------------------------------------------------------------',
+    `City / Town      : ${cityName}`,
+    `Area / Address   : ${addressText}`,
+    `Nearest Landmark : ${landmarkText}`,
+    `GPS Coordinates  : ${gpsText}`,
+    `Google Maps Link : ${mapsLink}`,
+    '',
+    '4. SITE & TRAFFIC CONDITIONS',
+    '------------------------------------------------------------',
+    `How Long Active  : ${triage.issueDuration || 'Not specified'}`,
+    `Traffic Impact   : ${triage.trafficImpact || 'Not specified'}`,
+    `Road / Place Type: ${triage.roadType || 'Not specified'}`,
+    '',
+    '5. PHOTO & VOICE EVIDENCE',
+    '------------------------------------------------------------',
+    `Photo Attached   : ${photoNote}`,
+    `Voice Note       : ${voiceNoteText}`,
+    '',
+    '6. REPORTER & OFFICE REFERENCE',
+    '------------------------------------------------------------',
+    `Reported By      : ${reporterLine}`,
+    `Local Office Ref : ${statusSummary.authorityName || 'General Road Safety Team'} (${statusSummary.departmentName || 'Road Maintenance'})`,
+    ...(statusSummary.review?.authorityNote ? [`Authority Note   : ${statusSummary.review.authorityNote}`] : []),
+    ...(statusSummary.review?.adminThought && !isDraft ? [`Verification Note: ${statusSummary.review.adminThought}`] : []),
+    '',
+    '============================================================',
+    'Generated by CivicSafe (Road Safety & Citizen Report Portal)',
+    '============================================================'
+  ];
+
+  return lines.join('\n');
+}
+
+function downloadCitizenReportSummary(reportObj = {}, opts = {}) {
+  const text = buildCitizenShareableReportText(reportObj, opts);
+  const rawRef = String(reportObj?.report_ref || reportObj?.id || opts.ref || 'Summary').trim();
+  const safeRef = rawRef.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Report';
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const filename = `CivicSafe_Report_${safeRef}_${dateStamp}.txt`;
+
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    try { document.body.removeChild(a); } catch {}
+    try { URL.revokeObjectURL(blobUrl); } catch {}
+  }, 1500);
+  return { success: true, filename, text };
+}
+
+async function copyCitizenReportSummary(reportObj = {}, opts = {}) {
+  const text = buildCitizenShareableReportText(reportObj, opts);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return { success: true, text };
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    return { success: true, text };
+  } catch {
+    return { success: false, text };
+  }
+}
+
 window.civicDb = {
   submitReport,
   getMyReports,
@@ -2666,7 +2863,62 @@ window.civicDb = {
   getInvolvedAuthoritiesDirectory,
   saveCustomAuthorityEntry,
   getAuthorityPeerNotes,
-  sendAuthorityPeerNote
+  sendAuthorityPeerNote,
+  buildCitizenShareableReportText,
+  downloadCitizenReportSummary,
+  copyCitizenReportSummary
+};
+
+window.civicDownloadUserReportSummary = async (refToken, btnEl) => {
+  try {
+    const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    if (prof && prof.role && prof.role !== 'citizen') return;
+    const key = String(refToken || '').trim();
+    const map = window.__civicCitizenReportMap || {};
+    let rec = map[key] || null;
+    if (!rec && typeof readLocalReports === 'function') {
+      rec = readLocalReports().find(r =>
+        String(r.report_ref || r.id || '').toUpperCase() === key.toUpperCase()
+      ) || null;
+    }
+    if (!rec && key && typeof getReportById === 'function') {
+      try { rec = await getReportById(key); } catch {}
+    }
+    downloadCitizenReportSummary(rec || { report_ref: key || 'REPORT', id: key || 'REPORT' });
+    if (btnEl) {
+      const orig = btnEl.innerHTML;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check_circle</span><span>Downloaded!</span>';
+      setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
+    }
+  } catch (err) {
+    console.warn('Download summary failed:', err);
+  }
+};
+
+window.civicCopyUserReportSummary = async (refToken, btnEl) => {
+  try {
+    const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    if (prof && prof.role && prof.role !== 'citizen') return;
+    const key = String(refToken || '').trim();
+    const map = window.__civicCitizenReportMap || {};
+    let rec = map[key] || null;
+    if (!rec && typeof readLocalReports === 'function') {
+      rec = readLocalReports().find(r =>
+        String(r.report_ref || r.id || '').toUpperCase() === key.toUpperCase()
+      ) || null;
+    }
+    if (!rec && key && typeof getReportById === 'function') {
+      try { rec = await getReportById(key); } catch {}
+    }
+    await copyCitizenReportSummary(rec || { report_ref: key || 'REPORT', id: key || 'REPORT' });
+    if (btnEl) {
+      const orig = btnEl.innerHTML;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check</span><span>Copied!</span>';
+      setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
+    }
+  } catch (err) {
+    console.warn('Copy summary failed:', err);
+  }
 };
 
 // Auto-hydrate pages from live Supabase data & active logged-in user on load
@@ -3226,6 +3478,9 @@ window.addEventListener('DOMContentLoaded', async () => {
           const refLabel = rep.report_ref || rep.id || 'REP';
           const isNeedsInfoCard = sum.review?.adminStatus === 'needs_info';
           const infoPrompt = sum.review?.adminInfoRequest || sum.review?.adminThought || '';
+          window.__civicCitizenReportMap = window.__civicCitizenReportMap || {};
+          window.__civicCitizenReportMap[String(refLabel)] = rep;
+          if (rep.id) window.__civicCitizenReportMap[String(rep.id)] = rep;
           return `
             <div class="bg-slate-50 border ${isNeedsInfoCard ? 'border-violet-300 bg-violet-50/35' : 'border-slate-200'} rounded-xl p-3.5 flex flex-col gap-2.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -3262,6 +3517,13 @@ window.addEventListener('DOMContentLoaded', async () => {
                   <p class="text-[10px] font-bold uppercase tracking-wider opacity-75">Problem Solved Status</p>
                   <p class="text-xs font-bold mt-0.5">${esc(sum.solvedLabel)}</p>
                 </div>
+              </div>
+              <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500">Share with private companies or contacts:</span>
+                <button type="button" onclick="event.stopPropagation(); window.civicDownloadUserReportSummary('${esc(refLabel)}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer transition-colors shadow-xs">
+                  <span class="material-symbols-outlined text-[14px]">download</span>
+                  <span>Download Summary</span>
+                </button>
               </div>
             </div>
           `;
@@ -3466,8 +3728,11 @@ window.addEventListener('DOMContentLoaded', async () => {
               }
 
               if (!isStaffRole) {
+                window.__civicCitizenReportMap = window.__civicCitizenReportMap || {};
                 const summary = getUserReportStatusSummary(r);
                 const refToken = r.report_ref || r.id || '';
+                window.__civicCitizenReportMap[String(refToken)] = r;
+                if (r.id) window.__civicCitizenReportMap[String(r.id)] = r;
                 const syncBadge = r.cloud_synced === false
                   ? `<span class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">Local Save Only — Use Sync Link for Admin</span>`
                   : `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Cloud Sync Active</span>`;
@@ -3508,7 +3773,23 @@ window.addEventListener('DOMContentLoaded', async () => {
                     </div>
                   </div>
                   ${verifiedReCheckHtml}
-                  ${pendingBridgeHtml}`;
+                  ${pendingBridgeHtml}
+                  <div class="mt-3 bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                      <p class="text-[11px] font-bold text-emerald-950">Extract &amp; Download Full Report Summary</p>
+                      <p class="text-[11px] text-emerald-800">Save a clear detailed file to your Downloads to share with private companies, institutions, or personal contacts.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <button type="button" onclick="window.civicDownloadUserReportSummary('${esc(refToken)}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">download</span>
+                        <span>Download Summary</span>
+                      </button>
+                      <button type="button" onclick="window.civicCopyUserReportSummary('${esc(refToken)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold cursor-pointer transition-colors">
+                        <span class="material-symbols-outlined text-[14px]">content_copy</span>
+                        <span>Copy Summary</span>
+                      </button>
+                    </div>
+                  </div>`;
               }
 
               const photoHtml = r.photo_url

@@ -871,6 +871,25 @@
     <p class="text-xs text-slate-600 leading-relaxed" id="user-review-thought">
       Fill in all required details above, then click <strong>Submit Report</strong>. After that, an Admin will check your report and send it to the road team.
     </p>
+    <div id="user-share-download-box" class="rounded-xl bg-emerald-50/75 border border-emerald-200 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="min-w-0">
+        <p class="text-[11px] font-bold text-emerald-950 flex items-center gap-1">
+          <span class="material-symbols-outlined text-[15px] text-emerald-700">description</span>
+          <span>Download or Share Complete Report Summary</span>
+        </p>
+        <p class="text-[11px] text-emerald-800 leading-snug mt-0.5">Save a complete, simple-word report file to your Downloads to send to private companies, institutions, or contacts—even without submitting to public authorities.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" onclick="downloadCurrentReportSummary(this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[14px]">download</span>
+          <span>Download Summary</span>
+        </button>
+        <button type="button" onclick="copyCurrentReportSummary(this)" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[14px]">content_copy</span>
+          <span>Copy Summary</span>
+        </button>
+      </div>
+    </div>
     <div id="summary-post-submit-actions" class="hidden flex-wrap items-center gap-2 pt-1">
       <a id="summary-ai-link" href="ai-analysis.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-[11px] font-bold transition-colors">
         <span class="material-symbols-outlined text-[14px]">psychology</span>
@@ -3229,12 +3248,101 @@
     }
   }
 
+  async function collectCurrentReportForSummary() {
+    const activeRef = localStorage.getItem('civic_active_report_ref') || '';
+    if (activeRef && window.civicDb) {
+      try {
+        const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+        const ses = typeof getSession === 'function' ? await getSession() : null;
+        const list = typeof window.civicDb.getUserScopedReports === 'function'
+          ? await window.civicDb.getUserScopedReports(prof, ses)
+          : [];
+        const matched = (list || []).find(r => String(r.report_ref || r.id || '').toUpperCase() === activeRef.toUpperCase());
+        if (matched) return { report: matched, opts: { isDraft: false } };
+      } catch {}
+    }
+    const category = document.getElementById('problem-type-value')?.value?.trim() || '';
+    const probs = category ? category.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const description = document.getElementById('problem-desc')?.value?.trim() || '';
+    const cityPlace = document.getElementById('city-place-input')?.value?.trim() || '';
+    const rawAddress = document.getElementById('location-input')?.value?.trim() || '';
+    const t = typeof getSiteTriageValues === 'function' ? getSiteTriageValues() : {};
+    const coords = window.__verifiedCoords || (typeof sathyMarker !== 'undefined' && sathyMarker ? sathyMarker.getLatLng() : null);
+    const routed = (window.civicDb && typeof window.civicDb.resolveAuthorityByCityOrPlace === 'function' && (cityPlace || rawAddress))
+      ? window.civicDb.resolveAuthorityByCityOrPlace({ cityText: cityPlace, addressText: rawAddress, descriptionText: description, category })
+      : { cityName: cityPlace, authorityName: 'General / Private Contact' };
+    const photoInput = document.getElementById('report-photo-input');
+    const hasPhoto = Boolean((photoInput && photoInput.files && photoInput.files[0]) || window.__submittedSummaryMeta?.hasPhoto);
+    const hasVoice = Boolean((typeof recordedAudioBlob !== 'undefined' && recordedAudioBlob) || window.__latestRecordedVoiceDataUrl);
+    const voiceDur = document.getElementById('voice-duration')?.textContent?.trim() || '';
+    const voiceTranscript = window.__latestRecordedVoiceTranscript || '';
+    const prio = typeof computeSummaryPriorityLabel === 'function' ? computeSummaryPriorityLabel(category, t) : { label: 'MEDIUM' };
+    const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    const ses = typeof getSession === 'function' ? await getSession() : null;
+    return {
+      report: {
+        report_ref: activeRef || 'DRAFT-PERSONAL',
+        category: category || 'Road / Traffic Issue',
+        problems_list: probs,
+        description: description || 'No description entered yet.',
+        city_name: cityPlace || routed.cityName || '',
+        address: rawAddress || cityPlace || 'Not specified',
+        latitude: coords ? coords.lat : null,
+        longitude: coords ? coords.lng : null,
+        site_triage: t,
+        routed_authority: routed.authorityName || '',
+        voice_note: hasVoice ? { duration: voiceDur || 'Recorded', transcript: voiceTranscript } : null,
+        submitted_by: prof?.full_name || window.__activeSummaryReporterLabel || 'Citizen Reporter',
+        submitted_email: ses?.user?.email || prof?.email || '',
+        submitted_phone: ses?.user?.phone || prof?.phone || '',
+        created_at: window.__submittedSummaryMeta?.submittedAt || new Date().toISOString()
+      },
+      opts: {
+        isDraft: !activeRef,
+        hasPhoto,
+        priorityLabel: String(prio.label || 'MEDIUM').replace(/\s+PRIORITY$/i, '')
+      }
+    };
+  }
+
+  async function downloadCurrentReportSummary(btnEl) {
+    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    if (profile && profile.role && profile.role !== 'citizen') return;
+    if (!window.civicDb || typeof window.civicDb.downloadCitizenReportSummary !== 'function') return;
+    const { report, opts } = await collectCurrentReportForSummary();
+    window.civicDb.downloadCitizenReportSummary(report, opts);
+    if (btnEl) {
+      const orig = btnEl.innerHTML;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check_circle</span><span>Downloaded!</span>';
+      setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
+    }
+  }
+
+  async function copyCurrentReportSummary(btnEl) {
+    const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+    if (profile && profile.role && profile.role !== 'citizen') return;
+    if (!window.civicDb || typeof window.civicDb.copyCitizenReportSummary !== 'function') return;
+    const { report, opts } = await collectCurrentReportForSummary();
+    await window.civicDb.copyCitizenReportSummary(report, opts);
+    if (btnEl) {
+      const orig = btnEl.innerHTML;
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-[14px]">check</span><span>Copied!</span>';
+      setTimeout(() => { btnEl.innerHTML = orig; }, 2200);
+    }
+  }
+
   async function initReportRoleSeparation() {
     const controls = document.getElementById('admin-panel-controls');
     const lockedMsg = document.getElementById('admin-panel-locked-msg');
     const rolePill = document.getElementById('admin-panel-role-pill');
     const profile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     const isAdmin = profile && profile.role === 'admin';
+    const isCitizen = !profile || !profile.role || profile.role === 'citizen';
+    const shareBox = document.getElementById('user-share-download-box');
+    if (shareBox) {
+      if (isCitizen) shareBox.classList.remove('hidden');
+      else shareBox.classList.add('hidden');
+    }
 
     if (controls && lockedMsg && rolePill) {
       if (isAdmin) {
