@@ -3670,15 +3670,15 @@ window.addEventListener('DOMContentLoaded', async () => {
 
       // Update sidebar Active Persona badge
       document.querySelectorAll('#civic-nav-panel span.text-blue-600.font-bold').forEach(el => {
-        if (el.textContent && el.textContent.includes('Citizen (')) {
+        if (el.textContent && (el.textContent.includes('Citizen (') || el.textContent.includes('Authority ('))) {
           el.textContent = `${roleLabel} (${firstName})`;
         }
       });
 
       // Update Home page greeting
       if (path.endsWith('home.html')) {
-        const h1 = document.querySelector('main h1');
-        if (h1 && h1.textContent.includes('Welcome back')) {
+        const h1 = document.getElementById('home-welcome-heading') || document.querySelector('main h1');
+        if (h1 && (h1.id === 'home-welcome-heading' || h1.textContent.includes('Welcome back'))) {
           h1.textContent = `Welcome back, ${firstName}!`;
         }
       }
