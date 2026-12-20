@@ -174,91 +174,96 @@
 <div id="road-dna-record-sections" class="hidden">
 <div class="flex flex-col gap-8">
 <!-- Section 1: Road Information Card & Digital DNA Overview -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-7">
 <!-- Basic Road Info -->
-<div class="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col justify-between">
+<div class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-slate-200/70 flex flex-col justify-between">
 <div>
-<div class="flex items-center justify-between pb-4 mb-4 bg-surface-container-low/50 -mx-6 -mt-6 p-6 rounded-t-xl">
-<div class="flex items-center gap-2 text-on-surface">
+<div class="flex items-center justify-between pb-4 mb-5 bg-surface-container-low/60 -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 px-6 sm:px-7 py-5 rounded-t-2xl border-b border-slate-100">
+<div class="flex items-center gap-2.5 text-on-surface">
 <span class="material-symbols-outlined text-primary text-[22px]">alt_route</span>
 <h2 class="font-headline-sm text-headline-sm">Basic Road Information</h2>
 </div>
 <span class="font-label-sm text-label-sm text-on-surface-variant">General Profile</span>
 </div>
-<div class="space-y-4">
-<div class="flex items-start justify-between py-1">
-<span class="font-body-md text-body-md text-on-surface-variant">Road / Report ID</span>
-<span id="road-dna-id" class="font-label-lg text-label-lg text-on-surface">&mdash;</span>
+<div class="divide-y divide-slate-100">
+<div class="flex flex-col gap-1 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Road / Report ID</span>
+<span id="road-dna-id" class="font-label-lg text-label-lg text-on-surface font-mono">&mdash;</span>
 </div>
-<div class="flex items-start justify-between py-1">
-<span class="font-body-md text-body-md text-on-surface-variant">Location</span>
-<span id="road-dna-location" class="font-label-lg text-label-lg text-on-surface text-right">No location reported yet</span>
+<div class="flex flex-col gap-1 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Location</span>
+<span id="road-dna-location" class="font-label-lg text-label-lg text-on-surface leading-snug">No location reported yet</span>
 </div>
-<div class="flex items-start justify-between py-1">
-<span class="font-body-md text-body-md text-on-surface-variant">Report Date</span>
-<span id="road-dna-date" class="font-body-md text-body-md text-on-surface">&mdash;</span>
+<div class="flex flex-col gap-1 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Report Date</span>
+<span id="road-dna-date" class="font-body-md text-body-md text-on-surface font-medium">&mdash;</span>
 </div>
-<div class="flex items-start justify-between py-1">
-<span class="font-body-md text-body-md text-on-surface-variant">Current Status</span>
-<span id="road-dna-current-status" class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-600 font-label-sm text-label-sm px-2.5 py-0.5 rounded-full">
+<div class="flex items-center justify-between gap-4 py-3.5">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Current Status</span>
+<span id="road-dna-current-status" class="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 font-label-sm text-label-sm px-3 py-1 rounded-full font-semibold">
                 No Active Report
               </span>
 </div>
-<div class="flex items-start justify-between py-1">
-<span class="font-body-md text-body-md text-on-surface-variant">City / Authority Match</span>
-<span id="road-dna-routed-auth" class="font-body-md text-body-md text-on-surface text-right">&mdash;</span>
+<div class="flex flex-col gap-1 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">City / Authority Match</span>
+<span id="road-dna-routed-auth" class="font-body-md text-body-md text-on-surface font-semibold leading-snug">&mdash;</span>
 </div>
 </div>
 </div>
-<div class="mt-6 pt-4 bg-surface-container-low -mx-6 -mb-6 p-4 rounded-b-xl flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<div class="mt-6 pt-4 bg-surface-container-low -mx-6 sm:-mx-7 -mb-6 sm:-mb-7 px-6 sm:px-7 py-4 rounded-b-2xl border-t border-slate-100 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
 <span id="road-dna-jurisdiction">Jurisdiction: Pending real report</span>
 <span class="material-symbols-outlined text-[18px]">verified</span>
 </div>
 </div>
 <!-- Road DNA Signature Card -->
-<div class="bg-surface-container-lowest rounded-xl p-6 shadow-sm flex flex-col justify-between">
+<div class="bg-surface-container-lowest rounded-2xl p-6 sm:p-7 shadow-sm border border-slate-200/70 flex flex-col justify-between">
 <div>
-<div class="flex items-center justify-between pb-4 mb-4 bg-surface-container-low/50 -mx-6 -mt-6 p-6 rounded-t-xl">
-<div class="flex items-center gap-2 text-on-surface">
+<div class="flex items-center justify-between pb-4 mb-5 bg-surface-container-low/60 -mx-6 sm:-mx-7 -mt-6 sm:-mt-7 px-6 sm:px-7 py-5 rounded-t-2xl border-b border-slate-100">
+<div class="flex items-center gap-2.5 text-on-surface">
 <span class="material-symbols-outlined text-primary text-[22px]">fingerprint</span>
 <h2 class="font-headline-sm text-headline-sm">Road DNA Signature</h2>
 </div>
 <span class="font-label-sm text-label-sm text-primary font-semibold">Live Snapshot</span>
 </div>
-<div class="bg-surface-container-low p-3 rounded-lg mb-4 flex items-center justify-between">
-<div class="flex flex-col">
+<div class="bg-surface-container-low p-4 rounded-xl mb-4 flex items-center justify-between gap-3 border border-slate-200/60">
+<div class="flex flex-col gap-1 min-w-0">
 <span class="font-label-sm text-label-sm text-outline">DNA Hash Identifier</span>
-<span id="road-dna-hash" class="font-label-md text-label-md text-on-surface font-mono tracking-wide">&mdash;</span>
+<span id="road-dna-hash" class="font-label-md text-label-md text-on-surface font-mono tracking-wide break-all">&mdash;</span>
 </div>
-<span class="material-symbols-outlined text-primary text-[20px]">qr_code_2</span>
+<span class="material-symbols-outlined text-primary text-[22px] shrink-0">qr_code_2</span>
 </div>
-<div class="space-y-3.5">
-<div class="flex items-start justify-between py-0.5">
-<span class="font-body-md text-body-md text-on-surface-variant">Report Ref / Location</span>
-<span id="road-dna-ref-loc" class="font-label-md text-label-md text-on-surface text-right">&mdash;</span>
+<div class="divide-y divide-slate-100">
+<div class="flex items-center justify-between gap-4 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Report Reference</span>
+<span id="road-dna-ref-loc" class="font-label-md text-label-md text-on-surface font-mono font-bold">&mdash;</span>
 </div>
-<div class="flex items-start justify-between py-0.5">
-<span class="font-body-md text-body-md text-on-surface-variant">Detected Problems</span>
-<div class="text-right">
-<span id="road-dna-problem" class="font-label-md text-label-md text-on-surface">&mdash;</span>
-<span id="road-dna-conf" class="block text-primary font-label-sm text-label-sm"></span>
+<div class="flex items-center justify-between gap-4 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Verified City / Area</span>
+<span id="road-dna-city-only" class="font-label-md text-label-md text-on-surface font-semibold">&mdash;</span>
 </div>
+<div class="flex flex-col gap-2 py-3.5">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Detected Problems</span>
+<div id="road-dna-problem" class="flex flex-col gap-1.5 font-label-md text-label-md text-on-surface">&mdash;</div>
 </div>
-<div class="flex items-start justify-between py-0.5">
-<span class="font-body-md text-body-md text-on-surface-variant">Road Condition</span>
-<span id="road-dna-condition" class="bg-slate-100 text-slate-600 font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">&mdash;</span>
+<div class="flex items-center justify-between gap-4 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">AI Detection Confidence</span>
+<span id="road-dna-conf" class="text-primary font-label-md text-label-md font-bold"></span>
 </div>
-<div class="flex items-start justify-between py-0.5">
-<span class="font-body-md text-body-md text-on-surface-variant">Road Health Score</span>
+<div class="flex items-center justify-between gap-4 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Road Condition</span>
+<span id="road-dna-condition" class="bg-slate-100 text-slate-600 font-label-sm text-label-sm px-3 py-1 rounded-full font-semibold">&mdash;</span>
+</div>
+<div class="flex items-center justify-between gap-4 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Road Health Score</span>
 <span class="font-headline-sm text-headline-sm text-on-surface"><span id="road-dna-score-mini">&mdash;</span> <span class="text-on-surface-variant font-body-sm text-body-sm">/ 100</span></span>
 </div>
-<div class="flex items-start justify-between py-0.5">
-<span class="font-body-md text-body-md text-on-surface-variant">Traffic Risk</span>
-<span id="road-dna-risk" class="bg-slate-100 text-slate-600 font-label-sm text-label-sm px-2 py-0.5 rounded font-semibold">&mdash;</span>
+<div class="flex items-center justify-between gap-4 py-3">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Traffic Risk</span>
+<span id="road-dna-risk" class="bg-slate-100 text-slate-600 font-label-sm text-label-sm px-3 py-1 rounded-full font-semibold">&mdash;</span>
 </div>
 </div>
 </div>
-<div class="mt-6 pt-4 bg-surface-container-low -mx-6 -mb-6 p-4 rounded-b-xl flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
+<div class="mt-6 pt-4 bg-surface-container-low -mx-6 sm:-mx-7 -mb-6 sm:-mb-7 px-6 sm:px-7 py-4 rounded-b-2xl border-t border-slate-100 flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm">
 <span id="road-dna-integrity">Integrity Index: &mdash;</span>
 <span>Live Sync</span>
 </div>
@@ -794,11 +799,11 @@ function saveRoadDnaSiteCheck() {
     </div>
   </div>
 </div>
-<script src="i18n.js?v=20261220c"></script>
+<script src="i18n.js?v=20261220d"></script>
 
 <!-- Supabase Database Integration -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=20261220c"></script>
-<script src="auth.js?v=20261220c"></script>
-<script src="db.js?v=20261220c"></script>
+<script src="supabase-config.js?v=20261220d"></script>
+<script src="auth.js?v=20261220d"></script>
+<script src="db.js?v=20261220d"></script>
 </body></html>

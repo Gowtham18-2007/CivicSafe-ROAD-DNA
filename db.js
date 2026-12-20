@@ -3883,9 +3883,19 @@ window.addEventListener('DOMContentLoaded', async () => {
         setTxt('road-dna-routed-auth', targetRep.routed_authority || rev.assignedAuthority || `${cityLabel} Traffic Police`);
         setTxt('road-dna-jurisdiction', `City: ${cityLabel}`);
         setTxt('road-dna-hash', dnaHash);
-        setTxt('road-dna-ref-loc', `${repRef} • ${cityLabel}`);
-        setTxt('road-dna-problem', targetRep.category || 'Road Issue');
-        setTxt('road-dna-conf', `AI Detection: ${metrics.confidencePct}% (${metrics.problemCount} issue${metrics.problemCount > 1 ? 's' : ''})`);
+        setTxt('road-dna-ref-loc', repRef);
+        setTxt('road-dna-city-only', cityLabel);
+        const probEl = document.getElementById('road-dna-problem');
+        if (probEl) {
+          const escP = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const items = (metrics.problems && metrics.problems.length)
+            ? metrics.problems
+            : String(targetRep.category || 'Road Issue').split(',').map(s => s.trim()).filter(Boolean);
+          probEl.innerHTML = items.map(p =>
+            `<div class="flex items-center gap-2 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-900"><span class="w-1.5 h-1.5 rounded-full bg-blue-600 shrink-0"></span><span>${escP(p)}</span></div>`
+          ).join('');
+        }
+        setTxt('road-dna-conf', `${metrics.confidencePct}% (${metrics.problemCount} issue${metrics.problemCount > 1 ? 's' : ''})`);
 
         const condEl = document.getElementById('road-dna-condition');
         if (condEl) {
