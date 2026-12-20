@@ -4873,7 +4873,11 @@ window.addEventListener('DOMContentLoaded', async () => {
         const repKey = activeReport.report_ref || activeReport.id;
         window.__civicActiveReportId = activeReport.id || repKey;
         const m = computeRealisticReportMetrics(activeReport, maintList);
+        window.__civicMaintBaselineScore = m.scoreVal;
         const setMaintTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setMaintTxt('maint-record-title', `${activeReport.category || 'Road Issue'} — ${repKey}`);
+        setMaintTxt('maint-ward-subtitle', `${activeReport.routed_authority || 'Authority Maintenance Queue'} • ${activeReport.city_name || 'Municipal Sector'}`);
+        setMaintTxt('maint-logged-date', activeReport.created_at ? new Date(activeReport.created_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) : 'Active');
         setMaintTxt('maint-report-id', repKey);
         setMaintTxt('maint-road-id', activeReport.routed_authority || activeReport.city_name || 'City Authority');
         setMaintTxt('maint-issue-type', activeReport.category || 'Road Issue');
@@ -4887,51 +4891,60 @@ window.addEventListener('DOMContentLoaded', async () => {
         const scoreBar = document.getElementById('maint-active-score-bar');
         if (scoreBar) scoreBar.style.width = `${m.scoreVal}%`;
         setMaintTxt('maint-active-score-label', m.scoreVal < 60 ? 'Requires immediate restoration' : 'Monitor & maintain safety');
+        setMaintTxt('audit-tracking-sub', `Citizen report ${repKey} syncs directly to the user's tracking interface.`);
+        const officerName = (activeProfile && activeProfile.full_name) ? activeProfile.full_name : 'Signed-in Authority Official';
+        setMaintTxt('reinspection-officer-note', `Validated on-site by ${officerName}`);
+        if (typeof window.syncMaintenanceAuditPreview === 'function') window.syncMaintenanceAuditPreview();
       }
-      document.querySelectorAll('button').forEach(btn => {
-        if (btn.textContent.includes('Mark Maintenance Completed')) {
-          btn.addEventListener('click', async () => {
-            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
-            if (!targetId) return;
-            const notes = document.getElementById('work-log')?.value || '';
-            if (session) {
-              await createMaintenanceLog({
-                reportId: targetId,
-                assignedTo: session.user.id,
-                crewName: 'City Field Team',
-                repairType: 'Asphalt Patching',
-                notes
-              });
-              await updateReportStatus(targetId, 'repaired');
-            }
-            await updateReportAuthorityProgress({
+      const maintBtn = document.getElementById('btn-mark-maintenance-completed');
+      if (maintBtn) {
+        maintBtn.addEventListener('click', async () => {
+          const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
+          if (!targetId) return;
+          const notes = document.getElementById('work-log')?.value || '';
+          const statusSel = document.getElementById('maint-status')?.value || 'Maintenance Completed';
+          const mappedStatus = statusSel === 'In Progress' ? 'in_progress' : (statusSel === 'Scheduled' ? 'assigned' : 'repaired');
+          if (session) {
+            await createMaintenanceLog({
               reportId: targetId,
-              reportRef: targetId,
-              authorityVerified: true,
-              authorityStatus: 'repaired',
-              problemSolved: true,
-              authorityNote: notes || 'Maintenance completed by Authority crew — problem solved.',
-              actorName: (activeProfile && activeProfile.full_name) || 'Authority Official'
+              assignedTo: session.user.id,
+              crewName: (activeProfile && activeProfile.full_name) || 'City Field Team',
+              repairType: statusSel,
+              notes
             });
+            await updateReportStatus(targetId, mappedStatus);
+          }
+          await updateReportAuthorityProgress({
+            reportId: targetId,
+            reportRef: targetId,
+            authorityVerified: true,
+            authorityStatus: mappedStatus,
+            problemSolved: mappedStatus === 'repaired',
+            authorityNote: notes || `${statusSel} logged by Authority crew.`,
+            actorName: (activeProfile && activeProfile.full_name) || 'Authority Official'
           });
-        }
-        if (btn.textContent.includes('Complete Reinspection')) {
-          btn.addEventListener('click', async () => {
-            const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
-            if (!targetId) return;
-            if (session) await updateReportStatus(targetId, 'reinspected');
-            await updateReportAuthorityProgress({
-              reportId: targetId,
-              reportRef: targetId,
-              authorityVerified: true,
-              authorityStatus: 'reinspected',
-              problemSolved: true,
-              authorityNote: 'Post-repair reinspection passed — problem solved.',
-              actorName: (activeProfile && activeProfile.full_name) || 'Authority Official'
-            });
+        });
+      }
+      const reinspBtn = document.getElementById('btn-complete-reinspection');
+      if (reinspBtn) {
+        reinspBtn.addEventListener('click', async () => {
+          const targetId = window.__civicActiveReportId || sessionStorage.getItem('latestReportId');
+          if (!targetId) return;
+          const cond = document.getElementById('reinspection-condition')?.value || 'Improved';
+          const scoreTxt = document.getElementById('health-score-input')?.value || '82 / 100';
+          const remarks = document.getElementById('reinspection-remarks')?.value?.trim() || '';
+          if (session) await updateReportStatus(targetId, 'reinspected');
+          await updateReportAuthorityProgress({
+            reportId: targetId,
+            reportRef: targetId,
+            authorityVerified: true,
+            authorityStatus: 'reinspected',
+            problemSolved: true,
+            authorityNote: remarks || `Post-repair reinspection passed (${cond}, Health: ${scoreTxt}) — problem solved.`,
+            actorName: (activeProfile && activeProfile.full_name) || 'Authority Official'
           });
-        }
-      });
+        });
+      }
     }
 
     // 7. Admin Console: auto-import ?import_report= & load queue immediately on db sync

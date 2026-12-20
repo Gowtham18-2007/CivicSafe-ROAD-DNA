@@ -5938,7 +5938,8 @@ const CIVIC_DICTIONARY = {
   "Report Summary Preview": { "ta": "புகார் சுருக்க முன்னோட்டம்", "hi": "रिपोर्ट सारांश पूर्वावलोकन", "es": "Vista Previa del Resumen", "de": "Berichtsvorschau", "ja": "報告概要プレビュー" },
   "Review all details below, then download as an attractive PDF or HTML card to share with private companies, institutions, or contacts.": { "ta": "கீழுள்ள அனைத்து விவரங்களையும் சரிபார்த்து, தனியார் நிறுவனங்கள், அமைப்புகள் அல்லது தொடர்புகளுடன் பகிர PDF அல்லது HTML அட்டையாகப் பதிவிறக்கவும்.", "hi": "नीचे सभी विवरण जांचें और निजी कंपनियों, संस्थानों या संपर्कों से साझा करने के लिए आकर्षक PDF या HTML कार्ड के रूप में डाउनलोड करें।", "es": "Revise todos los detalles abajo y descargue un PDF atractivo o tarjeta HTML para compartir con empresas privadas o contactos.", "de": "Prüfen Sie alle Details unten und laden Sie sie als ansprechendes PDF oder HTML-Karte für private Firmen oder Kontakte herunter.", "ja": "以下の詳細を確認し、民間企業・団体・連絡先と共有するために見やすいPDFまたはHTMLカードとしてダウンロードしてください。" },
   "Open Exact Pin on Google Maps": { "ta": "Google Maps-ல் சரியான இடத்தைத் திற", "hi": "Google Maps पर सटीक स्थान खोलें", "es": "Abrir Ubicación Exacta en Google Maps", "de": "Genauen Standort auf Google Maps öffnen", "ja": "Googleマップで正確な場所を開く" },
-  "Copy Text": { "ta": "உரையை நகலெடு", "hi": "टेक्स्ट कॉपी करें", "es": "Copiar Texto", "de": "Text kopieren", "ja": "テキストをコピー" }
+  "Copy Text": { "ta": "உரையை நகலெடு", "hi": "टेक्स्ट कॉपी करें", "es": "Copiar Texto", "de": "Text kopieren", "ja": "テキストをコピー" },
+  "View Updated Citizen Tracking (My Reports)": { "ta": "புதுப்பிக்கப்பட்ட குடிமகன் கண்காணிப்பைப் பார் (என் புகார்கள்)", "hi": "अपडेट की गई नागरिक ट्रैकिंग देखें (मेरी रिपोर्ट)", "es": "Ver Seguimiento Ciudadano Actualizado (Mis Reportes)", "de": "Aktualisierte Bürgerverfolgung ansehen (Meine Berichte)", "ja": "更新された市民追跡を見る（マイ報告）" }
 };
 
 const CIVIC_VALID_LANG_CODES = ['en', 'ta', 'hi', 'es', 'de', 'ja'];

@@ -115,7 +115,7 @@
 <span class="material-symbols-outlined text-primary text-[20px]">linear_scale</span>
 <h2 class="font-headline-sm text-headline-sm text-on-surface">Lifecycle Progress Pipeline</h2>
 </div>
-<span class="font-label-sm text-label-sm text-primary bg-primary-fixed/50 px-space-sm py-0.5 rounded self-start sm:self-auto">
+<span id="maint-phase-badge" class="font-label-sm text-label-sm text-primary bg-primary-fixed/50 px-space-sm py-0.5 rounded self-start sm:self-auto">
           Phase 4 of 6 In Focus
         </span>
 </div>
@@ -154,34 +154,34 @@
 <span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Field Repair Stage</span>
 </div>
 <!-- Stage 4: Focus Highlighted -->
-<div class="flex flex-col p-space-sm rounded-lg bg-primary-fixed shadow-sm">
+<div id="maint-stage-4" class="flex flex-col p-space-sm rounded-lg bg-primary-fixed shadow-sm">
 <div class="flex items-center justify-between mb-2">
-<span class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm animate-pulse">
+<span id="maint-stage-4-icon" class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-sm text-label-sm animate-pulse">
 <span class="material-symbols-outlined text-[14px]">flag</span>
 </span>
-<span class="font-label-sm text-label-sm text-primary font-bold">Current</span>
+<span id="maint-stage-4-status" class="font-label-sm text-label-sm text-primary font-bold">Current</span>
 </div>
 <p class="font-label-md text-label-md text-on-primary-fixed font-bold">4. Maint. Completed</p>
 <span class="font-body-sm text-body-sm text-on-surface font-medium mt-0.5">Ready for Log</span>
 </div>
 <!-- Stage 5 -->
-<div class="flex flex-col p-space-sm rounded-lg bg-surface-container">
+<div id="maint-stage-5" class="flex flex-col p-space-sm rounded-lg bg-surface-container">
 <div class="flex items-center justify-between mb-2">
-<span class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-sm text-label-sm">
+<span id="maint-stage-5-icon" class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-sm text-label-sm">
               5
             </span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Pending</span>
+<span id="maint-stage-5-status" class="font-label-sm text-label-sm text-on-surface-variant">Pending</span>
 </div>
 <p class="font-label-md text-label-md text-on-surface">5. Reinspection Req.</p>
 <span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Officer Review</span>
 </div>
 <!-- Stage 6 -->
-<div class="flex flex-col p-space-sm rounded-lg bg-surface-container">
+<div id="maint-stage-6" class="flex flex-col p-space-sm rounded-lg bg-surface-container">
 <div class="flex items-center justify-between mb-2">
-<span class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-sm text-label-sm">
+<span id="maint-stage-6-icon" class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-label-sm text-label-sm">
               6
             </span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Queued</span>
+<span id="maint-stage-6-status" class="font-label-sm text-label-sm text-on-surface-variant">Queued</span>
 </div>
 <p class="font-label-md text-label-md text-on-surface">6. Road Status Sync</p>
 <span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Public Push</span>
@@ -332,10 +332,14 @@
 </div>
 </div>
 <!-- Action Button -->
-<button class="mt-2 w-full h-11 bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg rounded-lg shadow transition-colors flex items-center justify-center gap-space-xs" type="button">
+<button id="btn-mark-maintenance-completed" class="mt-2 w-full h-11 bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg rounded-lg shadow transition-colors flex items-center justify-center gap-space-xs cursor-pointer" type="button">
 <span class="material-symbols-outlined text-[20px]">check</span>
 <span>Mark Maintenance Completed</span>
 </button>
+<a id="maintenance-proceed-btn" href="my-reports.html" class="hidden mt-2 w-full h-10 bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md rounded-lg shadow-sm transition-colors items-center justify-center gap-1.5 text-center">
+  <span class="material-symbols-outlined text-[18px] text-primary">arrow_forward</span>
+  <span>View Updated Citizen Tracking (My Reports)</span>
+</a>
 </form>
 </div>
 <!-- Right Column: Reinspection Card -->
@@ -375,7 +379,7 @@
             </label>
 <div class="flex items-center gap-space-sm">
 <input class="w-1/2 h-11 px-3 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary font-semibold" id="health-score-input" type="text" value="82 / 100"/>
-<div class="w-1/2 h-11 px-3 bg-secondary-fixed/30 text-on-secondary-fixed-variant rounded-lg flex items-center justify-center gap-1 font-label-sm text-label-sm font-bold">
+<div id="reinspection-delta-pill" class="w-1/2 h-11 px-3 bg-secondary-fixed/30 text-on-secondary-fixed-variant rounded-lg flex items-center justify-center gap-1 font-label-sm text-label-sm font-bold">
 <span class="material-symbols-outlined text-[16px] text-secondary">trending_up</span>
 <span>+30 pts recovery (Good)</span>
 </div>
@@ -387,10 +391,10 @@
               Reinspection Remarks
             </label>
 <textarea class="w-full p-3 bg-surface-container-lowest text-on-surface font-body-md text-body-md rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-secondary resize-y" id="reinspection-remarks" rows="4">Visual and surface smoothness test passed. No structural depression detected. Pavement integrity restored.</textarea>
-<span class="font-body-sm text-body-sm text-on-surface-variant">Validated on-site by Officer J. Miller (ID: CIV-9021)</span>
+<span id="reinspection-officer-note" class="font-body-sm text-body-sm text-on-surface-variant">Validated on-site by signed-in Authority Official</span>
 </div>
 <!-- Action Button -->
-<button class="mt-2 w-full h-11 bg-secondary hover:bg-on-secondary-container text-on-secondary font-label-lg text-label-lg rounded-lg shadow transition-colors flex items-center justify-center gap-space-xs cursor-pointer" type="button">
+<button id="btn-complete-reinspection" class="mt-2 w-full h-11 bg-secondary hover:bg-on-secondary-container text-on-secondary font-label-lg text-label-lg rounded-lg shadow transition-colors flex items-center justify-center gap-space-xs cursor-pointer" type="button">
 <span class="material-symbols-outlined text-[20px]">verified_user</span>
 <span>Complete Reinspection</span>
 </button>
@@ -408,7 +412,7 @@
 <span class="material-symbols-outlined text-secondary text-[22px]">fact_check</span>
 <h3 class="font-headline-sm text-headline-sm text-on-surface">Post-Reinspection Audit Summary</h3>
 </div>
-<span class="bg-secondary-fixed/40 text-on-secondary-fixed-variant font-label-sm text-label-sm px-2.5 py-1 rounded-full font-semibold flex items-center gap-1 self-start sm:self-auto">
+<span id="audit-status-pill" class="bg-secondary-fixed/40 text-on-secondary-fixed-variant font-label-sm text-label-sm px-2.5 py-1 rounded-full font-semibold flex items-center gap-1 self-start sm:self-auto">
 <span class="material-symbols-outlined text-[14px]">check_circle</span>
           Audit Verified
         </span>
@@ -422,8 +426,8 @@
 </div>
 <div>
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Road Condition</span>
-<p class="font-headline-sm text-headline-sm text-on-surface font-bold mt-0.5">Improved</p>
-<span class="font-body-sm text-body-sm text-secondary font-medium">Surface restored</span>
+<p id="audit-condition-value" class="font-headline-sm text-headline-sm text-on-surface font-bold mt-0.5">Improved</p>
+<span id="audit-condition-sub" class="font-body-sm text-body-sm text-secondary font-medium">Surface restored</span>
 </div>
 </div>
 <!-- Metric 2: Updated Score -->
@@ -434,13 +438,13 @@
 <div class="flex-1">
 <div class="flex items-center justify-between">
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Updated Health</span>
-<span class="bg-secondary-fixed/40 text-on-secondary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded font-bold">Good</span>
+<span id="audit-score-badge" class="bg-secondary-fixed/40 text-on-secondary-fixed font-label-sm text-label-sm px-2 py-0.5 rounded font-bold">Good</span>
 </div>
 <div class="flex items-baseline gap-1 mt-0.5">
-<span class="font-headline-sm text-headline-sm text-on-surface font-bold">82</span>
+<span id="audit-score-value" class="font-headline-sm text-headline-sm text-on-surface font-bold">82</span>
 <span class="font-body-sm text-body-sm text-on-surface-variant">/ 100</span>
 </div>
-<span class="font-body-sm text-body-sm text-secondary font-medium">+30 pts recovery</span>
+<span id="audit-score-delta" class="font-body-sm text-body-sm text-secondary font-medium">+30 pts recovery</span>
 </div>
 </div>
 <!-- Metric 3: Resolution Status -->
@@ -451,19 +455,19 @@
 <div>
 <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Resolution Status</span>
 <div class="mt-1">
-<span class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1">
+<span id="audit-resolution-badge" class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-2.5 py-1 rounded-full font-bold inline-flex items-center gap-1">
 <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
                 Resolved
               </span>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Pending sync push</p>
+<p id="audit-resolution-sub" class="font-body-sm text-body-sm text-on-surface-variant mt-1">Pending sync push</p>
 </div>
 </div>
 </div>
 <!-- Informational Message Banner -->
 <div class="bg-surface-container-low px-space-md py-space-sm rounded-lg flex items-center gap-space-sm text-on-surface-variant">
 <span class="material-symbols-outlined text-primary text-[20px] shrink-0">info</span>
-<span class="font-body-md text-body-md text-on-surface">Road condition has been updated after reinspection.</span>
+<span id="audit-banner-msg" class="font-body-md text-body-md text-on-surface">Road condition has been updated after reinspection.</span>
 </div>
 </div>
 <!-- 5. User Tracking Notice -->
@@ -477,13 +481,13 @@
 <h4 class="font-label-lg text-label-lg text-on-surface font-semibold">
               The updated status is now available in the user's My Reports section.
             </h4>
-<span class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
+<span id="audit-live-badge" class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-2.5 py-0.5 rounded-full font-bold flex items-center gap-1">
 <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
               Live Synced
             </span>
 </div>
-<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
-            Citizen report RP-001 now shows as 'Resolved' on their tracking interface.
+<p id="audit-tracking-sub" class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+            Active work order updates sync directly to the citizen tracking interface.
           </p>
 </div>
 </div>
@@ -540,25 +544,96 @@
     </div>
   </div>
 </footer><script>
+function syncMaintenanceAuditPreview() {
+  const condEl = document.getElementById('reinspection-condition');
+  const scoreInput = document.getElementById('health-score-input');
+  const statusEl = document.getElementById('maint-status');
+  const remarksEl = document.getElementById('reinspection-remarks');
+
+  const condVal = condEl ? condEl.value : 'Improved';
+  const rawScoreMatch = String(scoreInput ? scoreInput.value : '82').match(/\d+/);
+  const newScore = Math.max(0, Math.min(100, rawScoreMatch ? parseInt(rawScoreMatch[0], 10) : 82));
+  const baseScore = Number.isFinite(window.__civicMaintBaselineScore) ? window.__civicMaintBaselineScore : 52;
+  const delta = newScore - baseScore;
+  const deltaStr = (delta >= 0 ? '+' : '') + delta + ' pts recovery';
+  const qualityBadge = newScore >= 85 ? 'Optimal' : (newScore >= 70 ? 'Good' : (newScore >= 50 ? 'Fair' : 'Critical'));
+
+  const pillEl = document.getElementById('reinspection-delta-pill');
+  if (pillEl) {
+    pillEl.innerHTML = `<span class="material-symbols-outlined text-[16px] text-secondary">trending_up</span><span>${deltaStr} (${qualityBadge})</span>`;
+  }
+  const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  setTxt('audit-condition-value', condVal);
+  setTxt('audit-condition-sub', condVal === 'Optimal' || condVal === 'Improved' ? 'Surface restored' : 'Needs continued monitoring');
+  setTxt('audit-score-value', String(newScore));
+  setTxt('audit-score-badge', qualityBadge);
+  setTxt('audit-score-delta', deltaStr);
+
+  const stVal = statusEl ? statusEl.value : 'Maintenance Completed';
+  if (stVal === 'Scheduled') {
+    setTxt('audit-resolution-badge', 'Scheduled');
+    setTxt('audit-resolution-sub', 'Crew dispatch queued');
+  } else if (stVal === 'In Progress') {
+    setTxt('audit-resolution-badge', 'In Progress');
+    setTxt('audit-resolution-sub', 'Field team on-site');
+  } else {
+    setTxt('audit-resolution-badge', 'Resolved');
+    setTxt('audit-resolution-sub', 'Ready for citizen sync');
+  }
+  if (remarksEl && remarksEl.value.trim()) {
+    setTxt('audit-banner-msg', remarksEl.value.trim());
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll("button").forEach(btn => {
-    if (btn.textContent.includes("Mark Maintenance Completed")) {
-      btn.addEventListener("click", () => {
-        btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">done</span><span>Maintenance Logged & Verified</span>';
-        btn.className = btn.className.replace("bg-primary", "bg-secondary");
-        const maintProceed = document.getElementById("maintenance-proceed-btn");
-        if (maintProceed) { maintProceed.classList.remove("hidden"); maintProceed.classList.add("flex"); }
-      });
-    }
-    if (btn.textContent.includes("Complete Reinspection")) {
-      btn.addEventListener("click", () => {
-        btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">verified</span><span>Audit Approved & Signed Off</span>';
-        btn.className = btn.className.replace("bg-secondary", "bg-emerald-700");
-        const proceedBtn = document.getElementById("reinspect-proceed-btn");
-        if (proceedBtn) { proceedBtn.classList.remove("hidden"); proceedBtn.classList.add("flex"); }
-      });
+  const tsInput = document.getElementById('completion-timestamp');
+  if (tsInput && tsInput.value === 'Today, 02:30 PM') {
+    tsInput.value = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  ['reinspection-condition', 'health-score-input', 'maint-status', 'reinspection-remarks'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', syncMaintenanceAuditPreview);
+      el.addEventListener('input', syncMaintenanceAuditPreview);
     }
   });
+  syncMaintenanceAuditPreview();
+
+  const btnMaint = document.getElementById("btn-mark-maintenance-completed");
+  if (btnMaint) {
+    btnMaint.addEventListener("click", () => {
+      syncMaintenanceAuditPreview();
+      btnMaint.innerHTML = '<span class="material-symbols-outlined text-[20px]">done</span><span>Maintenance Logged & Verified</span>';
+      btnMaint.className = btnMaint.className.replace("bg-primary", "bg-secondary");
+      const st4 = document.getElementById('maint-stage-4-status');
+      if (st4) st4.textContent = 'Completed ✓';
+      const st5 = document.getElementById('maint-stage-5-status');
+      if (st5) st5.textContent = 'In Review';
+      const phaseBadge = document.getElementById('maint-phase-badge');
+      if (phaseBadge) phaseBadge.textContent = 'Phase 5 of 6 In Focus';
+      const maintProceed = document.getElementById("maintenance-proceed-btn");
+      if (maintProceed) { maintProceed.classList.remove("hidden"); maintProceed.classList.add("flex"); }
+    });
+  }
+
+  const btnReinsp = document.getElementById("btn-complete-reinspection");
+  if (btnReinsp) {
+    btnReinsp.addEventListener("click", () => {
+      syncMaintenanceAuditPreview();
+      btnReinsp.innerHTML = '<span class="material-symbols-outlined text-[20px]">verified</span><span>Audit Approved & Signed Off</span>';
+      btnReinsp.className = btnReinsp.className.replace("bg-secondary", "bg-emerald-700");
+      const st5 = document.getElementById('maint-stage-5-status');
+      if (st5) st5.textContent = 'Done ✓';
+      const st6 = document.getElementById('maint-stage-6-status');
+      if (st6) st6.textContent = 'Synced ✓';
+      const phaseBadge = document.getElementById('maint-phase-badge');
+      if (phaseBadge) phaseBadge.textContent = 'Phase 6 of 6 Complete';
+      const resSub = document.getElementById('audit-resolution-sub');
+      if (resSub) resSub.textContent = 'Synced to citizen portal';
+      const proceedBtn = document.getElementById("reinspect-proceed-btn");
+      if (proceedBtn) { proceedBtn.classList.remove("hidden"); proceedBtn.classList.add("flex"); }
+    });
+  }
 });
 </script>
 <!-- Floating Left-Side Civic Navigation Panel -->

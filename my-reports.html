@@ -296,10 +296,23 @@ function showFeedbackModal() {
 function selectRating(btn) {
   const stars = document.querySelectorAll('.rating-star');
   const idx = Array.from(stars).indexOf(btn);
+  window.__civicFeedbackRating = idx >= 0 ? idx + 1 : 5;
   stars.forEach((s,i) => s.style.opacity = i <= idx ? '1' : '0.3');
 }
 function submitFeedback() {
-  document.getElementById('feedbackModal').classList.add('hidden');
+  const modal = document.getElementById('feedbackModal');
+  const txt = modal ? (modal.querySelector('textarea')?.value?.trim() || '') : '';
+  const rating = window.__civicFeedbackRating || 5;
+  try {
+    const logs = JSON.parse(localStorage.getItem('civic_repair_feedback') || '[]');
+    logs.unshift({ rating, comment: txt, createdAt: new Date().toISOString() });
+    localStorage.setItem('civic_repair_feedback', JSON.stringify(logs.slice(0, 20)));
+  } catch {}
+  if (modal) {
+    const ta = modal.querySelector('textarea');
+    if (ta) ta.value = '';
+    modal.classList.add('hidden');
+  }
   const t = document.createElement('div');
   t.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 bg-green-600 text-white text-sm font-bold rounded-2xl shadow-xl flex items-center gap-2';
   t.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span>Thank you for your feedback!';

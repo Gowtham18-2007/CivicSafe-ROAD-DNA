@@ -245,21 +245,21 @@
         <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center mb-3">
           <span class="material-symbols-outlined text-blue-500 text-[24px]" style="font-variation-settings:'FILL' 1;">folder_open</span>
         </div>
-        <p class="text-3xl font-black text-slate-900">2</p>
+        <p class="text-3xl font-black text-slate-900">0</p>
         <p class="text-[11px] text-slate-400 font-semibold mt-1 uppercase tracking-wide">Total Reports</p>
       </div>
       <div class="stat-card p-4 sm:p-6 flex flex-col items-center text-center shadow-sm">
         <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center mb-3">
           <span class="material-symbols-outlined text-emerald-500 text-[24px]" style="font-variation-settings:'FILL' 1;">verified</span>
         </div>
-        <p class="text-3xl font-black text-emerald-600">1</p>
+        <p class="text-3xl font-black text-emerald-600">0</p>
         <p class="text-[11px] text-slate-400 font-semibold mt-1 uppercase tracking-wide">Resolved</p>
       </div>
       <div class="stat-card p-4 sm:p-6 flex flex-col items-center text-center shadow-sm">
         <div class="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center mb-3">
           <span class="material-symbols-outlined text-amber-500 text-[24px]" style="font-variation-settings:'FILL' 1;">schedule</span>
         </div>
-        <p class="text-3xl font-black text-amber-600">1</p>
+        <p class="text-3xl font-black text-amber-600">0</p>
         <p class="text-[11px] text-slate-400 font-semibold mt-1 uppercase tracking-wide">Under Review</p>
       </div>
     </div>
@@ -377,7 +377,7 @@
               <p class="text-[10px] text-slate-400">When status changes</p>
             </div>
           </div>
-          <div class="toggle-track on" onclick="this.classList.toggle('on');this.classList.toggle('off');">
+          <div id="toggle-pref-sms" role="switch" aria-checked="true" tabindex="0" class="toggle-track on" onclick="toggleProfilePref('sms', this)">
             <div class="toggle-thumb"></div>
           </div>
         </div>
@@ -392,7 +392,7 @@
               <p class="text-[10px] text-slate-400">Field report photos</p>
             </div>
           </div>
-          <div class="toggle-track on" onclick="this.classList.toggle('on');this.classList.toggle('off');">
+          <div id="toggle-pref-whatsapp" role="switch" aria-checked="true" tabindex="0" class="toggle-track on" onclick="toggleProfilePref('whatsapp', this)">
             <div class="toggle-thumb"></div>
           </div>
         </div>
@@ -407,7 +407,7 @@
               <p class="text-[10px] text-slate-400">Weekly closure reports</p>
             </div>
           </div>
-          <div class="toggle-track off" onclick="this.classList.toggle('on');this.classList.toggle('off');">
+          <div id="toggle-pref-email" role="switch" aria-checked="false" tabindex="0" class="toggle-track off" onclick="toggleProfilePref('email', this)">
             <div class="toggle-thumb"></div>
           </div>
         </div>
@@ -472,13 +472,50 @@
 </div>
 
 <script>
+function toggleProfilePref(key, el) {
+  if (!el) return;
+  const nextOn = !el.classList.contains('on');
+  el.classList.toggle('on', nextOn);
+  el.classList.toggle('off', !nextOn);
+  el.setAttribute('aria-checked', nextOn ? 'true' : 'false');
+  try {
+    const saved = JSON.parse(localStorage.getItem('civic_notif_prefs') || '{"sms":true,"whatsapp":true,"email":false}');
+    saved[key] = nextOn;
+    localStorage.setItem('civic_notif_prefs', JSON.stringify(saved));
+  } catch {}
+}
+
 (function() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('civic_notif_prefs') || '{"sms":true,"whatsapp":true,"email":false}');
+    [['sms', 'toggle-pref-sms'], ['whatsapp', 'toggle-pref-whatsapp'], ['email', 'toggle-pref-email']].forEach(([k, id]) => {
+      const el = document.getElementById(id);
+      if (!el || typeof saved[k] !== 'boolean') return;
+      el.classList.toggle('on', saved[k]);
+      el.classList.toggle('off', !saved[k]);
+      el.setAttribute('aria-checked', saved[k] ? 'true' : 'false');
+    });
+  } catch {}
   const modal = document.getElementById('editModal');
   const open = document.getElementById('triggerEditBtn');
   const close = document.getElementById('closeModalBtn');
   const cancel = document.getElementById('cancelModalBtn');
   const form = document.getElementById('profileForm');
-  if (open) open.addEventListener('click', () => modal.classList.remove('hidden'));
+  if (open) open.addEventListener('click', () => {
+    const nEl = document.getElementById('displayCitizenName');
+    const pEl = document.getElementById('displayCitizenPhone');
+    const eEl = document.getElementById('displayCitizenEmail');
+    const wEl = document.getElementById('displayCitizenWard');
+    const nIn = document.getElementById('citizenName');
+    const pIn = document.getElementById('citizenPhone');
+    const eIn = document.getElementById('citizenEmail');
+    const wIn = document.getElementById('citizenWard');
+    if (nIn && nEl && !nIn.value) nIn.value = nEl.textContent.trim();
+    if (pIn && pEl && !pIn.value && pEl.textContent.trim() !== 'Not provided') pIn.value = pEl.textContent.trim();
+    if (eIn && eEl && !eIn.value && eEl.textContent.trim() !== 'Not provided') eIn.value = eEl.textContent.trim();
+    if (wIn && wEl && !wIn.value) wIn.value = wEl.textContent.trim();
+    modal.classList.remove('hidden');
+  });
   if (close) close.addEventListener('click', () => modal.classList.add('hidden'));
   if (cancel) cancel.addEventListener('click', () => modal.classList.add('hidden'));
   if (modal) modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
