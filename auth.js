@@ -434,6 +434,44 @@ async function civicSignInWithGoogle() {
   }
 }
 
+function formatCivicDisplayName(rawName, email, phone) {
+  let candidate = String(rawName || '').trim();
+  const rawEmail = String(email || '').trim();
+  const rawPhone = String(phone || '').trim();
+
+  // If rawName is empty or identical to email/phone, derive from email/phone
+  if (!candidate || (rawEmail && candidate.toLowerCase() === rawEmail.toLowerCase())) {
+    candidate = rawEmail || rawPhone || '';
+  }
+  if (!candidate) return 'Civic Member';
+  if (candidate.includes('@')) {
+    candidate = candidate.split('@')[0].trim();
+  }
+
+  // Strip handle patterns like gowthamkolandasamy.cs25, arun.ec24, user_123
+  if (!candidate.includes(' ') && (/[._-]/.test(candidate) || /[a-z][._-]?\d{2,}$/i.test(candidate))) {
+    const parts = candidate
+      .split(/[._-]+/)
+      .map(t => t.replace(/\d+$/g, '').trim())
+      .filter(t => t && !/^(cs|ec|ee|it|me|ce|ai|ds|ad|be|btech|mca|mba)$/i.test(t) && !/^[a-z]{1,4}\d{2,4}$/i.test(t));
+    if (parts.length > 0) {
+      return parts.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+    }
+  }
+
+  // Handle multi-word names that still include trailing roll tags like "Gowtham Cs25"
+  const cleanWords = candidate
+    .split(/\s+/)
+    .filter(w => !/^(?:cs|ec|ee|it|me|ce|ai|ds|ad)\d{2,4}$/i.test(w))
+    .map(w => (w === w.toLowerCase() && /^[a-z]+$/.test(w)) ? (w.charAt(0).toUpperCase() + w.slice(1)) : w);
+  if (cleanWords.length > 0) return cleanWords.join(' ');
+
+  const digits = rawPhone.replace(/\D/g, '');
+  if (digits.length >= 4) return 'Citizen ' + digits.slice(-4);
+  return 'Civic Member';
+}
+window.formatCivicDisplayName = formatCivicDisplayName;
+
 /**
  * Format a fallback display name from an email or phone identifier
  */
@@ -441,15 +479,13 @@ function deriveNameFromIdentifier(identifier) {
   const val = (identifier || '').trim();
   if (!val) return 'Civic Member';
   if (val.includes('@')) {
-    const local = val.split('@')[0].replace(/[._-]+/g, ' ').trim();
-    if (!local) return 'Civic Member';
-    return local.replace(/\b\w/g, c => c.toUpperCase());
+    return formatCivicDisplayName(val, val, '');
   }
   const digits = val.replace(/\D/g, '');
   if (digits.length >= 4) {
     return 'Citizen ' + digits.slice(-4);
   }
-  return val;
+  return formatCivicDisplayName(val, '', '');
 }
 
 function getProfileStorageKey(profile) {
@@ -804,8 +840,8 @@ function applyCivicRoleNavigation(role, profile) {
       }
     }
 
-    // Update Active Persona label
-    const displayName = (profile && (profile.full_name || profile.email || profile.phone)) || 'Member';
+    // Update Active Persona label (clean name only, never email ID)
+    const displayName = formatCivicDisplayName(profile && profile.full_name, profile && profile.email, profile && profile.phone);
     const firstName = String(displayName).split(/\s+/)[0] || displayName;
     const roleLabel = role === 'admin' ? 'Admin' : (role === 'authority' ? 'Authority' : 'Citizen');
     navPanel.querySelectorAll('span.text-blue-600.font-bold').forEach(sp => {

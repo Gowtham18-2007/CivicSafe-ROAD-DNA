@@ -5958,7 +5958,13 @@ const CIVIC_DICTIONARY = {
   "Same Location & Problem": { "ta": "அதே இடம் & பிரச்சனை", "hi": "समान स्थान और समस्या", "es": "Mismo Lugar y Problema", "de": "Gleicher Ort & Problem", "ja": "同じ場所・同じ問題" },
   "Same Location / Nearby": { "ta": "அதே இடம் / அருகில்", "hi": "समान स्थान / पास में", "es": "Mismo Lugar / Cercano", "de": "Gleicher Ort / Nähe", "ja": "同じ場所・周辺" },
   "Similar Road Problem": { "ta": "இதே போன்ற சாலைப் பிரச்சனை", "hi": "समान सड़क समस्या", "es": "Problema Vial Similar", "de": "Ähnliches Straßenproblem", "ja": "類似の道路問題" },
-  "Checking Matches...": { "ta": "பொருத்தங்கள் சரிபார்க்கப்படுகின்றன...", "hi": "मिलान जाँचा जा रहा है...", "es": "Buscando coincidencias...", "de": "Prüfe Treffer...", "ja": "一致を確認中..." }
+  "Checking Matches...": { "ta": "பொருத்தங்கள் சரிபார்க்கப்படுகின்றன...", "hi": "मिलान जाँचा जा रहा है...", "es": "Buscando coincidencias...", "de": "Prüfe Treffer...", "ja": "一致を確認中..." },
+  "Profile QR": { "ta": "சுயவிவர QR", "hi": "प्रोफ़ाइल QR", "es": "QR de Perfil", "de": "Profil-QR", "ja": "プロフィールQR" },
+  "Tap to Scan": { "ta": "ஸ்கேன் செய்ய தட்டவும்", "hi": "स्कैन करने के लिए टैप करें", "es": "Tocar para Escanear", "de": "Zum Scannen tippen", "ja": "タップしてスキャン" },
+  "Citizen Verification Pass": { "ta": "குடிமகன் சரிபார்ப்பு அட்டை", "hi": "नागरिक सत्यापन पास", "es": "Pase de Verificación Ciudadana", "de": "Bürger-Nachweispass", "ja": "市民確認パス" },
+  "Road DNA Verification QR": { "ta": "ரோடு DNA சரிபார்ப்பு QR", "hi": "रोड DNA सत्यापन QR", "es": "QR de Verificación Road DNA", "de": "Road-DNA-Prüf-QR", "ja": "道路DNA確認QR" },
+  "Download QR": { "ta": "QR பதிவிறக்கவும்", "hi": "QR डाउनलोड करें", "es": "Descargar QR", "de": "QR herunterladen", "ja": "QRをダウンロード" },
+  "Copy Link": { "ta": "இணைப்பை நகலெடு", "hi": "लिंक कॉपी करें", "es": "Copiar Enlace", "de": "Link kopieren", "ja": "リンクをコピー" }
 };
 
 const CIVIC_VALID_LANG_CODES = ['en', 'ta', 'hi', 'es', 'de', 'ja'];

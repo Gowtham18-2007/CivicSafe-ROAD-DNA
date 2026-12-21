@@ -3786,7 +3786,8 @@ window.civicDb = {
   copyCitizenReportSummary,
   openCitizenReportSummaryModal,
   findRelatedRoadReports,
-  recordCitizenProblemCorroboration
+  recordCitizenProblemCorroboration,
+  renderCivicQrToCanvas
 };
 
 async function resolveCitizenReportByRef(refToken) {
@@ -3853,15 +3854,218 @@ window.civicCopyUserReportSummary = async (refToken, btnEl) => {
   }
 };
 
+let __civicQrLibPromise = null;
+function ensureCivicQrLibLoaded() {
+  if (typeof window.qrcode === 'function') return Promise.resolve(true);
+  if (__civicQrLibPromise) return __civicQrLibPromise;
+  __civicQrLibPromise = new Promise((resolve) => {
+    try {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+      s.async = true;
+      s.onload = () => resolve(typeof window.qrcode === 'function');
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    } catch {
+      resolve(false);
+    }
+  });
+  return __civicQrLibPromise;
+}
+
+async function renderCivicQrToCanvas(canvasEl, payloadText, sizePx = 180) {
+  if (!canvasEl) return false;
+  const text = String(payloadText || 'https://gowtham18-2007.github.io/CivicSafe-ROAD-DNA/').trim();
+  const ok = await ensureCivicQrLibLoaded();
+  const px = Math.max(40, Number(sizePx) || 180);
+  canvasEl.width = px;
+  canvasEl.height = px;
+  const ctx = canvasEl.getContext('2d');
+  if (!ctx) return false;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, px, px);
+
+  if (ok && typeof window.qrcode === 'function') {
+    try {
+      const qr = window.qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      const count = qr.getModuleCount();
+      const quiet = 2;
+      const total = count + quiet * 2;
+      const cell = px / total;
+      ctx.fillStyle = '#0F172A';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            const x = Math.floor((c + quiet) * cell);
+            const y = Math.floor((r + quiet) * cell);
+            const w = Math.ceil((c + quiet + 1) * cell) - x;
+            const h = Math.ceil((r + quiet + 1) * cell) - y;
+            ctx.fillRect(x, y, w, h);
+          }
+        }
+      }
+      return true;
+    } catch {}
+  }
+  return false;
+}
+
+function getCleanPersonDisplayName(profile) {
+  if (!profile || typeof profile !== 'object') return 'Civic Member';
+  if (typeof window.formatCivicDisplayName === 'function') {
+    return window.formatCivicDisplayName(profile.full_name, profile.email, profile.phone);
+  }
+  const raw = String(profile.full_name || '').trim();
+  return (raw && !raw.includes('@')) ? raw : 'Civic Member';
+}
+
+function computeCitizenCodeFromProfile(profile) {
+  const rawId = String((profile && (profile.id || profile.email || profile.phone)) || '00000');
+  let hash = 0;
+  for (let i = 0; i < rawId.length; i++) hash = ((hash << 5) - hash + rawId.charCodeAt(i)) | 0;
+  return 'CIV-' + String(Math.abs(hash) % 90000 + 10000);
+}
+
+function buildProfileQrPayload(profile) {
+  const cleanName = getCleanPersonDisplayName(profile);
+  const code = computeCitizenCodeFromProfile(profile);
+  const ward = String((profile && profile.ward) || 'Ward 24, East Zone').trim();
+  const base = (window.location.protocol && window.location.protocol.startsWith('http'))
+    ? new URL('profile.html', window.location.href).href.split('?')[0]
+    : 'https://gowtham18-2007.github.io/CivicSafe-ROAD-DNA/profile.html';
+  const url = `${base}?citizen=${encodeURIComponent(code)}&name=${encodeURIComponent(cleanName)}&ward=${encodeURIComponent(ward)}`;
+  return { cleanName, code, ward, url };
+}
+
+function openCivicQrModal(opts = {}) {
+  const esc = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const prev = document.getElementById('civic-qr-viewer-modal');
+  if (prev) prev.remove();
+
+  const rowsHtml = (Array.isArray(opts.rows) ? opts.rows : []).map(([k, v]) => `
+    <div class="flex items-center justify-between gap-3 py-1.5 text-xs border-b border-slate-100 last:border-b-0">
+      <span class="text-slate-500 font-semibold">${esc(k)}</span>
+      <span class="text-slate-900 font-bold text-right truncate max-w-[65%]">${esc(v)}</span>
+    </div>
+  `).join('');
+
+  const modal = document.createElement('div');
+  modal.id = 'civic-qr-viewer-modal';
+  modal.className = 'fixed inset-0 z-[9999] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4';
+  modal.innerHTML = `
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-emerald-900 text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">${esc(opts.badgeText || 'Scannable QR Code')}</p>
+          <h3 class="text-base font-bold text-white truncate mt-0.5">${esc(opts.title || 'CivicSafe QR')}</h3>
+          ${opts.subtitle ? `<p class="text-[11px] text-slate-200 truncate">${esc(opts.subtitle)}</p>` : ''}
+        </div>
+        <button type="button" id="civic-qr-close-x" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-5 flex flex-col items-center gap-4 bg-slate-50/70">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+          <canvas id="civic-qr-modal-canvas" width="220" height="220" class="w-52 h-52 rounded-lg"></canvas>
+        </div>
+        <div class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5">
+          ${rowsHtml}
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" id="civic-qr-copy-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">content_copy</span>
+          <span>Copy Link</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="civic-qr-download-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            <span class="material-symbols-outlined text-[15px]">download</span>
+            <span>Download QR</span>
+          </button>
+          <button type="button" id="civic-qr-close-btn" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  const canvas = modal.querySelector('#civic-qr-modal-canvas');
+  renderCivicQrToCanvas(canvas, opts.payloadUrl, 220);
+
+  const closeFn = () => modal.remove();
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeFn(); });
+  modal.querySelector('#civic-qr-close-x')?.addEventListener('click', closeFn);
+  modal.querySelector('#civic-qr-close-btn')?.addEventListener('click', closeFn);
+  modal.querySelector('#civic-qr-copy-btn')?.addEventListener('click', async function() {
+    try { await navigator.clipboard.writeText(opts.payloadUrl || ''); } catch {}
+    const orig = this.innerHTML;
+    this.innerHTML = '<span class="material-symbols-outlined text-[15px]">check</span><span>Copied!</span>';
+    setTimeout(() => { this.innerHTML = orig; }, 2000);
+  });
+  modal.querySelector('#civic-qr-download-btn')?.addEventListener('click', () => {
+    if (!canvas) return;
+    const pngUrl = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = pngUrl;
+    a.download = opts.downloadFilename || 'CivicSafe_QR.png';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { document.body.removeChild(a); } catch {} }, 800);
+  });
+}
+
+window.civicOpenProfileQrModal = async () => {
+  const prof = typeof getUserProfile === 'function' ? await getUserProfile() : null;
+  const info = buildProfileQrPayload(prof || {});
+  openCivicQrModal({
+    badgeText: 'Citizen Verification Pass',
+    title: info.cleanName,
+    subtitle: `Citizen ID #${info.code}`,
+    payloadUrl: info.url,
+    rows: [
+      ['Name', info.cleanName],
+      ['Citizen ID', `#${info.code}`],
+      ['Neighbourhood', info.ward],
+      ['Status', 'Verified Resident']
+    ],
+    downloadFilename: `CivicSafe_Profile_${info.code}.png`
+  });
+};
+
+window.civicOpenRoadDnaQrModal = () => {
+  const info = window.__activeRoadDnaQrPayload || {};
+  const repRef = info.repRef || window.__activeRoadDnaReportRef || 'ROAD-DNA';
+  const base = (window.location.protocol && window.location.protocol.startsWith('http'))
+    ? new URL('road-dna.html', window.location.href).href.split('?')[0]
+    : 'https://gowtham18-2007.github.io/CivicSafe-ROAD-DNA/road-dna.html';
+  const url = info.url || `${base}?ref=${encodeURIComponent(repRef)}`;
+  openCivicQrModal({
+    badgeText: 'Road DNA Verification QR',
+    title: `Report #${repRef}`,
+    subtitle: info.location || 'Verified Road Record',
+    payloadUrl: url,
+    rows: [
+      ['Report Reference', repRef],
+      ['DNA Hash', info.hash || '—'],
+      ['Location', info.location || '—'],
+      ['Road Health Score', info.score !== undefined ? `${info.score} / 100` : '—']
+    ],
+    downloadFilename: `CivicSafe_RoadDNA_${repRef.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`
+  });
+};
+
 // Auto-hydrate pages from live Supabase data & active logged-in user on load
 window.addEventListener('DOMContentLoaded', async () => {
   const path = (window.location.pathname || '').toLowerCase();
 
   try {
-    // 0. Hydrate logged-in user name & persona across all pages
+    // 0. Hydrate logged-in user name & persona across all pages (clean Name only, never email ID)
     const activeProfile = typeof getUserProfile === 'function' ? await getUserProfile() : null;
     if (activeProfile) {
-      const displayName = activeProfile.full_name || activeProfile.email || activeProfile.phone || 'Civic Member';
+      const displayName = getCleanPersonDisplayName(activeProfile);
       const firstName = displayName.split(/\s+/)[0] || displayName;
       const roleLabel = activeProfile.role === 'authority'
         ? 'Authority'
@@ -3874,11 +4078,16 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
       });
 
-      // Update Home page greeting
+      // Update Home page greeting & live Profile QR
       if (path.endsWith('home.html')) {
         const h1 = document.getElementById('home-welcome-heading') || document.querySelector('main h1');
         if (h1 && (h1.id === 'home-welcome-heading' || h1.textContent.includes('Welcome back'))) {
-          h1.textContent = `Welcome back, ${firstName}!`;
+          h1.textContent = `Welcome back, ${displayName}!`;
+        }
+        const homeQrCanvas = document.getElementById('home-profile-qr-canvas');
+        if (homeQrCanvas) {
+          const qrInfo = buildProfileQrPayload(activeProfile);
+          renderCivicQrToCanvas(homeQrCanvas, qrInfo.url, 44);
         }
       }
     }
@@ -4086,6 +4295,19 @@ window.addEventListener('DOMContentLoaded', async () => {
         setTxt('road-dna-routed-auth', targetRep.routed_authority || rev.assignedAuthority || `${cityLabel} Traffic Police`);
         setTxt('road-dna-jurisdiction', `City: ${cityLabel}`);
         setTxt('road-dna-hash', dnaHash);
+        const qrBase = (window.location.protocol && window.location.protocol.startsWith('http'))
+          ? new URL('road-dna.html', window.location.href).href.split('?')[0]
+          : 'https://gowtham18-2007.github.io/CivicSafe-ROAD-DNA/road-dna.html';
+        const qrUrl = `${qrBase}?ref=${encodeURIComponent(repRef)}`;
+        window.__activeRoadDnaQrPayload = {
+          repRef,
+          hash: dnaHash,
+          location: targetRep.address || cityLabel,
+          score: scoreVal,
+          url: qrUrl
+        };
+        const rdQrCanvas = document.getElementById('road-dna-qr-canvas');
+        if (rdQrCanvas) renderCivicQrToCanvas(rdQrCanvas, qrUrl, 44);
         setTxt('road-dna-ref-loc', repRef);
         setTxt('road-dna-city-only', cityLabel);
         const probEl = document.getElementById('road-dna-problem');
@@ -5013,19 +5235,21 @@ window.addEventListener('DOMContentLoaded', async () => {
         }
       }
     }
-    // 4. Profile page: load active user profile (Supabase or local OTP login) and stats
+    // 4. Profile page: load active user profile (clean Name only, no visible mail ID, + scannable QR) and stats
     if (path.endsWith('profile.html')) {
+      const urlP = new URLSearchParams(window.location.search || '');
+      const scannedName = urlP.get('name');
+      const scannedCode = urlP.get('citizen');
+      const scannedWard = urlP.get('ward');
       const profile = activeProfile || (typeof getUserProfile === 'function' ? await getUserProfile() : null);
       if (profile) {
-        const nameVal = profile.full_name || profile.email || profile.phone || 'Civic Member';
-        const emailVal = profile.email || 'Not provided';
+        const nameVal = getCleanPersonDisplayName(profile);
         const phoneVal = profile.phone || 'Not provided';
         const wardVal = profile.ward || 'Ward 24, East Zone, Coimbatore';
         const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
         const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
 
         setTxt('displayCitizenName', nameVal);
-        setTxt('displayCitizenEmail', emailVal);
         setTxt('displayCitizenPhone', phoneVal);
         setTxt('displayCitizenWard', wardVal);
 
@@ -5055,13 +5279,32 @@ window.addEventListener('DOMContentLoaded', async () => {
           }
         }
 
+        const civCode = computeCitizenCodeFromProfile(profile);
         const codeEl = document.getElementById('displayCitizenCode');
         if (codeEl) {
-          const rawId = String(profile.id || emailVal || phoneVal || '00000');
-          let hash = 0;
-          for (let i = 0; i < rawId.length; i++) hash = ((hash << 5) - hash + rawId.charCodeAt(i)) | 0;
-          const num = String(Math.abs(hash) % 90000 + 10000);
-          codeEl.textContent = `Citizen ID #CIV-${num}`;
+          codeEl.textContent = `Citizen ID #${civCode}`;
+        }
+
+        const profQrCanvas = document.getElementById('profile-qr-canvas');
+        if (profQrCanvas) {
+          const qrInfo = buildProfileQrPayload(profile);
+          renderCivicQrToCanvas(profQrCanvas, qrInfo.url, 52);
+        }
+
+        if (scannedName && scannedCode) {
+          openCivicQrModal({
+            badgeText: 'Scanned Citizen Profile Pass',
+            title: getCleanPersonDisplayName({ full_name: scannedName }),
+            subtitle: `Citizen ID #${scannedCode}`,
+            payloadUrl: window.location.href,
+            rows: [
+              ['Name', getCleanPersonDisplayName({ full_name: scannedName })],
+              ['Citizen ID', `#${scannedCode}`],
+              ['Neighbourhood', scannedWard || 'Verified Zone'],
+              ['Status', 'Verified Resident']
+            ],
+            downloadFilename: `CivicSafe_Profile_${scannedCode}.png`
+          });
         }
 
         const session = typeof getSession === 'function' ? await getSession() : null;

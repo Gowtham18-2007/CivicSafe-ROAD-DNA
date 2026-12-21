@@ -219,20 +219,29 @@
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-xs sm:text-sm text-slate-600 mt-2">
                 <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-blue-500 text-[16px]">call</span><span id="displayCitizenPhone" data-no-i18n="true" class="font-medium">Not provided</span></span>
-                <span class="flex items-center gap-1.5 truncate"><span class="material-symbols-outlined text-blue-500 text-[16px]">mail</span><span class="truncate font-medium" id="displayCitizenEmail" data-no-i18n="true">Not provided</span></span>
+                <span class="hidden items-center gap-1.5 truncate"><span class="material-symbols-outlined text-blue-500 text-[16px]">mail</span><span class="truncate font-medium" id="displayCitizenEmail" data-no-i18n="true">Not provided</span></span>
                 <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-blue-500 text-[16px]">location_on</span><span id="displayCitizenWard" class="font-medium">Ward 24, East Zone, Coimbatore</span></span>
                 <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-blue-500 text-[16px]">calendar_today</span><span id="displayCitizenMemberSince" class="font-medium">Member since 2026</span></span>
               </div>
             </div>
           </div>
 
-          <!-- Edit Profile Button -->
-          <div class="flex sm:flex-col items-start sm:items-end justify-between gap-2 shrink-0 pt-2 sm:pt-0">
-            <button id="triggerEditBtn" type="button" class="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-blue-50/80 border border-blue-200 text-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-all hover:shadow hover:scale-[1.02] active:scale-95 cursor-pointer">
-              <span class="material-symbols-outlined text-[16px]">edit</span>
-              <span>Edit Profile</span>
+          <!-- Profile QR Code + Edit Profile Button -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0 pt-2 sm:pt-0">
+            <button id="profile-qr-btn" type="button" onclick="window.civicOpenProfileQrModal && window.civicOpenProfileQrModal()" class="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-white hover:bg-blue-50/80 border border-blue-200/80 shadow-xs cursor-pointer transition-all" title="Scan Profile QR Code">
+              <canvas id="profile-qr-canvas" width="52" height="52" class="w-13 h-13 rounded-lg bg-white border border-slate-100 shrink-0"></canvas>
+              <div class="text-left">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 block leading-tight">Profile QR</span>
+                <span class="text-[11px] font-semibold text-slate-700 block leading-tight mt-0.5">Tap to Scan</span>
+              </div>
             </button>
-            <span id="displayCitizenCode" data-no-i18n="true" class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Citizen ID #CIV-00000</span>
+            <div class="flex sm:flex-col items-start sm:items-end justify-between gap-2">
+              <button id="triggerEditBtn" type="button" class="flex items-center gap-2 px-4 py-2.5 bg-white hover:bg-blue-50/80 border border-blue-200 text-blue-700 font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-all hover:shadow hover:scale-[1.02] active:scale-95 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+                <span>Edit Profile</span>
+              </button>
+              <span id="displayCitizenCode" data-no-i18n="true" class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">Citizen ID #CIV-00000</span>
+            </div>
           </div>
         </div>
       </div>
@@ -454,7 +463,7 @@
         <input class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 bg-slate-50" id="citizenPhone" type="tel" value="" placeholder="+91 98765 43210"/>
         <p class="text-[10px] text-slate-400 mt-0.5">Re-verification needed if number changes.</p>
       </div>
-      <div>
+      <div class="hidden">
         <label class="text-xs font-bold text-slate-600 block mb-1" for="citizenEmail">Email Address</label>
         <input class="w-full h-11 px-3 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400 bg-slate-50" id="citizenEmail" type="email" value="" placeholder="you@example.com"/>
       </div>
@@ -520,19 +529,27 @@ function toggleProfilePref(key, el) {
   if (modal) modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
   if (form) form.addEventListener('submit', async e => {
     e.preventDefault();
-    const nameVal = document.getElementById('citizenName').value;
+    const rawName = document.getElementById('citizenName').value;
     const phoneVal = document.getElementById('citizenPhone').value;
     const emailVal = document.getElementById('citizenEmail').value;
     const wardVal = document.getElementById('citizenWard').value;
+    const nameVal = typeof formatCivicDisplayName === 'function' ? formatCivicDisplayName(rawName, emailVal, phoneVal) : (rawName || 'Civic Member');
     if (document.getElementById('displayCitizenName')) document.getElementById('displayCitizenName').textContent = nameVal;
     if (document.getElementById('displayCitizenPhone')) document.getElementById('displayCitizenPhone').textContent = phoneVal;
-    if (document.getElementById('displayCitizenEmail')) document.getElementById('displayCitizenEmail').textContent = emailVal;
     if (document.getElementById('displayCitizenWard')) document.getElementById('displayCitizenWard').textContent = wardVal;
     if (document.getElementById('displayCitizenInitials') && nameVal.trim()) {
-      const parts = nameVal.trim().split(' ');
+      const parts = nameVal.trim().split(/\s+/);
       document.getElementById('displayCitizenInitials').textContent = parts.map(p => p[0]).join('').toUpperCase().slice(0, 2);
     }
     if (typeof updateUserProfile === 'function') { await updateUserProfile({ full_name: nameVal || 'Civic Member', phone: phoneVal, email: emailVal, ward: wardVal }); }
+    const qrCanvas = document.getElementById('profile-qr-canvas');
+    if (qrCanvas && window.civicDb && typeof window.civicDb.renderCivicQrToCanvas === 'function') {
+      const base = (window.location.protocol && window.location.protocol.startsWith('http'))
+        ? new URL('profile.html', window.location.href).href.split('?')[0]
+        : 'https://gowtham18-2007.github.io/CivicSafe-ROAD-DNA/profile.html';
+      const code = (document.getElementById('displayCitizenCode')?.textContent || 'CIV-00000').replace(/^.*#/, '').trim();
+      window.civicDb.renderCivicQrToCanvas(qrCanvas, `${base}?citizen=${encodeURIComponent(code)}&name=${encodeURIComponent(nameVal)}&ward=${encodeURIComponent(wardVal)}`, 52);
+    }
     modal.classList.add('hidden');
   });
   const logout = document.getElementById('logoutBtn');
@@ -734,12 +751,12 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
-<script src="i18n.js?v=20261220c"></script>
+<script src="i18n.js?v=20261221a"></script>
 
 <!-- Supabase Database Integration -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-config.js?v=20261220c"></script>
-<script src="auth.js?v=20261220c"></script>
-<script src="db.js?v=20261220c"></script>
+<script src="supabase-config.js?v=20261221a"></script>
+<script src="auth.js?v=20261221a"></script>
+<script src="db.js?v=20261221a"></script>
 </body>
 </html>
