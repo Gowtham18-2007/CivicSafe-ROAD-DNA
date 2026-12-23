@@ -5669,6 +5669,69 @@ const CIVIC_DICTIONARY = {
   "Estimated Repair Time (PDR)": { "ta": "மதிப்பிடப்பட்ட பழுதுபார்ப்பு நேரம் (PDR)", "hi": "अनुमानित मरम्मत समय (PDR)", "es": "Tiempo estimado de reparación (PDR)", "de": "Geschätzte Reparaturzeit (PDR)", "ja": "予測補修時間（PDR）" },
   "AI predicts resolution timing from Road DNA Score; Authority can confirm exact PDR so citizens don't wait indefinitely.": { "ta": "சாலை DNA மதிப்பெண்ணிலிருந்து AI தீர்வு நேரத்தைக் கணிக்கிறது; குடிமக்கள் முடிவில்லாமல் காத்திருக்காமல் இருக்க அதிகாரி சரியான PDR-ஐ உறுதிப்படுத்தலாம்.", "hi": "AI रोड DNA स्कोर से समाधान समय का अनुमान लगाता है; अधिकारी सटीक PDR की पुष्टि कर सकते हैं ताकि नागरिक अनिश्चित समय तक इंतजार न करें।", "es": "La IA predice el plazo desde Road DNA; la autoridad confirma el PDR exacto para evitar esperas indefinidas.", "de": "Die KI schätzt die Dauer über Road DNA; die Behörde bestätigt den genauen PDR.", "ja": "AIが道路DNAスコアから解決時期を予測し、担当機関が正確なPDRを確定します。" },
   "Integrity Index: —": { "ta": "உறுதி குறியீடு: —", "hi": "अखंडता सूचकांक: —", "es": "Índice de integridad: —", "de": "Integritätsindex: —", "ja": "健全性指標: —" },
+  "AI Score Assessment Basis & Contributing Factors": {
+    ta: "AI மதிப்பெண் மதிப்பீட்டு அடிப்படை & பங்களிப்பு காரணிகள்",
+    hi: "AI स्कोर मूल्यांकन आधार एवं योगदान कारक",
+    es: "Base de evaluación de puntaje IA y factores contribuyentes",
+    de: "KI-Bewertungsgrundlage & Einflussfaktoren",
+    ja: "AIスコア評価基準と寄与要因"
+  },
+  "Formal breakdown of pavement, severity, and telemetry parameters evaluated to compute this Road Health Score.": {
+    ta: "இந்த சாலை நல மதிப்பெண்ணைக் கணக்கிட மதிப்பாய்வு செய்யப்பட்ட சாலை, தீவிரம் மற்றும் அளவீட்டு அளவுருக்களின் முறையான விளக்கம்.",
+    hi: "इस रोड हेल्थ स्कोर की गणना के लिए जांचे गए सड़क, गंभीरता और टेलीमेट्री मानकों का औपचारिक विवरण।",
+    es: "Desglose formal de parámetros viales, gravedad y telemetría evaluados para calcular este puntaje.",
+    de: "Formale Aufschlüsselung der Straßen-, Schweregrad- und Telemetrieparameter zur Berechnung dieses Scores.",
+    ja: "この道路健全性スコアを算出するために評価された路面・深刻度・テレメトリ指標の正式な内訳。"
+  },
+  "Formula: Baseline (96) − Defect Impact − Severity Signals − Corridor Density + Verification Recovery (range 18–96).": {
+    ta: "சூத்திரம்: அடிப்படை (96) − குறைபாடு தாக்கம் − தீவிரம் − வழித்தட அடர்வு + சரிபார்ப்பு மீட்பு (வரம்பு 18–96).",
+    hi: "सूत्र: आधार (96) − दोष प्रभाव − गंभीरता संकेत − कॉरिडोर आवृत्ति + सत्यापन सुधार (सीमा 18–96)।",
+    es: "Fórmula: Base (96) − Impacto del defecto − Señales de gravedad − Frecuencia + Verificación (rango 18–96).",
+    de: "Formel: Basis (96) − Defekteinfluss − Schweregrad − Korridorhäufigkeit + Prüfung (Bereich 18–96).",
+    ja: "計算式: 基準値(96) − 損傷影響 − 深刻度信号 − 発生頻度 + 検証回復（範囲 18–96）。"
+  },
+  "Standard calibration applied": {
+    ta: "நிலையான அளவுத்திருத்தம் பயன்படுத்தப்பட்டது",
+    hi: "मानक अंशांकन लागू",
+    es: "Calibración estándar aplicada",
+    de: "Standardkalibrierung angewendet",
+    ja: "標準キャリブレーション適用済み"
+  },
+  "1. Pavement Defect Classification Impact": {
+    ta: "1. சாலைக் குறைபாடு வகைப்பாடு தாக்கம்",
+    hi: "1. सड़क दोष वर्गीकरण प्रभाव",
+    es: "1. Impacto por clasificación del defecto vial",
+    de: "1. Auswirkung der Straßenschadensklasse",
+    ja: "1. 路面損傷分類の影響"
+  },
+  "2. Urgency & Site Triage Severity Signals": {
+    ta: "2. அவசரம் & கள தீவிரத் தன்மை குறிகள்",
+    hi: "2. तात्कालिकता एवं स्थल गंभीरता संकेत",
+    es: "2. Señales de urgencia y gravedad en sitio",
+    de: "2. Dringlichkeits- & Schweregradsignale",
+    ja: "2. 緊急度・現場トリアージ深刻度指標"
+  },
+  "3. Corridor & Regional Incident Frequency": {
+    ta: "3. வழித்தட மற்றும் பகுதி நிகழ்வு அதிர்வெண்",
+    hi: "3. कॉरिडोर एवं क्षेत्रीय घटना आवृत्ति",
+    es: "3. Frecuencia de incidentes en el corredor",
+    de: "3. Häufigkeit von Vorfällen im Korridor",
+    ja: "3. 路線・地域インシデント発生頻度"
+  },
+  "4. Authority Verification & Resolution Adjustment": {
+    ta: "4. அதிகாரி சரிபார்ப்பு & தீர்வு மாற்றம்",
+    hi: "4. प्राधिकरण सत्यापन एवं समाधान समायोजन",
+    es: "4. Ajuste por verificación y resolución oficial",
+    de: "4. Behördenprüfung & Behebungsanpassung",
+    ja: "4. 担当機関確認および解決補正"
+  },
+  "5. AI Detection Confidence Telemetry Basis": {
+    ta: "5. AI கண்டறிதல் நம்பகத்தன்மை அளவீட்டு அடிப்படை",
+    hi: "5. AI पहचान विश्वास टेलीमेट्री आधार",
+    es: "5. Base de confianza de detección IA",
+    de: "5. Telemetrie-Basis für KI-Vertrauenswert",
+    ja: "5. AI検出信頼度テレメトリ根拠"
+  },
   "Node Sync: Nominal": { "ta": "முனை ஒத்திசைவு: சாதாரணம்", "hi": "नोड सिंक: सामान्य", "es": "Sincronización de nodo: Nominal", "de": "Knoten-Sync: Normal", "ja": "ノード同期: 正常" },
   "Phase 4 of 6 In Focus": { "ta": "கட்டம் 4 / 6 கவனத்தில்", "hi": "6 में से चरण 4 फोकस में", "es": "Fase 4 de 6 en foco", "de": "Phase 4 von 6 im Fokus", "ja": "全6段階中 フェーズ4" },
   "Step 3 of 7": { "ta": "படி 3 / 7", "hi": "चरण 3 / 7", "es": "Paso 3 de 7", "de": "Schritt 3 von 7", "ja": "ステップ 3/7" },

@@ -2650,36 +2650,68 @@ function computeRealisticReportMetrics(report, allReports = []) {
   };
 
   let penalty = 0;
+  const defectDetails = [];
   problems.forEach(p => {
     const key = p.toLowerCase();
-    penalty += (defectPenaltyMap[key] !== undefined ? defectPenaltyMap[key] : 16);
+    const pts = (defectPenaltyMap[key] !== undefined ? defectPenaltyMap[key] : 16);
+    penalty += pts;
+    defectDetails.push(`${p} (-${pts})`);
   });
+  let defectPenaltyTotal = penalty;
 
   if (problems.length > 1) {
-    penalty += (problems.length - 1) * 5;
+    const multiPts = (problems.length - 1) * 5;
+    penalty += multiPts;
+    defectPenaltyTotal += multiPts;
+    defectDetails.push(`Multi-hazard compound overlap (-${multiPts})`);
   }
 
   // AI description & structured site triage urgency signal adjustment
   const descLower = String(report.description || '').toLowerCase();
   const triageData = extractSiteTriage(report);
-  const urgentCueMatches = (descLower.match(/\b(deep|severe|huge|accident|flood|collapse|critical|urgent|broken|dangerous|blocked|sinkhole)\b/g) || []).length;
+  const severityReasons = [];
+  let severityPenaltyTotal = 0;
+  const urgentMatchedWords = descLower.match(/\b(deep|severe|huge|accident|flood|collapse|critical|urgent|broken|dangerous|blocked|sinkhole)\b/g) || [];
+  const urgentCueMatches = urgentMatchedWords.length;
   if (urgentCueMatches > 0) {
-    penalty += Math.min(10, urgentCueMatches * 3);
+    const cuePts = Math.min(10, urgentCueMatches * 3);
+    penalty += cuePts;
+    severityPenaltyTotal += cuePts;
+    const uniqueWords = Array.from(new Set(urgentMatchedWords.map(w => w.toLowerCase()))).slice(0, 4).join(', ');
+    severityReasons.push(`Urgent cues (${uniqueWords}: -${cuePts})`);
   }
-  if (/blocking lane|accident risk/i.test(triageData.trafficImpact)) penalty += 8;
-  else if (/near school|hospital|night visibility/i.test(triageData.trafficImpact)) penalty += 6;
-  else if (/two-wheeler|pedestrian|skid risk|water splash/i.test(triageData.trafficImpact)) penalty += 4;
-  if (/over 1 month|more than 1 week|recurring|chronic/i.test(triageData.issueDuration)) penalty += 5;
-  if (/highway|school|hospital/i.test(triageData.roadType)) penalty += 3;
-  if (/rainwater|flooding/i.test(triageData.surfaceCondition)) penalty += 3;
+  if (/blocking lane|accident risk/i.test(triageData.trafficImpact)) {
+    penalty += 8; severityPenaltyTotal += 8;
+    severityReasons.push('Traffic impact: lane obstruction / accident risk (-8)');
+  } else if (/near school|hospital|night visibility/i.test(triageData.trafficImpact)) {
+    penalty += 6; severityPenaltyTotal += 6;
+    severityReasons.push('Sensitive zone / night visibility risk (-6)');
+  } else if (/two-wheeler|pedestrian|skid risk|water splash/i.test(triageData.trafficImpact)) {
+    penalty += 4; severityPenaltyTotal += 4;
+    severityReasons.push('Two-wheeler / skid hazard reported (-4)');
+  }
+  if (/over 1 month|more than 1 week|recurring|chronic/i.test(triageData.issueDuration)) {
+    penalty += 5; severityPenaltyTotal += 5;
+    severityReasons.push('Long-standing / recurring defect duration (-5)');
+  }
+  if (/highway|school|hospital/i.test(triageData.roadType)) {
+    penalty += 3; severityPenaltyTotal += 3;
+    severityReasons.push(`Priority corridor type: ${triageData.roadType} (-3)`);
+  }
+  if (/rainwater|flooding/i.test(triageData.surfaceCondition)) {
+    penalty += 3; severityPenaltyTotal += 3;
+    severityReasons.push('Standing rainwater / surface flooding (-3)');
+  }
 
   // Repeat-incident pressure on same city/corridor
   const cityKey = String(report.city_name || report.routed_city_key || '').toLowerCase();
   const sameCityCount = cityKey
     ? (allReports || []).filter(r => r && String(r.city_name || r.routed_city_key || '').toLowerCase() === cityKey).length
     : 1;
+  let corridorPenalty = 0;
   if (sameCityCount > 1) {
-    penalty += Math.min(12, (sameCityCount - 1) * 3);
+    corridorPenalty = Math.min(12, (sameCityCount - 1) * 3);
+    penalty += corridorPenalty;
   }
 
   // Deterministic report-specific micro-variance from ref + coords + description (0..5)
@@ -2690,15 +2722,16 @@ function computeRealisticReportMetrics(report, allReports = []) {
   }
   const scoreOffset = hash % 6; // 0..5
 
-  let aiBaselineScore = 96 - penalty - scoreOffset;
-  aiBaselineScore = Math.max(18, Math.min(96, Math.round(aiBaselineScore)));
+  const rawPreClamp = 96 - penalty - scoreOffset;
+  let aiBaselineScore = Math.max(18, Math.min(96, Math.round(rawPreClamp)));
 
   // Preserve AI Analysis-set baseline score cleanly across AI Analysis & Road DNA pages
   const metaExtras = extractRemoteReportExtras(report);
   let storedAiMap = {};
   try { storedAiMap = JSON.parse(localStorage.getItem('civic_ai_analysis_scores') || '{}') || {}; } catch {}
   const existingAiScore = Number(metaExtras.aiRoadScore || storedAiMap[refStr]?.aiRoadScore || 0);
-  if (existingAiScore >= 18 && existingAiScore <= 96) {
+  const usedStoredBaseline = (existingAiScore >= 18 && existingAiScore <= 96);
+  if (usedStoredBaseline) {
     aiBaselineScore = existingAiScore;
   } else if (refStr && rev.adminStatus === 'approved') {
     storedAiMap[refStr] = { aiRoadScore: aiBaselineScore, updatedAt: new Date().toISOString() };
@@ -2706,10 +2739,16 @@ function computeRealisticReportMetrics(report, allReports = []) {
   }
 
   let rawScore = aiBaselineScore;
+  let statusDelta = 0;
+  let statusReason = 'No Authority adjustment applied yet (+0 pts)';
   if (sum.problemSolved) {
     rawScore = Math.min(96, Math.max(81, aiBaselineScore + 34));
+    statusDelta = Math.round(rawScore) - aiBaselineScore;
+    statusReason = `Repair verified & resolved by Authority (+${statusDelta} pts recovery)`;
   } else if (sum.authorityVerified) {
     rawScore = Math.min(89, aiBaselineScore + 6);
+    statusDelta = Math.round(rawScore) - aiBaselineScore;
+    statusReason = `Field inspection verified by Authority (+${statusDelta} pts)`;
   }
   const scoreVal = Math.max(18, Math.min(96, Math.round(rawScore)));
 
@@ -2777,14 +2816,17 @@ function computeRealisticReportMetrics(report, allReports = []) {
   // Realistic evidence-weighted Detection / Assessment Confidence (never static)
   const descLen = String(report.description || '').trim().length;
   let conf = 58;
-  if (report.photo_url) conf += 14;
-  if (descLen >= 60) conf += 11;
-  else if (descLen >= 25) conf += 7;
-  else if (descLen >= 5) conf += 3;
-  if (report.latitude && report.longitude) conf += 6;
-  if (report.city_name || report.routed_authority) conf += 4;
-  conf += Math.min(6, problems.length * 2);
-  if (sum.authorityVerified || sum.problemSolved) conf += 5;
+  const confReasons = ['Base model 58%'];
+  if (report.photo_url) { conf += 14; confReasons.push('Photo proof (+14%)'); }
+  if (descLen >= 60) { conf += 11; confReasons.push('Detailed description (+11%)'); }
+  else if (descLen >= 25) { conf += 7; confReasons.push('Moderate description (+7%)'); }
+  else if (descLen >= 5) { conf += 3; confReasons.push('Short description (+3%)'); }
+  if (report.latitude && report.longitude) { conf += 6; confReasons.push('GPS coordinates (+6%)'); }
+  if (report.city_name || report.routed_authority) { conf += 4; confReasons.push('Authority routing (+4%)'); }
+  const catConfPts = Math.min(6, problems.length * 2);
+  conf += catConfPts;
+  if (catConfPts > 0) confReasons.push(`Hazard tags (+${catConfPts}%)`);
+  if (sum.authorityVerified || sum.problemSolved) { conf += 5; confReasons.push('Official inspection (+5%)'); }
   conf += (hash % 4); // deterministic 0..3 variation across unique reports
 
   const confidencePct = Math.max(60, Math.min(97, Math.round(conf)));
@@ -2809,7 +2851,25 @@ function computeRealisticReportMetrics(report, allReports = []) {
     pdrLabel,
     pdrSource,
     pdrTargetText,
-    hasAuthorityPdr
+    hasAuthorityPdr,
+    scoreBasis: {
+      baseScore: 96,
+      defectPenaltyTotal,
+      defectDetails,
+      severityPenaltyTotal,
+      severityReasons,
+      corridorPenalty,
+      sameCityCount,
+      cityName: report.city_name || 'Reported Area',
+      scoreOffset,
+      rawPreClamp,
+      clampedToMin18: rawPreClamp < 18,
+      usedStoredBaseline,
+      aiBaselineScore,
+      statusDelta,
+      statusReason,
+      confReasons
+    }
   };
 }
 
@@ -4407,6 +4467,53 @@ window.addEventListener('DOMContentLoaded', async () => {
             : (metrics.hasAuthorityPdr
                 ? 'Authority provided this PDR window — you can check & confirm resolution after this duration without indefinite waiting.'
                 : 'AI Analysis predicted this PDR from Road DNA score & severity. Authority can refine this timeline once acknowledged.');
+        }
+
+        // Formal AI Score Assessment Basis & Contributing Factors
+        const basisSummaryPill = document.getElementById('road-dna-basis-summary-pill');
+        const basisListEl = document.getElementById('road-dna-score-basis-list');
+        const basisCalibEl = document.getElementById('road-dna-basis-calib');
+        const sb = metrics.scoreBasis || {};
+        if (basisSummaryPill) {
+          basisSummaryPill.textContent = `Baseline ${sb.baseScore || 96} → Final Score ${scoreVal} / 100`;
+        }
+        if (basisCalibEl) {
+          basisCalibEl.textContent = sb.clampedToMin18
+            ? `Weighted sum (${Math.round(sb.rawPreClamp)}) bounded at minimum floor threshold (18 / 100)`
+            : `Report signature calibration variance: -${sb.scoreOffset || 0} pts`;
+        }
+        if (basisListEl) {
+          const escB = (v) => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const defectText = (sb.defectDetails && sb.defectDetails.length)
+            ? sb.defectDetails.join(' • ')
+            : `${targetRep.category || 'Road Issue'} (-${sb.defectPenaltyTotal || 0})`;
+          const sevText = (sb.severityReasons && sb.severityReasons.length)
+            ? sb.severityReasons.join(' • ')
+            : 'No additional urgency keywords or severe site triage risk flags detected';
+          const corrText = sb.sameCityCount > 1
+            ? `${sb.sameCityCount} reported incidents recorded in ${sb.cityName} indicating recurring corridor stress`
+            : `Single isolated incident currently recorded for ${sb.cityName}`;
+          const confText = (sb.confReasons && sb.confReasons.length)
+            ? sb.confReasons.join(' • ')
+            : `Standard evidence telemetry (${metrics.confidencePct}%)`;
+
+          const factorRow = (num, title, desc, badgeText, badgeToneClass) => `
+            <div class="bg-white border border-slate-200 rounded-lg px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-0.5 min-w-0">
+                <p class="text-xs font-bold text-slate-900">${escB(num)}. ${escB(title)}</p>
+                <p class="text-xs text-slate-600 leading-relaxed">${escB(desc)}</p>
+              </div>
+              <span class="self-start sm:self-center shrink-0 text-[11px] font-bold px-3 py-1 rounded-md border ${badgeToneClass}">${escB(badgeText)}</span>
+            </div>
+          `;
+
+          basisListEl.innerHTML = [
+            factorRow(1, 'Pavement Defect Classification Impact', defectText, `-${sb.defectPenaltyTotal || 0} pts`, 'bg-rose-50 text-rose-800 border-rose-200'),
+            factorRow(2, 'Urgency & Site Triage Severity Signals', sevText, sb.severityPenaltyTotal > 0 ? `-${sb.severityPenaltyTotal} pts` : '0 pts', sb.severityPenaltyTotal > 0 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200'),
+            factorRow(3, 'Corridor & Regional Incident Frequency', corrText, sb.corridorPenalty > 0 ? `-${sb.corridorPenalty} pts` : '0 pts', sb.corridorPenalty > 0 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-700 border-slate-200'),
+            factorRow(4, 'Authority Verification & Resolution Adjustment', sb.statusReason || 'Awaiting formal authority verification', sb.statusDelta > 0 ? `+${sb.statusDelta} pts` : '0 pts', sb.statusDelta > 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'),
+            factorRow(5, 'AI Detection Confidence Telemetry Basis', confText, `${metrics.confidencePct}% Confidence`, 'bg-blue-50 text-blue-800 border-blue-200')
+          ].join('');
         }
 
         const timelineEl = document.getElementById('road-dna-timeline-list');
